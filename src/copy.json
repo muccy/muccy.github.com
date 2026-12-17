@@ -53,8 +53,8 @@
     "contact_github": "GitHub",
     "footer": "© {year} Marco Muccinelli. Hand-built and static: no trackers, no cookies.",
     "jsonld_description": "Hands-on Tech Lead building products from spec to production across iOS, Flutter, web and backend. Leads a cross-functional team of 15 shipping for 20+ QSR brands.",
-    "key_spec": "Design only",
-    "key_build": "Design and build",
+    "key_spec": "Design",
+    "key_build": "Development",
     "theme_label": "Dark theme",
     "copy_email": "Copy address",
     "copy_done": "Copied"
@@ -113,8 +113,8 @@
     "contact_github": "GitHub",
     "footer": "© {year} Marco Muccinelli. Fatto a mano e statico: niente tracker, niente cookie.",
     "jsonld_description": "Tech Lead hands-on: porta i prodotti dalla specifica alla produzione su iOS, Flutter, web e backend. Guida un team cross-funzionale di 15 persone che sviluppa per oltre 20 marchi QSR.",
-    "key_spec": "Solo progettazione",
-    "key_build": "Progettazione e sviluppo",
+    "key_spec": "Progettazione",
+    "key_build": "Sviluppo",
     "theme_label": "Tema scuro",
     "copy_email": "Copia indirizzo",
     "copy_done": "Copiato"

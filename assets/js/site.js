@@ -37,14 +37,16 @@
 	// Timeline: rows below the fold ink in, left to right, as each one scrolls into view
 	const rows = [...document.querySelectorAll(".chart .row")];
 	if (rows.length && !calm.matches && "IntersectionObserver" in window) {
-		const waiting = rows.filter((row) => row.getBoundingClientRect().top > innerHeight);
+		// Watch each row's bars, not the row: on phones the bars sit under the text
+		const bars = (row) => row.querySelector(".row-track");
+		const waiting = rows.filter((row) => bars(row).getBoundingClientRect().top > innerHeight);
 		const ink = (row) => row.classList.remove("row-pending");
 		const observer = new IntersectionObserver((entries) => {
 			for (const entry of entries) {
-				if (entry.isIntersecting) { ink(entry.target); observer.unobserve(entry.target); }
+				if (entry.isIntersecting) { ink(entry.target.closest(".row")); observer.unobserve(entry.target); }
 			}
-		}, { rootMargin: "0px 0px -20% 0px" });
-		for (const row of waiting) { row.classList.add("row-pending"); observer.observe(row); }
+		}, { rootMargin: "0px 0px -15% 0px" });
+		for (const row of waiting) { row.classList.add("row-pending"); observer.observe(bars(row)); }
 		addEventListener("beforeprint", () => waiting.forEach(ink));
 	}
 

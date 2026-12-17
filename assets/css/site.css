@@ -397,11 +397,11 @@ a:hover {
 	}
 }
 
-/* With the script, the sequence waits until the display face is ready (3 s at most) */
+/* With the script, the guides and the ink wait until the display face is ready (3 s at most);
+   the lede is in the body face and never waits */
 .type-wait .hero-line::before,
 .type-wait .hero-line::after,
-.type-wait .hero-ink,
-.type-wait .hero-lede {
+.type-wait .hero-ink {
 	animation-play-state: paused;
 }
 
@@ -635,11 +635,11 @@ a:hover {
    scrolls into view (the hero's gesture); without the script bars are simply inked */
 .span:not(.span-spec) {
 	background: linear-gradient(var(--ink), var(--ink)) 0 0 / 100% 100% no-repeat;
-	box-shadow: inset 0 0 0 1px var(--rule);
 }
 
 .row-pending .span:not(.span-spec) {
 	background-size: 0% 100%;
+	box-shadow: inset 0 0 0 1px var(--rule);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -667,7 +667,12 @@ a:hover {
 	grid-column: 1;
 	grid-row: 1;
 	display: flex;
-	gap: 20px;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+}
+
+.key {
+	white-space: nowrap;
 }
 
 .key::before {
@@ -781,7 +786,7 @@ a:hover {
 }
 
 .contact-copy-row {
-	margin-top: 12px;
+	margin-top: -8px;
 }
 
 .visually-hidden {
@@ -858,6 +863,12 @@ a:hover {
 
 	.ruler {
 		background: Highlight;
+	}
+
+	.ruler-year {
+		forced-color-adjust: auto;
+		background: Canvas;
+		color: CanvasText;
 	}
 
 	.bar-theme-icon {
@@ -947,7 +958,8 @@ a:hover {
 
 @media print {
 	:root,
-	:root[data-theme] {
+	:root[data-theme],
+	:root:not([data-theme="light"]) {
 		--paper: #fff;
 		--ink: #16191e;
 		--graphite: #575d66;
@@ -967,7 +979,8 @@ a:hover {
 		animation: none;
 	}
 
-	.span {
+	.span,
+	.span:not(.span-spec) {
 		background: none;
 		border-top: 12px solid #000;
 	}

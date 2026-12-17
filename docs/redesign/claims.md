@@ -62,8 +62,8 @@ Where each visible fact comes from. Order of authority: CONTEXT.md and ADR-0001,
 | `contact_github` | GitHub | GitHub | Owner's GitHub account, already linked by the pre-redesign site (a link, not a claim) |
 | `footer` | © 2026 Marco Muccinelli. Hand-built and static: no trackers, no cookies. | © 2026 Marco Muccinelli. Fatto a mano e statico: niente tracker, niente cookie. | Site facts: the year of timeline 'now' (filled in by the build); no cookies, trackers or third-party requests; one optional same-origin script, which stores only the visitor's theme choice |
 | `jsonld_description` | Hands-on Tech Lead building products from spec to production across iOS, Flutter, web and backend. Leads a cross-functional team of 15 shipping for 20+ QSR brands. | Tech Lead hands-on: porta i prodotti dalla specifica alla produzione su iOS, Flutter, web e backend. Guida un team cross-funzionale di 15 persone che sviluppa per oltre 20 marchi QSR. | Same as meta_description |
-| `key_spec` | Design only | Solo progettazione | Profile.pdf Fascino PGT 2015: 'Designed WittyTV iOS app' (the outlined span: design work only) |
-| `key_build` | Design and build | Progettazione e sviluppo | Profile.pdf Experience: the roles drawn as solid spans include development ('Design and implement', 'Develop', 'Design, develop and manage') |
+| `key_spec` | Design | Progettazione | Profile.pdf Fascino PGT 2015: 'Designed WittyTV iOS app' (the outlined span, labelled for what the CV says of it: design) |
+| `key_build` | Development | Sviluppo | Profile.pdf Experience: every role drawn as a solid span is development work ('iPhone developer', 'iOS developer', 'Design, develop and manage', 'Design and implement', 'development') |
 | `theme_label` | Dark theme | Tema scuro | Interface text |
 | `copy_email` | Copy address | Copia indirizzo | Interface text |
 | `copy_done` | Copied | Copiato | Interface text |

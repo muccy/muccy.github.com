@@ -67,8 +67,9 @@ def typeset(text, lang):
     text = re.sub(r"(?<![\w-])(\w+(?:-\w+)+)(?![\w-])", r'<span class="nb">\1</span>', text)
     # A figure stays with the word it counts ("15 people", "20+ brands")
     text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w)", "\\1\u00a0", text)
-    # ...and a short word stays with the figure after it ("di 15", "of 15")
-    text = re.sub(r"(?<![\w-])(\w{1,2}) (?=\d{1,3}\b)", "\\1\u00a0", text)
+    # ...and a short word stays with the figure after it ("of 15."), unless that figure is
+    # already bound to its noun: three glued words make a lumpy rag on phones
+    text = re.sub(r"(?<![\w-])(\w{1,2}) (?=\d{1,3}\b(?!\+?\u00a0))", "\\1\u00a0", text)
     if lang == "it":
         text = re.sub(r"(?<=\s)([ieaèo]) ", "\\1\u00a0", text)
     return text

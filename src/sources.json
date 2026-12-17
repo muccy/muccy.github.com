@@ -54,8 +54,8 @@
     "contact_github": "Owner's GitHub account, already linked by the pre-redesign site (a link, not a claim)",
     "footer": "Site facts: the year of timeline 'now' (filled in by the build); no cookies, trackers or third-party requests; one optional same-origin script, which stores only the visitor's theme choice",
     "jsonld_description": "Same as meta_description",
-    "key_spec": "Profile.pdf Fascino PGT 2015: 'Designed WittyTV iOS app' (the outlined span: design work only)",
-    "key_build": "Profile.pdf Experience: the roles drawn as solid spans include development ('Design and implement', 'Develop', 'Design, develop and manage')",
+    "key_spec": "Profile.pdf Fascino PGT 2015: 'Designed WittyTV iOS app' (the outlined span, labelled for what the CV says of it: design)",
+    "key_build": "Profile.pdf Experience: every role drawn as a solid span is development work ('iPhone developer', 'iOS developer', 'Design, develop and manage', 'Design and implement', 'development')",
     "theme_label": "ui",
     "copy_email": "ui",
     "copy_done": "ui"
