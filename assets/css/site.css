@@ -50,7 +50,7 @@
 	--t-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
 	--t-md: clamp(1.1875rem, 1.05rem + 0.45vw, 1.4375rem);
 	--t-lead: clamp(1.625rem, 1.2rem + 1.7vw, 2.75rem);
-	--t-title: clamp(3.25rem, 1.6rem + 6.4vw, 9rem);
+	--t-title: clamp(3.25rem, 1.6rem + 6.3vw, 9rem);
 
 	color-scheme: light dark;
 }
@@ -293,6 +293,12 @@ a:hover {
 
 .hero {
 	--accent: var(--today);
+	/* Sized so the longer line fills the width (about 5em in English, 5.55em in Italian, a little more
+	   where the tracking opens on phones), capped by height so the introduction stays on the first screen.
+	   Resolved by each child against the hero's width. */
+	--hero-cap: max(calc((86svh - 24rem) / 2), 22svh);
+	--hero-fill: 5.06;
+	--hero-size: min(calc(100cqi / var(--hero-fill)), var(--hero-cap));
 	container-type: inline-size;
 	display: flex;
 	flex-direction: column;
@@ -302,19 +308,16 @@ a:hover {
 }
 
 .hero-title {
-	/* Sized so the longer line fills the width (about 5em in English, 5.55em in Italian, a little more where the tracking opens on phones),
-	   capped by height so the introduction stays on the first screen */
-	--hero-cap: max(calc((86svh - 24rem) / 2), 22svh);
-	font-size: min(calc(100cqi / 5.06), var(--hero-cap));
+	font-size: var(--hero-size);
 	font-family: var(--display);
 	font-weight: 700;
 	font-stretch: 78%;
-	line-height: 0.9;
+	line-height: 0.97;
 	letter-spacing: -0.028em;
 }
 
-:lang(it) .hero-title {
-	font-size: min(calc(100cqi / 5.62), var(--hero-cap));
+:lang(it) .hero {
+	--hero-fill: 5.62;
 }
 
 /* One line each, also while the font loads, so nothing reflows when it arrives; the line
@@ -323,8 +326,8 @@ a:hover {
 	display: block;
 	white-space: nowrap;
 	overflow: hidden;
-	padding-bottom: 0.1em;
-	margin-bottom: -0.1em;
+	padding-bottom: 0.16em;
+	margin-bottom: -0.16em;
 }
 
 .hero-line + .hero-line {
@@ -346,7 +349,8 @@ a:hover {
 
 .hero-lede {
 	max-width: 42ch;
-	margin-top: clamp(24px, 4.5vh, 48px);
+	/* Clear of the descenders at any headline size */
+	margin-top: max(clamp(24px, 4.5vh, 48px), calc(0.2 * var(--hero-size)));
 	font-size: var(--t-md);
 	line-height: 1.42;
 	color: var(--muted);
@@ -357,7 +361,7 @@ a:hover {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 8px;
-	max-width: 880px;
+	max-width: max(880px, calc(var(--hero-fill) * var(--hero-size)));
 	margin-top: clamp(32px, 6vh, 64px);
 }
 
@@ -425,13 +429,16 @@ a:hover {
 }
 
 @media (max-width: 760px) {
-	.hero-title {
-		letter-spacing: -0.015em;
-		font-size: min(calc(100cqi / 5.24), var(--hero-cap));
+	.hero {
+		--hero-fill: 5.24;
 	}
 
-	:lang(it) .hero-title {
-		font-size: min(calc(100cqi / 5.84), var(--hero-cap));
+	:lang(it) .hero {
+		--hero-fill: 5.84;
+	}
+
+	.hero-title {
+		letter-spacing: -0.015em;
 	}
 
 	.hero-index {
@@ -471,7 +478,7 @@ a:hover {
 		min-height: 0;
 	}
 
-	.hero-title {
+	.hero {
 		--hero-cap: 18svh;
 	}
 
@@ -604,8 +611,13 @@ a:hover {
 	background: var(--tint);
 }
 
+.stage,
+.notes {
+	max-width: calc(1600px + 2 * var(--gutter));
+}
+
 .stage-head {
-	padding: clamp(64px, 9vw, 120px) var(--gutter) 0;
+	padding-top: clamp(64px, 9vw, 120px);
 }
 
 .stage {
@@ -628,12 +640,11 @@ a:hover {
 
 .row {
 	display: grid;
-	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 	gap: 8px var(--column-gap);
 	align-items: center;
 	padding: 11px 0;
 	border-top: 1.5px solid color-mix(in srgb, var(--accent) 22%, transparent);
-	transition: opacity 300ms ease;
 }
 
 .row-org {
@@ -662,13 +673,15 @@ a:hover {
 	left: var(--from);
 	width: calc(var(--to) - var(--from));
 	min-width: 6px;
-	background: var(--accent);
-	clip-path: inset(0 calc(100% - var(--show, 100%)) 0 0);
+	/* Drawn up to --show; the rest waits as a ghost, so the shape of the career is always there */
+	background:
+		linear-gradient(var(--accent), var(--accent)) 0 0 / var(--show, 100%) 100% no-repeat,
+		color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 .chart-axis {
 	display: grid;
-	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 	gap: 16px var(--column-gap);
 	padding-top: 12px;
 	font-size: var(--t-small);
@@ -684,7 +697,6 @@ a:hover {
 .tick {
 	position: absolute;
 	left: var(--x);
-	translate: -50% 0;
 	font-variant-numeric: tabular-nums;
 }
 
@@ -718,19 +730,14 @@ a:hover {
 	position: absolute;
 	bottom: 100%;
 	left: 50%;
-	translate: -50% -4px;
+	translate: var(--label-shift, -50%) -4px;
 	padding: 2px 8px;
 	background: var(--playhead);
 	color: var(--paper);
-	font-size: 0.8125rem;
+	font-size: var(--t-small);
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
-}
-
-/* At the ends the label sits inside the chart */
-.playhead-end .playhead-year {
-	translate: calc(-100% + 1px) -4px;
 }
 
 /* At the end the playhead's own label says "today" */
@@ -738,26 +745,46 @@ a:hover {
 	visibility: hidden;
 }
 
+/* The pinned stage plus 90vh of scrolling to draw it */
 .is-drawing .stage-run {
-	height: 190vh;
+	height: calc(100svh - var(--stage-top, var(--bar-height)) + 90vh);
 }
 
 .is-drawing .stage {
 	position: sticky;
-	top: var(--bar-height);
-	min-height: calc(100svh - var(--bar-height));
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	padding-block: 24px;
-	padding-top: 40px;
+	/* The script lifts the title above the bar when title and chart don't both fit */
+	top: var(--stage-top, var(--bar-height));
+	min-height: calc(100svh - var(--stage-top, var(--bar-height)));
+	padding-bottom: 24px;
+}
+
+.is-drawing .stage-head {
+	padding-top: 32px;
+}
+
+.is-drawing .chart {
+	margin-top: 48px;
+}
+
+.stage-lifted .chart {
+	margin-top: calc(var(--bar-height) + 48px);
+}
+
+/* Laptops with short windows: tighter rows so the chart still fits and can be drawn */
+@media (min-width: 1025px) and (max-height: 760px) {
+	.row {
+		padding-block: 6px;
+	}
+
+	.row-text {
+		line-height: 1.35;
+	}
 }
 
 .notes {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 	gap: 32px var(--column-gap);
-	max-width: calc(1100px + 2 * var(--gutter));
 	padding: 24px var(--gutter) clamp(64px, 8vw, 112px);
 }
 
@@ -864,7 +891,9 @@ a:hover {
 	}
 
 	.span {
-		background: CanvasText;
+		background:
+			linear-gradient(CanvasText, CanvasText) 0 0 / var(--show, 100%) 100% no-repeat,
+			GrayText;
 	}
 
 	.playhead {
@@ -940,8 +969,20 @@ a:hover {
 	}
 
 	.span {
-		clip-path: none;
 		background: none;
 		border-top: 12px solid #000;
+	}
+
+	.chart,
+	.role,
+	.facts > div,
+	.good li,
+	.notes li {
+		break-inside: avoid;
+	}
+
+	.chapter-title,
+	.stage-head {
+		break-after: avoid;
 	}
 }

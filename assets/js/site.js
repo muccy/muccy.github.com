@@ -44,6 +44,8 @@
 		const now = Number(chart.dataset.now);
 		const nowLabel = chart.querySelector(".tick-now").textContent;
 		const run = section.querySelector(".stage-run");
+		const stage = section.querySelector(".stage");
+		const stageHead = section.querySelector(".stage-head");
 		const track = chart.querySelector(".row-track");
 		const axis = chart.querySelector(".chart-axis");
 		const rows = [...chart.querySelectorAll(".row")].map((row) => ({
@@ -63,13 +65,23 @@
 		head.innerHTML = '<span class="playhead-year"></span>';
 		chart.append(head);
 
+		const label = head.firstChild;
+		let box = { left: 0, width: 0 };
+		const measure = () => {
+			box = { left: track.offsetLeft, width: track.offsetWidth };
+			head.style.bottom = `${axis.offsetHeight}px`;
+		};
 		const draw = (year) => {
 			const at = ((year - from) / (to - from)) * 100;
 			const done = year >= now - 0.01;
-			head.style.left = `${track.offsetLeft + (at / 100) * track.offsetWidth}px`;
-			head.style.bottom = `${axis.offsetHeight}px`;
-			head.firstChild.textContent = done ? nowLabel : Math.floor(year);
-			head.classList.toggle("playhead-end", at > 95);
+			const x = box.left + (at / 100) * box.width;
+			head.style.left = `${x}px`;
+			label.textContent = done ? nowLabel : Math.floor(year);
+			// The label slides to stay inside the chart's right edge rather than jumping
+			const half = label.offsetWidth / 2;
+			const shift = Math.min(-half, box.left + box.width - x - 2 * half + 1);
+			label.style.setProperty("--label-shift", `${shift}px`);
+			head.classList.toggle("playhead-end", done);
 			for (const { spans } of rows) {
 				for (const { span, from: left, to: right } of spans) {
 					const shown = Math.min(100, Math.max(0, ((at - left) / (right - left)) * 100));
@@ -80,29 +92,41 @@
 		let frame = 0;
 		const follow = () => {
 			frame = 0;
-			const bar = parseFloat(getComputedStyle(root).getPropertyValue("--bar-height")) || 0;
-			const box = run.getBoundingClientRect();
-			const travel = box.height - (innerHeight - bar);
-			const progress = Math.min(1, Math.max(0, (bar - box.top) / travel));
+			// From the moment the stage pins to the moment it lets go
+			const pinned = parseFloat(section.style.getPropertyValue("--stage-top")) || 0;
+			const span = run.getBoundingClientRect();
+			const travel = span.height - stage.offsetHeight;
+			const progress = Math.min(1, Math.max(0, (pinned - span.top) / travel));
 			draw(first + progress * (now - first));
 		};
 		const onScroll = () => { frame ||= requestAnimationFrame(follow); };
 		const stop = () => {
 			removeEventListener("scroll", onScroll);
 			section.classList.remove("is-drawing");
+			section.style.removeProperty("--stage-top");
+			section.classList.remove("stage-lifted");
 			head.hidden = true;
+			head.classList.remove("playhead-end");
 			for (const { spans } of rows) {
 				for (const { span } of spans) span.style.removeProperty("--show");
 			}
 		};
 		const setup = () => {
 			const bar = parseFloat(getComputedStyle(root).getPropertyValue("--bar-height")) || 0;
-			// A pinned chart taller than the window would draw its oldest rows off screen
-			const fits = chart.offsetHeight + 48 <= innerHeight - bar;
+			section.classList.add("is-drawing");
+			const room = innerHeight - bar;
+			// The chart with room above for the playhead's label, and the stage's bottom padding
+			const chartHeight = chart.offsetHeight + 72;
+			// A pinned chart taller than the window would draw its oldest rows off screen;
+			// when the title doesn't fit too, it slides out above the window and the chart stays
+			const fits = chartHeight <= room;
+			const lifted = stageHead.offsetHeight + chartHeight > room;
+			section.classList.toggle("stage-lifted", lifted);
+			section.style.setProperty("--stage-top", `${lifted ? -stageHead.offsetHeight : bar}px`);
 			if (wide.matches && !calm.matches && fits) {
-				section.classList.add("is-drawing");
 				head.hidden = false;
 				addEventListener("scroll", onScroll, { passive: true });
+				measure();
 				follow();
 			} else {
 				stop();
@@ -115,6 +139,8 @@
 		addEventListener("beforeprint", stop);
 		addEventListener("afterprint", setup);
 		setup();
+		// Measured again once the face has arrived: the fallback sets the rows shorter
+		document.fonts?.ready.then(setup);
 	}
 
 	// Contact: copy the address in one click

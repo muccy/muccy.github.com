@@ -55,13 +55,13 @@
 			<div class="chapter-body">
 				<p class="lead">{{about_intro}}</p>
 				<article class="role">
-					<h3 class="role-title">{{role_title}} <span class="role-org">{{role_org}}</span></h3>
+					<h3 class="role-title">{{role_title}} <span class="role-org"><span class="visually-hidden">, </span>{{role_org}}</span></h3>
 					<p class="role-since">{{role_since}}</p>
 					<p>{{role_body}}</p>
 					<p>{{role_owner}}</p>
 				</article>
 				<article class="role">
-					<h3 class="role-title">{{side_title}} <span class="role-org">{{side_org}}</span></h3>
+					<h3 class="role-title">{{side_title}} <span class="role-org"><span class="visually-hidden">, </span>{{side_org}}</span></h3>
 					<p class="role-since">{{side_since}}</p>
 					<p>{{side_body}}</p>
 				</article>
@@ -85,12 +85,12 @@
 		</section>
 
 		<section id="timeline" class="ch-timeline" aria-labelledby="timeline-title">
-			<div class="stage-head">
-				<h2 id="timeline-title" class="chapter-title">{{timeline_heading}}</h2>
-				<p class="stage-intro">{{timeline_intro}}</p>
-			</div>
 			<div class="stage-run">
 				<div class="stage">
+					<div class="stage-head">
+						<h2 id="timeline-title" class="chapter-title">{{timeline_heading}}</h2>
+						<p class="stage-intro">{{timeline_intro}}</p>
+					</div>
 					{{timeline}}
 				</div>
 			</div>
