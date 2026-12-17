@@ -15,7 +15,7 @@
 	<link rel="alternate" hreflang="it" href="https://www.muccy.it/it/">
 	<link rel="alternate" hreflang="x-default" href="https://www.muccy.it/">
 	<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-	<script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+	<script>(function(d){try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")d.dataset.theme=t}catch(e){}if(document.fonts){d.classList.add("type-wait");var go=function(){d.classList.remove("type-wait")};document.fonts.load('640 1em "Instrument Sans Display"').then(go,go);setTimeout(go,3000)}})(document.documentElement)</script>
 	<link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="stylesheet" href="/assets/css/site.css">
 	<script src="/assets/js/site.js" defer></script>
@@ -99,11 +99,11 @@
 			<h2 id="contact-title" class="block-title"><span class="block-title-ink">{{contact_heading}}</span></h2>
 			<p class="contact-body">{{contact_body}}</p>
 			<a class="contact-mail" href="mailto:muccymac@gmail.com">muccymac@gmail.com</a>
+			<p class="contact-copy-row" hidden><button class="contact-copy" type="button" data-address="muccymac@gmail.com" data-done="{{copy_done}}">{{copy_email}}</button><span class="visually-hidden" role="status"></span></p>
 			<ul class="contact-links">
 				<li><a href="https://www.linkedin.com/in/muccy/">{{contact_linkedin}}</a></li>
 				<li><a href="https://muccy.medium.com">{{contact_medium}}</a></li>
 				<li><a href="https://github.com/muccy">{{contact_github}}</a></li>
-				<li aria-live="polite" hidden><button class="contact-copy" type="button" data-address="muccymac@gmail.com" data-done="{{copy_done}}">{{copy_email}}</button></li>
 			</ul>
 		</section>
 	</main>

@@ -75,11 +75,6 @@
 	color-scheme: light;
 }
 
-/* Switching theme by hand fades rather than flashes */
-.theme-shift,
-.theme-shift * {
-	transition: background-color 320ms ease, color 320ms ease, border-color 320ms ease !important;
-}
 
 *,
 *::before,
@@ -231,7 +226,12 @@ a:hover {
 	border: 1.5px solid currentColor;
 	border-radius: 50%;
 	background: linear-gradient(90deg, currentColor 50%, transparent 50%);
-	transition: rotate 320ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.bar-theme-icon {
+		transition: rotate 320ms ease;
+	}
 }
 
 .bar-theme[aria-pressed="true"] .bar-theme-icon {
@@ -397,6 +397,14 @@ a:hover {
 	}
 }
 
+/* With the script, the sequence waits until the display face is ready (3 s at most) */
+.type-wait .hero-line::before,
+.type-wait .hero-line::after,
+.type-wait .hero-ink,
+.type-wait .hero-lede {
+	animation-play-state: paused;
+}
+
 @keyframes draft {
 	from { transform: scaleX(0); }
 }
@@ -418,9 +426,6 @@ a:hover {
 	font-stretch: var(--display-stretch);
 	line-height: 1;
 	letter-spacing: -0.02em;
-}
-
-.block-title {
 	align-self: start;
 }
 
@@ -585,22 +590,11 @@ a:hover {
 .span-spec,
 .key.key-spec::before {
 	background: var(--spec-wash);
-	box-shadow: inset 0 0 0 1px var(--spec);
+	box-shadow: inset 0 0 0 1px var(--spec-ink);
 }
 
 .span-spec {
 	min-width: 8px;
-}
-
-/* The row under the pointer keeps its ink; the others step back */
-.span {
-	transition: opacity 160ms ease;
-}
-
-@media (hover: hover) {
-	.chart-rows:hover .row:not(:hover) .span {
-		opacity: 0.3;
-	}
 }
 
 /* With the script: a ruler under the pointer reads the year, and bars draw in once */
@@ -619,11 +613,16 @@ a:hover {
 	display: none;
 }
 
+.ruler-flip .ruler-year {
+	left: auto;
+	right: 8px;
+}
+
 .ruler-year {
 	position: absolute;
 	top: var(--ry);
 	left: 8px;
-	translate: 0 -50%;
+	translate: 0 calc(-100% - 12px);
 	padding: 2px 6px;
 	background: var(--paper);
 	color: var(--spec-ink);
@@ -632,19 +631,20 @@ a:hover {
 	font-variant-numeric: tabular-nums;
 }
 
-/* Until the chart comes into view the bars stay drafted in spec wash, then ink sweeps in
-   (the hero's gesture, once); without the script they are simply inked */
+/* Rows below the fold wait as pencil outlines and ink in, left to right, as each one
+   scrolls into view (the hero's gesture); without the script bars are simply inked */
 .span:not(.span-spec) {
-	background: linear-gradient(var(--ink), var(--ink)) 0 0 / 100% 100% no-repeat, var(--spec-wash);
+	background: linear-gradient(var(--ink), var(--ink)) 0 0 / 100% 100% no-repeat;
+	box-shadow: inset 0 0 0 1px var(--rule);
 }
 
-.chart-pending .span:not(.span-spec) {
+.row-pending .span:not(.span-spec) {
 	background-size: 0% 100%;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.chart .span:not(.span-spec) {
-		transition: opacity 160ms ease, background-size 800ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 70ms);
+	.span:not(.span-spec) {
+		transition: background-size 800ms cubic-bezier(0.2, 0.7, 0.2, 1);
 	}
 }
 
@@ -688,6 +688,9 @@ a:hover {
 
 .tick {
 	position: absolute;
+	z-index: 2;
+	padding-inline: 4px;
+	background: var(--paper);
 	left: var(--x);
 	transform: translateX(-50%);
 	white-space: nowrap;
@@ -777,6 +780,19 @@ a:hover {
 	margin-top: 16px;
 }
 
+.contact-copy-row {
+	margin-top: 12px;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
 .contact-links a,
 .contact-copy {
 	display: inline-block;
@@ -829,8 +845,23 @@ a:hover {
 	}
 
 	.span,
+	.span:not(.span-spec),
 	.key::before {
 		background: CanvasText;
+		box-shadow: none;
+	}
+
+	.ruler,
+	.bar-theme-icon {
+		forced-color-adjust: none;
+	}
+
+	.ruler {
+		background: Highlight;
+	}
+
+	.bar-theme-icon {
+		color: CanvasText;
 	}
 
 	.span-spec,
@@ -875,8 +906,6 @@ a:hover {
 	white-space: nowrap;
 }
 
-/* Narrow screens: one column, each bar under its text, only the now line kept */
-
 /* Phones: the theme switch sits beside the name, the sections on their own line */
 @media (max-width: 760px) {
 	.bar-theme {
@@ -889,6 +918,8 @@ a:hover {
 		margin-left: 0;
 	}
 }
+
+/* Narrow screens: one column, each bar under its text, only the now line kept */
 
 @media (max-width: 760px) {
 	.block {
@@ -915,6 +946,17 @@ a:hover {
 }
 
 @media print {
+	:root,
+	:root[data-theme] {
+		--paper: #fff;
+		--ink: #16191e;
+		--graphite: #575d66;
+		--rule: #c8cdc6;
+		--spec: #6db4d3;
+		--spec-ink: #1b5c82;
+		color-scheme: light;
+	}
+
 	.hero {
 		min-height: 0;
 	}

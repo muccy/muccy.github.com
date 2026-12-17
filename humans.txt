@@ -25,7 +25,7 @@
 
 # TECHNOLOGY COLOPHON
 
-    HTML5, CSS3, a little optional JavaScript
+    HTML5, CSS3, optional JavaScript (theme switch, small enhancements)
     Static pages rendered by tools/build.py, served by GitHub Pages
     Responsive, light and dark, reduced-motion aware
 
@@ -33,4 +33,4 @@
 
     Last update: 2026-12-17
     Languages: English, Italian
-    Standards: HTML5, CSS3
+    Standards: HTML5, CSS3, JavaScript (optional enhancement)
