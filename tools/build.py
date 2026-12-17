@@ -31,7 +31,7 @@ FORBIDDEN_DIGESTS = {
     "6e6abd00733d5b74",
 }
 # Social cards were removed on purpose (commit 6c85059).
-SOCIAL_META = re.compile(r'(property|name)="(og|twitter):')
+SOCIAL_META = re.compile(r"""(property|name)\s*=\s*["']?(og|twitter):""", re.I)
 
 
 def digest(text):
@@ -72,7 +72,7 @@ def typeset(text, lang):
     text = html.escape(text)
     text = re.sub(r"(?<![\w-])(\w+(?:-\w+)+)(?![\w-])", r'<span class="nb">\1</span>', text)
     # A figure stays with the word it counts ("15 people", "20+ brands")
-    text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w)", "\\1\u00a0", text)
+    text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w|<)","\\1\u00a0", text)
     # ...and a short word stays with the figure after it ("of 15."), unless that figure is
     # already bound to its noun: three glued words make a lumpy rag on phones
     text = re.sub(r"(?<![\w-])(\w{1,2}) (?=\d{1,3}\b(?!\+?\u00a0))", "\\1\u00a0", text)

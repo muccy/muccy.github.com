@@ -106,6 +106,7 @@
 			removeEventListener("scroll", onScroll);
 			section.classList.remove("is-drawing");
 			section.style.removeProperty("--stage-top");
+			section.style.removeProperty("--lift-gap");
 			section.classList.remove("stage-lifted");
 			head.hidden = true;
 			head.classList.remove("playhead-end");
@@ -128,8 +129,10 @@
 			section.classList.toggle("stage-lifted", lifted);
 			// What stays pinned sits in the middle of the room left under the bar
 			const spare = (used) => Math.max(0, (room - used) / 2);
-			const top = lifted ? -stageHead.offsetHeight + spare(chartHeight + 88) : bar + spare(stage.offsetHeight);
+			// (when lifted, the title stays wholly above the window and the space goes over the chart)
+			const top = lifted ? -stageHead.offsetHeight : bar + spare(stage.offsetHeight);
 			section.style.setProperty("--stage-top", `${top}px`);
+			section.style.setProperty("--lift-gap", `${lifted ? spare(chartHeight + 88) : 0}px`);
 			if (wide.matches && !calm.matches && fits) {
 				head.hidden = false;
 				// Drawing starts when the section reaches the bar (where the chapter link lands),
