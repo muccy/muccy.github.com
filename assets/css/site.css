@@ -10,8 +10,8 @@
 	font-display: swap;
 }
 
-/* The same file again for display type: a fallback face at normal width would wrap the
-   headline and then snap back, so display text waits for the (preloaded) font instead */
+/* The same file again for display type: display text stays invisible until the (preloaded)
+   font arrives instead of showing a normal-width fallback */
 @font-face {
 	font-family: "Instrument Sans Display";
 	src: url("/assets/fonts/instrument-sans.woff2") format("woff2-variations"),
@@ -206,17 +206,18 @@ a:hover {
 	font-stretch: var(--display-stretch);
 	line-height: 0.95;
 	letter-spacing: -0.03em;
-	/* Lines fit the measure in Instrument Sans; a fallback face wraps instead of clipping */
-	text-wrap: wrap;
 }
 
 :lang(it) .hero-title {
 	font-size: min(calc((100vw - 2 * var(--gutter)) / 5.3), var(--hero-cap));
 }
 
+/* One line each, also while the font loads (the fallback is laid out but not painted),
+   so nothing reflows when Instrument Sans arrives */
 .hero-line {
 	position: relative;
 	display: block;
+	white-space: nowrap;
 	padding-block: 0.02em;
 }
 
@@ -250,6 +251,11 @@ a:hover {
 
 .hero-ink {
 	display: inline-block;
+}
+
+/* Optical alignment: the first line opens on a capital stem, which sits inside its sidebearing */
+.hero-line:first-child .hero-ink {
+	translate: -0.045em 0;
 }
 
 .hero-lede {
@@ -517,9 +523,14 @@ a:hover {
 	background: var(--ink);
 }
 
+.span-spec,
+.key.key-spec::before {
+	background: var(--spec-wash);
+	box-shadow: inset 0 0 0 1px var(--spec);
+}
+
 .span-spec {
-	background: none;
-	box-shadow: inset 0 0 0 1px var(--spec-ink);
+	min-width: 8px;
 }
 
 .row-current .span {
@@ -530,15 +541,34 @@ a:hover {
 	display: grid;
 	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
 	column-gap: var(--column-gap);
-	height: 36px;
+	row-gap: 16px;
 	padding-top: 10px;
 	font-size: var(--t-small);
 	color: var(--graphite);
 }
 
+/* Key: outline for design work, ink for what was built */
+.axis-key {
+	grid-column: 1;
+	grid-row: 1;
+	display: flex;
+	gap: 20px;
+}
+
+.key::before {
+	content: "";
+	display: inline-block;
+	width: 12px;
+	height: 12px;
+	margin-right: 8px;
+	vertical-align: -1px;
+	background: var(--ink);
+}
+
 .axis-track {
 	grid-column: 2;
 	position: relative;
+	min-height: 1.5em;
 }
 
 .tick {
@@ -573,7 +603,8 @@ a:hover {
 	letter-spacing: -0.005em;
 }
 
-.good li:first-child {
+.good li:first-child,
+.block-body > .facts:first-child > div:first-child {
 	border-top: 0;
 	padding-top: 0;
 }
@@ -644,6 +675,40 @@ a:hover {
 	font-size: var(--t-small);
 }
 
+/* Wide screens: a section's title stays beside its content while it scrolls */
+
+@media (min-width: 1025px) {
+	.block:has(.block-body) .block-title {
+		position: sticky;
+		top: 32px;
+	}
+}
+
+/* High contrast: the chart keeps its marks in system colours */
+
+@media (forced-colors: active) {
+	.row-track,
+	.span,
+	.key::before {
+		forced-color-adjust: none;
+	}
+
+	.row-track {
+		background: linear-gradient(GrayText, GrayText) var(--now) 0 / 1px 100% no-repeat;
+	}
+
+	.span,
+	.key::before {
+		background: CanvasText;
+	}
+
+	.span-spec,
+	.key.key-spec::before {
+		background: Canvas;
+		box-shadow: inset 0 0 0 1px CanvasText;
+	}
+}
+
 /* Medium screens: definition lists stack */
 
 @media (max-width: 1024px) {
@@ -668,6 +733,10 @@ a:hover {
 
 	.axis-track {
 		grid-column: 1;
+	}
+
+	.axis-key {
+		grid-row: 2;
 	}
 }
 
@@ -717,7 +786,8 @@ a:hover {
 		border-top: 12px solid #000;
 	}
 
-	.span-spec {
+	.span-spec,
+	.key.key-spec::before {
 		border: 1px solid #000;
 		box-shadow: none;
 	}

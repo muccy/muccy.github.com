@@ -40,13 +40,16 @@ def digest(text):
 
 def assert_publishable(name, page):
     raw = html.unescape(page).lower()
-    # Once as written (attributes count) and once without tags (markup can split a name)
-    for text in (raw, re.sub(r"<[^>]*>", " ", raw)):
+    # As written (attributes count), with tags as spaces and with tags removed (markup can
+    # split a name, even inside a word); runs of single letters are read as one word (initials)
+    for text in (raw, re.sub(r"<[^>]*>", " ", raw), re.sub(r"<[^>]*>", "", raw)):
         words = re.findall(r"[a-z]+", text)
+        words += [re.sub(r"\W", "", run) for run in re.findall(r"\b[a-z](?:\W{1,2}[a-z]\b)+", text)]
         for i, word in enumerate(words):
             pair = words[i:i + 2]
             for phrase in {word, " ".join(pair), "".join(pair)}:
-                assert digest(phrase) not in FORBIDDEN_DIGESTS, f"{name}: forbidden term at word {i}"
+                for form in {phrase, phrase.removesuffix("s")}:
+                    assert digest(form) not in FORBIDDEN_DIGESTS, f"{name}: forbidden term at word {i}"
     assert not SOCIAL_META.search(page), f"{name}: social-card meta"
 
 
@@ -63,7 +66,9 @@ def typeset(text, lang):
     text = html.escape(text)
     text = re.sub(r"(?<![\w-])(\w+(?:-\w+)+)(?![\w-])", r'<span class="nb">\1</span>', text)
     # A figure stays with the word it counts ("15 people", "20+ brands")
-    text = re.sub(r"(?<![\w–])(\d+\+?) (?=\w)", "\\1\u00a0", text)
+    text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w)", "\\1\u00a0", text)
+    # ...and a short word stays with the figure after it ("di 15", "of 15")
+    text = re.sub(r"(?<![\w-])(\w{1,2}) (?=\d{1,3}\b)", "\\1\u00a0", text)
     if lang == "it":
         text = re.sub(r"(?<=\s)([ieaèo]) ", "\\1\u00a0", text)
     return text
@@ -112,7 +117,9 @@ def render_timeline(timeline, copy, lang):
     return (
         f'<div class="chart" style="--now:{pct(timeline["now"])};{grid}">'
         f'<ol class="chart-rows">{"".join(rows)}</ol>'
-        f'<div class="chart-axis" aria-hidden="true"><span class="axis-track">{ticks}</span></div>'
+        f'<div class="chart-axis" aria-hidden="true"><span class="axis-track">{ticks}</span>'
+        f'<span class="axis-key"><span class="key key-spec">{text(copy["key_spec"])}</span>'
+        f'<span class="key">{text(copy["key_build"])}</span></span></div>'
         f"</div>"
     )
 
@@ -181,7 +188,8 @@ def render_claims(copies, timeline, sources):
         assert key in copies["en"], f"source for unknown key {key}"
         if source == "ui":
             source = "Interface text"
-        lines.append(f"| `{key}` | {cell(copies['en'][key])} | {cell(copies['it'][key])} | {cell(source)} |")
+        en, it = (copies[lang][key].replace("{year}", str(int(timeline["now"]))) for lang in ("en", "it"))
+        lines.append(f"| `{key}` | {cell(en)} | {cell(it)} | {cell(source)} |")
     lines += ["", "## Timeline", "", "| Row | English | Italiano | Source |", "| --- | --- | --- | --- |"]
     for row in timeline["rows"]:
         def text(lang):

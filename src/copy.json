@@ -20,7 +20,7 @@
     "role_title": "Tech Lead",
     "role_org": "Imagonist, Zucchetti Group",
     "role_since": "With this team since 2021",
-    "role_body": "Mobile, web, backend and design in one team, shipping loyalty and ordering apps plus the web and backend behind them. My job is architecture, code review and release coordination, hands-on across the stack and deepest in Flutter, with legacy code and greenfield builds running at the same time.",
+    "role_body": "Mobile, web, backend and design in one team, shipping loyalty and ordering apps plus the web and backend behind them. My job is architecture, code review and release coordination, with legacy code and greenfield builds running at the same time. I’m hands-on across the stack, deepest in Flutter.",
     "role_owner": "When Imagonist joined the Zucchetti Group, I stayed on as the team’s Tech Lead: same product, same people, new owners.",
     "side_title": "Mobile Apps Engineer",
     "side_org": "Tannico",
@@ -32,7 +32,7 @@
     "good_1": "Turning chaotic, multi-platform codebases into something solid.",
     "good_2": "Leading the team’s move to AI-assisted development, in day-to-day work.",
     "good_3": "Setting technical direction: architecture, code review, shared standards.",
-    "good_4": "Going deepest in mobile and frontend, while leading the technical side of the backend the team builds.",
+    "good_4": "Going deep on mobile and frontend, and leading the technical side of the backend the team builds.",
     "stack_deep_label": "Deep expertise",
     "stack_deep": "iOS (Swift, Objective-C), Flutter (Dart), REST APIs, mobile architecture",
     "stack_working_label": "Working knowledge",
@@ -52,7 +52,9 @@
     "contact_medium": "Articles on Medium",
     "contact_github": "GitHub",
     "footer": "© {year} Marco Muccinelli. Hand-built and static: no trackers, no cookies.",
-    "jsonld_description": "Hands-on Tech Lead building products from spec to production across iOS, Flutter, web and backend. Leads a cross-functional team of 15 shipping for 20+ QSR brands."
+    "jsonld_description": "Hands-on Tech Lead building products from spec to production across iOS, Flutter, web and backend. Leads a cross-functional team of 15 shipping for 20+ QSR brands.",
+    "key_spec": "Design",
+    "key_build": "Build"
   },
   "it": {
     "lang": "it",
@@ -75,7 +77,7 @@
     "role_title": "Tech Lead",
     "role_org": "Imagonist, Gruppo Zucchetti",
     "role_since": "In questo team dal 2021",
-    "role_body": "Mobile, web, backend e design in un solo team, che realizza app di loyalty e di ordinazione, oltre al web e al backend che le sostengono. Mi occupo di architettura, code review e coordinamento dei rilasci, con le mani nel codice su tutto lo stack e più a fondo in Flutter, mentre codice legacy e progetti nuovi vanno avanti insieme.",
+    "role_body": "Mobile, web, backend e design in un solo team, che realizza app di loyalty e di ordinazione, oltre al web e al backend che le sostengono. Mi occupo di architettura, code review e coordinamento dei rilasci, mentre codice legacy e progetti nuovi vanno avanti insieme. Ho le mani nel codice su tutto lo stack, soprattutto in Flutter.",
     "role_owner": "Quando Imagonist è entrata nel Gruppo Zucchetti, sono rimasto con lo stesso team, come Tech Lead: stesso prodotto, stesse persone, nuova proprietà.",
     "side_title": "Mobile Apps Engineer",
     "side_org": "Tannico",
@@ -107,6 +109,8 @@
     "contact_medium": "Articoli su Medium",
     "contact_github": "GitHub",
     "footer": "© {year} Marco Muccinelli. Fatto a mano e statico: niente tracker, niente cookie.",
-    "jsonld_description": "Tech Lead hands-on: porta i prodotti dalla specifica alla produzione su iOS, Flutter, web e backend. Guida un team cross-funzionale di 15 persone che sviluppa per oltre 20 marchi QSR."
+    "jsonld_description": "Tech Lead hands-on: porta i prodotti dalla specifica alla produzione su iOS, Flutter, web e backend. Guida un team cross-funzionale di 15 persone che sviluppa per oltre 20 marchi QSR.",
+    "key_spec": "Progetto",
+    "key_build": "Sviluppo"
   }
 }
