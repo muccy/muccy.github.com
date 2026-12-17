@@ -66,6 +66,7 @@
 		chart.append(head);
 
 		const label = head.firstChild;
+		const widths = new Map();
 		let box = { left: 0, width: 0 };
 		const measure = () => {
 			box = { left: track.offsetLeft, width: track.offsetWidth };
@@ -76,9 +77,11 @@
 			const done = year >= now - 0.01;
 			const x = box.left + (at / 100) * box.width;
 			head.style.left = `${x}px`;
-			label.textContent = done ? nowLabel : Math.floor(year);
+			const text = String(done ? nowLabel : Math.floor(year));
+			if (label.textContent !== text) label.textContent = text;
+			if (!widths.has(text)) widths.set(text, label.offsetWidth);
 			// The label slides to stay inside the chart's right edge rather than jumping
-			const half = label.offsetWidth / 2;
+			const half = widths.get(text) / 2;
 			const shift = Math.min(-half, box.left + box.width - x - 2 * half + 1);
 			label.style.setProperty("--label-shift", `${shift}px`);
 			head.classList.toggle("playhead-end", done);
@@ -96,7 +99,8 @@
 			const pinned = parseFloat(section.style.getPropertyValue("--stage-top")) || 0;
 			const span = run.getBoundingClientRect();
 			const travel = span.height - stage.offsetHeight;
-			const progress = Math.min(1, Math.max(0, (pinned - span.top) / travel));
+			// Today arrives a little before the stage lets go, so it is seen while pinned
+			const progress = Math.min(1, Math.max(0, (pinned - span.top) / (0.9 * travel)));
 			draw(first + progress * (now - first));
 		};
 		const onScroll = () => { frame ||= requestAnimationFrame(follow); };
@@ -107,6 +111,7 @@
 			section.classList.remove("stage-lifted");
 			head.hidden = true;
 			head.classList.remove("playhead-end");
+			run.style.removeProperty("height");
 			for (const { spans } of rows) {
 				for (const { span } of spans) span.style.removeProperty("--show");
 			}
@@ -115,16 +120,19 @@
 			const bar = parseFloat(getComputedStyle(root).getPropertyValue("--bar-height")) || 0;
 			section.classList.add("is-drawing");
 			const room = innerHeight - bar;
-			// The chart with room above for the playhead's label, and the stage's bottom padding
-			const chartHeight = chart.offsetHeight + 72;
+			// Room above the chart for the playhead's label (48px, or 64px under the bar when
+			// lifted) and the stage's bottom padding (24px)
+			const chartHeight = chart.offsetHeight;
 			// A pinned chart taller than the window would draw its oldest rows off screen;
 			// when the title doesn't fit too, it slides out above the window and the chart stays
-			const fits = chartHeight <= room;
-			const lifted = stageHead.offsetHeight + chartHeight > room;
+			const lifted = stageHead.offsetHeight + chartHeight + 72 > room;
+			const fits = chartHeight + (lifted ? 88 : 72) <= room;
 			section.classList.toggle("stage-lifted", lifted);
 			section.style.setProperty("--stage-top", `${lifted ? -stageHead.offsetHeight : bar}px`);
 			if (wide.matches && !calm.matches && fits) {
 				head.hidden = false;
+				// The pinned stage plus 90% of a window of scrolling to draw it
+				run.style.height = `${stage.offsetHeight + 0.9 * innerHeight}px`;
 				addEventListener("scroll", onScroll, { passive: true });
 				measure();
 				follow();

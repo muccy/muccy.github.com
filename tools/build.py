@@ -38,6 +38,12 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
+def require(condition, message):
+    """A guard that holds under python -O too, unlike assert."""
+    if not condition:
+        sys.exit(message)
+
+
 def assert_publishable(name, page):
     raw = html.unescape(page).lower()
     # As written (attributes count), with tags as spaces and with tags removed (markup can
@@ -49,8 +55,8 @@ def assert_publishable(name, page):
             pair = words[i:i + 2]
             for phrase in {word, " ".join(pair), "".join(pair)}:
                 for form in {phrase, phrase.removesuffix("s")}:
-                    assert digest(form) not in FORBIDDEN_DIGESTS, f"{name}: forbidden term at word {i}"
-    assert not SOCIAL_META.search(page), f"{name}: social-card meta"
+                    require(digest(form) not in FORBIDDEN_DIGESTS, f"{name}: forbidden term at word {i}")
+    require(not SOCIAL_META.search(page), f"{name}: social-card meta")
 
 
 # Copy that lands in attributes stays plain text; everything else is typeset.
@@ -82,10 +88,10 @@ def pick(value, lang):
 
 def render_timeline(timeline, copy, lang):
     start, end = timeline["range"]["from"], timeline["range"]["to"]
-    assert start < timeline["now"] < end, "move range.to past now"
+    require(start < timeline["now"] < end, "move range.to past now")
 
     def pct(at):
-        assert start <= at <= end, f"{at} outside {start}..{end}"
+        require(start <= at <= end, f"{at} outside {start}..{end}")
         return f"{(at - start) / (end - start) * 100:.3f}%"
 
     def text(value):
@@ -98,6 +104,11 @@ def render_timeline(timeline, copy, lang):
         for y in timeline["gridlines"]
     )
     ticks += f'<span class="tick tick-now" style="--x:{pct(timeline["now"])}">{text(copy["axis_now"])}</span>'
+
+    # Hairlines at each gridline year, drawn behind every row's bars
+    gridlines = ", ".join(
+        f"linear-gradient(var(--grid), var(--grid)) {pct(y)} 0 / 1px 100% no-repeat" for y in timeline["gridlines"]
+    )
 
     rows = []
     for row in timeline["rows"]:
@@ -114,7 +125,7 @@ def render_timeline(timeline, copy, lang):
             f"</li>"
         )
     return (
-        f'<div class="chart" data-from="{start}" data-to="{end}" data-now="{timeline["now"]}">'
+        f'<div class="chart" data-from="{start}" data-to="{end}" data-now="{timeline["now"]}" style="--gridlines:{gridlines}">'
         f'<ol class="chart-rows">{"".join(rows)}</ol>'
         f'<div class="chart-axis" aria-hidden="true"><span class="axis-track">{ticks}</span></div>'
         f"</div>"
@@ -165,7 +176,7 @@ def render(lang, template, copy, timeline):
     values["timeline_notes"] = render_timeline_notes(timeline, copy, lang)
     values["jsonld"] = render_jsonld(copy)
     missing = set(PLACEHOLDER.findall(template)) - values.keys()
-    assert not missing, f"{lang}: no copy for {sorted(missing)}"
+    require(not missing, f"{lang}: no copy for {sorted(missing)}")
     return PLACEHOLDER.sub(lambda m: values[m.group(1)], template)
 
 
@@ -177,7 +188,7 @@ def render_claims(copies, timeline, sources):
     missing = (copies["en"].keys() - sources["copy"].keys()) | (
         {r["id"] for r in timeline["rows"]} - sources["timeline"].keys()
     )
-    assert not missing, f"no source for {sorted(missing)}"
+    require(not missing, f"no source for {sorted(missing)}")
     lines = [
         "# Claims",
         "",
@@ -192,7 +203,7 @@ def render_claims(copies, timeline, sources):
         "| --- | --- | --- | --- |",
     ]
     for key, source in sources["copy"].items():
-        assert key in copies["en"], f"source for unknown key {key}"
+        require(key in copies["en"], f"source for unknown key {key}")
         if source == "ui":
             source = "Interface text"
         en, it = (copies[lang][key].replace("{year}", str(int(timeline["now"]))) for lang in ("en", "it"))
@@ -216,7 +227,7 @@ def main():
     copies = json.loads((SRC / "copy.json").read_text())
     timeline = json.loads((SRC / "timeline.json").read_text())
     sources = json.loads((SRC / "sources.json").read_text())
-    assert copies["en"].keys() == copies["it"].keys(), "EN and IT copy keys differ"
+    require(copies["en"].keys() == copies["it"].keys(), "EN and IT copy keys differ")
     files = {OUTPUT[lang]: render(lang, template, copies[lang], timeline) for lang in OUTPUT}
     files[CLAIMS] = render_claims(copies, timeline, sources)
     for out, text in files.items():
@@ -225,6 +236,10 @@ def main():
                  "src/copy.json", "src/timeline.json", "src/sources.json",
                  "assets/css/site.css", "assets/js/site.js"):
         assert_publishable(name, (ROOT / name).read_text())
+    # The dated files move together (CLAUDE.md: update them with each content change)
+    dates = {name: set(re.findall(r"\d{4}-\d{2}-\d{2}", (ROOT / name).read_text()))
+             for name in ("sitemap.xml", "humans.txt", "ai.txt")}
+    require(len(set().union(*dates.values())) == 1, f"sitemap, humans.txt and ai.txt dates differ: {dates}")
     stale = []
     for out, text in files.items():
         if check:
