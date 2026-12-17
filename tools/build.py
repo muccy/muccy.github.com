@@ -76,6 +76,9 @@ def typeset(text, lang):
     # ...and a short word stays with the figure after it ("of 15."), unless that figure is
     # already bound to its noun: three glued words make a lumpy rag on phones
     text = re.sub(r"(?<![\w-])(\w{1,2}) (?=\d{1,3}\b(?!\+?\u00a0))", "\\1\u00a0", text)
+    if lang == "en":
+        # ...and "I" stays with the verb after it
+        text = re.sub(r"(?<=\s)I (?=\w)", "I\u00a0", text)
     if lang == "it":
         text = re.sub(r"(?<=\s)([ieaèo]) ", "\\1\u00a0", text)
     return text
@@ -106,9 +109,8 @@ def render_timeline(timeline, copy, lang):
     ticks += f'<span class="tick tick-now" style="--x:{pct(timeline["now"])}">{text(copy["axis_now"])}</span>'
 
     # Hairlines at each gridline year, drawn behind every row's bars
-    gridlines = ", ".join(
-        f"linear-gradient(var(--grid), var(--grid)) {pct(y)} 0 / 1px 100% no-repeat" for y in timeline["gridlines"]
-    )
+    def gridlines(years):
+        return ", ".join(f"linear-gradient(var(--grid), var(--grid)) {pct(y)} 0 / 1px 100% no-repeat" for y in years)
 
     rows = []
     for row in timeline["rows"]:
@@ -125,7 +127,7 @@ def render_timeline(timeline, copy, lang):
             f"</li>"
         )
     return (
-        f'<div class="chart" data-from="{start}" data-to="{end}" data-now="{timeline["now"]}" style="--gridlines:{gridlines}">'
+        f'<div class="chart" data-from="{start}" data-to="{end}" data-now="{timeline["now"]}" style="--gridlines:{gridlines(timeline["gridlines"])};--gridlines-short:{gridlines(timeline["gridlines"][:-1])}">'
         f'<ol class="chart-rows">{"".join(rows)}</ol>'
         f'<div class="chart-axis" aria-hidden="true"><span class="axis-track">{ticks}</span></div>'
         f"</div>"
@@ -239,7 +241,8 @@ def main():
     # The dated files move together (CLAUDE.md: update them with each content change)
     dates = {name: set(re.findall(r"\d{4}-\d{2}-\d{2}", (ROOT / name).read_text()))
              for name in ("sitemap.xml", "humans.txt", "ai.txt")}
-    require(len(set().union(*dates.values())) == 1, f"sitemap, humans.txt and ai.txt dates differ: {dates}")
+    require(all(len(found) == 1 for found in dates.values()) and len(set().union(*dates.values())) == 1,
+            f"sitemap, humans.txt and ai.txt need one and the same date: {dates}")
     stale = []
     for out, text in files.items():
         if check:

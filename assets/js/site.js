@@ -93,14 +93,12 @@
 			}
 		};
 		let frame = 0;
+		// Where the run's top is when drawing starts, and the scroll that draws it
+		let start = 0;
+		let length = 1;
 		const follow = () => {
 			frame = 0;
-			// From the moment the stage pins to the moment it lets go
-			const pinned = parseFloat(section.style.getPropertyValue("--stage-top")) || 0;
-			const span = run.getBoundingClientRect();
-			const travel = span.height - stage.offsetHeight;
-			// Today arrives a little before the stage lets go, so it is seen while pinned
-			const progress = Math.min(1, Math.max(0, (pinned - span.top) / (0.9 * travel)));
+			const progress = Math.min(1, Math.max(0, (start - run.getBoundingClientRect().top) / length));
 			draw(first + progress * (now - first));
 		};
 		const onScroll = () => { frame ||= requestAnimationFrame(follow); };
@@ -128,11 +126,20 @@
 			const lifted = stageHead.offsetHeight + chartHeight + 72 > room;
 			const fits = chartHeight + (lifted ? 88 : 72) <= room;
 			section.classList.toggle("stage-lifted", lifted);
-			section.style.setProperty("--stage-top", `${lifted ? -stageHead.offsetHeight : bar}px`);
+			// What stays pinned sits in the middle of the room left under the bar
+			const spare = (used) => Math.max(0, (room - used) / 2);
+			const top = lifted ? -stageHead.offsetHeight + spare(chartHeight + 88) : bar + spare(stage.offsetHeight);
+			section.style.setProperty("--stage-top", `${top}px`);
 			if (wide.matches && !calm.matches && fits) {
 				head.hidden = false;
-				// The pinned stage plus 90% of a window of scrolling to draw it
-				run.style.height = `${stage.offsetHeight + 0.9 * innerHeight}px`;
+				// Drawing starts when the section reaches the bar (where the chapter link lands),
+				// even if the centred stage pinned a little earlier, and takes 90% of a window;
+				// today arrives at 90% of that, so it is seen before the stage lets go
+				const lead = Math.max(0, top - bar);
+				const scrub = 0.9 * innerHeight;
+				start = top - lead;
+				length = 0.9 * scrub;
+				run.style.height = `${stage.offsetHeight + scrub + lead}px`;
 				addEventListener("scroll", onScroll, { passive: true });
 				measure();
 				follow();
@@ -148,7 +155,7 @@
 		addEventListener("afterprint", setup);
 		setup();
 		// Measured again once the face has arrived: the fallback sets the rows shorter
-		document.fonts?.ready.then(setup);
+		document.fonts?.ready.then(() => { widths.clear(); setup(); });
 	}
 
 	// Contact: copy the address in one click
