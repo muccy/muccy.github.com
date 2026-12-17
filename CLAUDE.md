@@ -4,67 +4,34 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a static personal portfolio website for Marco Muccinelli (Senior iOS & Flutter Developer) hosted on GitHub Pages at www.muccy.it. The site uses the "Dimension" template from HTML5 UP, featuring a single-page design with modal-based content sections.
+Static personal portfolio for Marco Muccinelli (hands-on Tech Lead, iOS and Flutter), served by GitHub Pages at www.muccy.it, in English (`/`) and Italian (`/it/`). Hand-built: no template, no JavaScript, no external requests at runtime.
 
 ## Architecture
 
-### Static Site Structure
-- **index.html**: Main landing page with header, navigation, and footer
-- **index.orig.html**: Original unmodified HTML5 UP template (preserved as reference only - DO NOT modify or deploy, blocked from search engines via robots.txt)
-- **assets/**: All static assets organized by type
-  - **css/**: Compiled CSS files (main.css, noscript.css, fontawesome-all.min.css)
-  - **sass/**: SCSS source files organized into base/, components/, layout/, and libs/
-  - **js/**: JavaScript files including jQuery and custom modal/navigation logic
-  - **webfonts/**: Font Awesome icon fonts
-- **images/**: Image assets for the site
-
-### SEO and Discoverability
-- **robots.txt**: Configures search engine crawlers (blocks index.orig.html from indexing)
-- **sitemap.xml**: XML sitemap for search engines
-- **humans.txt**: Human-readable info about the site creator and tech stack
-- **ai.txt**: Instructions for LLM crawlers (OpenAI, Anthropic, Google, Meta)
-- **Meta tags**: Comprehensive SEO tags including Open Graph and Twitter Card
-- **JSON-LD**: Structured data for Person schema
-
-### Key Behavioral Components
-
-**Modal Navigation System** (assets/js/main.js):
-- Uses hash-based routing to show/hide modal "pages"
-- `$main._show(id)` and `$main._hide()` handle article visibility with 325ms transition delays
-- Locking mechanism prevents concurrent animations
-- Supports browser back/forward navigation via hashchange events
-- ESC key closes active modals
-
-**Responsive Design**:
-- Breakpoints defined in main.js: xxsmall (≤360px), xsmall (361-480px), small (481-736px), medium (737-980px), large (981-1280px), xlarge (1281-1680px)
-- IE-specific flexbox height fix implemented
-
-**Styling System**:
-- SCSS organized modularly in assets/sass/
-- Main entry points: main.scss and noscript.scss
-- Font Awesome icons used throughout for visual elements
+- **src/page.html**: the page template, `{{key}}` placeholders
+- **src/copy.json**: every visible string, per language (`en`, `it`); both languages must have the same keys
+- **src/timeline.json**: the 2005 – 2027 work chart, one row per organisation
+- **src/sources.json**: the source of every copy key and timeline row (CONTEXT.md and ADR-0001 > Profile.pdf > Canva)
+- **tools/build.py**: renders `index.html`, `it/index.html` and `docs/redesign/claims.md`; refuses a missing source or a forbidden term (confidential client names, the Engineering Manager title, social-card meta)
+- **assets/css/site.css**: the only stylesheet, hand-written (no Sass)
+- **assets/fonts/**: Instrument Sans variable font, self-hosted (OFL)
+- **robots.txt, sitemap.xml, humans.txt, ai.txt, CNAME**: keep in step with the pages
 
 ## Development Workflow
 
-### Making Content Changes
-Edit index.html directly to update:
-- Personal information in the header section
-- Navigation links to external profiles (LinkedIn, Medium, GitHub)
-- Contact information
+1. Edit `src/` or `assets/css/site.css`
+2. Run `python3 tools/build.py` and commit the generated files with the sources
+3. `python3 tools/build.py --check` fails when a committed page is stale
 
-### Making Style Changes
-1. Edit SCSS files in assets/sass/
-2. Compile SCSS to CSS (place output in assets/css/)
-3. The compiled CSS is what the browser loads
+Never edit `index.html`, `it/index.html` or `docs/redesign/claims.md` by hand. Never add a fact that is not in `src/sources.json`'s sources.
 
 ### Deployment
-This is a GitHub Pages site. Changes pushed to the master branch are automatically deployed to www.muccy.it (configured via CNAME file).
+GitHub Pages serves master as committed: no build runs on the server.
 
 ## Branch Strategy
 - **master**: Production branch (deployed to GitHub Pages)
 - **develop**: Development branch for staging changes
 
-Current branch: develop
 
 ## Agent skills
 

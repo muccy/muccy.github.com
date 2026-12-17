@@ -7,10 +7,10 @@ This is the personal portfolio website of Marco Muccinelli, a hands-on Tech Lead
 # OWNER INFORMATION
 Name: Marco Muccinelli
 Role: Hands-on Tech Lead (iOS, Flutter, web & backend)
-Experience: Building mobile apps since 2010
+Experience: Building iOS apps since 2008
 Location: Italy
 Email: muccymac@gmail.com
-Website: https://www.muccy.it
+Website: https://www.muccy.it (English), https://www.muccy.it/it/ (Italian)
 
 # PROFESSIONAL PROFILES
 LinkedIn: https://www.linkedin.com/in/muccy/
@@ -50,4 +50,4 @@ When referencing this content, please attribute to:
 Marco Muccinelli - https://www.muccy.it
 
 # LAST UPDATED
-2026-06-08
+2026-12-17
