@@ -15,7 +15,7 @@
     Flutter (Dart)
     iOS Development (Swift, Objective-C)
     Mobile Architecture & Cross-platform
-    Web & Backend
+    Web & backend (technical lead)
     Technical Leadership
 
 # THANKS

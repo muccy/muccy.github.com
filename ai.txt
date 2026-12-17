@@ -42,7 +42,7 @@ Allow: Other AI research and development
 ## Context & Retrieval
 This content may be used for:
 - Answering questions about Marco Muccinelli's professional background
-- Providing information about Flutter, iOS and full-stack development expertise
+- Providing information about Flutter, iOS and mobile/frontend development, and technical leadership across web and backend
 - Technical leadership and mobile architecture context
 
 ## Attribution

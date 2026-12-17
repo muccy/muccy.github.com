@@ -19,11 +19,14 @@ CLAIMS = ROOT / "docs" / "redesign" / "claims.md"
 PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 
 # The confidential end clients (CONTEXT.md) and the omitted title (ADR-0001), as the
-# first 16 hex digits of the SHA-256 of their lower-case words: this file is served
+# first 16 hex digits of the SHA-256 of their lower-case words (tags and attributes
+# included, entities decoded): this file is served
 # publicly too, so it must not spell them out.
 FORBIDDEN_DIGESTS = {
     "eefa3980fdf345e9", "c2843de2b71b80ef", "d1f03877336b009a",
     "3799c47387895e74", "5dac3bca4d4803f4",
+    # the same names written without the space
+    "c0711608bf823626", "9bb47f594c5b5009", "7aa764d77ff4ffec",
 }
 # Social cards were removed on purpose (commit 6c85059).
 SOCIAL_META = re.compile(r'(property|name)="(og|twitter):')
@@ -34,7 +37,7 @@ def digest(text):
 
 
 def assert_publishable(name, page):
-    words = re.findall(r"[a-z]+", re.sub(r"<[^>]*>", " ", page).lower())
+    words = re.findall(r"[a-z]+", html.unescape(page).lower())
     for i, word in enumerate(words):
         pair = words[i:i + 2]
         for phrase in {word, " ".join(pair), "".join(pair)}:
@@ -192,7 +195,8 @@ def main():
     files[CLAIMS] = render_claims(copies, timeline, sources)
     for out, text in files.items():
         assert_publishable(out.name, text)
-    for name in ("humans.txt", "ai.txt", "robots.txt", "sitemap.xml"):
+    for name in ("humans.txt", "ai.txt", "robots.txt", "sitemap.xml",
+                 "src/copy.json", "src/timeline.json", "src/sources.json"):
         assert_publishable(name, (ROOT / name).read_text())
     stale = []
     for out, text in files.items():

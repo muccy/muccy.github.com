@@ -20,7 +20,7 @@
     "about_intro": "Profile.pdf Summary: 'lead the engineers who build them, and stay close to the code myself'; Zucchetti role: 'I set the technical direction'",
     "role_title": "CONTEXT.md 'Tech Lead'; Profile.pdf Zucchetti 'Technical Lead', June 2026 – Present",
     "role_org": "CONTEXT.md 'Imagonist (Zucchetti Group)'",
-    "role_since": "ADR-0001: 'I've led this team since 2021'",
+    "role_since": "CONTEXT.md Imagonist: 'One continuous engagement since 2021; ... the team and product stayed the same'",
     "role_body": "Profile.pdf Summary ('cross-functional team of 15 across mobile, web, backend and design, delivering for 20+ QSR brands') and Zucchetti role bullets ('Loyalty and ordering apps for QSR brands, plus the web and backend behind them', 'Architecture, code review and release coordination', 'Living with legacy code and greenfield builds at the same time'). No brand named: CONTEXT.md, contract art. 7",
     "role_owner": "Profile.pdf Zucchetti role: 'When Zucchetti acquired Imagonist from Timeware, I stayed on as the team's hands-on Tech Lead: same product, same people, new owners.'",
     "side_title": "Profile.pdf Tannico: 'Mobile Apps Engineer'",
@@ -28,7 +28,7 @@
     "side_since": "Profile.pdf Tannico: May 2021 – Present",
     "side_body": "Profile.pdf Tannico: 'Supervise and maintain deployed apps', 'Design and implement enhancements', 'Streamline apps lifecycle, especially using Flutter'",
     "timeline_heading": "Profile.pdf: the earliest roles (Stewed Pears Kingdom, DS Group) start September 2008; current roles are Present",
-    "timeline_intro": "Profile.pdf DS Group: 'Stage in DS Group to write my Bachelor Thesis', September 2008; current team per CONTEXT.md; overlapping dates across Experience",
+    "timeline_intro": "Profile.pdf DS Group: 'Stage in DS Group to write my Bachelor Thesis', September 2008; TuttoMercatoWeb.com: 'Head of iOS Apps Line', January 2010 – January 2021, 'Design, develop and manage'; current team per CONTEXT.md; overlapping dates across Experience",
     "timeline_now": "ui",
     "good_heading": "Profile.pdf Summary: 'What I'm good at'",
     "good_1": "Profile.pdf Summary, verbatim",
@@ -58,11 +58,11 @@
   },
   "timeline": {
     "dsgroup": "Profile.pdf DS Group: 'iPhone Developer', September 2008 – March 2009, 'Stage in DS Group to write my Bachelor Thesis'; Education: Politecnico di Milano BS 2005 – 2009",
-    "spk": "Profile.pdf Stewed Pears Kingdom: 'Individual iOS Apps Developer', September 2008 – December 2021 (13 years 4 months), location 'Home'",
+    "spk": "Profile.pdf Stewed Pears Kingdom: 'Individual iOS Apps Developer', September 2008 – December 2021 (13 years 4 months), location 'Home'; 'indipendente' renders 'Individual' in Italian",
     "blogo": "Profile.pdf Blogo.it: 'iPhone Developer', April 2009 – June 2011",
     "tmw": "Profile.pdf TuttoMercatoWeb.com: 'Head of iOS Apps Line', January 2010 – January 2021, 'Design, develop and manage TuttoMercatoWeb's network sport apps for iPhone and iPad'; Summary: 'sports apps, millions of users, the Objective-C era'",
     "fascino": "Profile.pdf Fascino PGT: iOS Developer March – June 2015 'Designed WittyTV iOS app'; Mobile Apps Engineer November 2017 – March 2021 'Design and implement iOS and Android app for WittyTV'",
-    "imagonist": "Profile.pdf Timeware: Head of iOS Development from January 2021 ('Native iOS framework development', 'Flutter app development', 'Flutter plugin development'); Frontend Tech Leader from April 2024 ('Flutter applications for iOS, Android, and Windows', 'mobile and kiosk app architecture'); Zucchetti Technical Lead from June 2026. CONTEXT.md: one continuous engagement since 2021. The April 2025 – May 2026 title is omitted per ADR-0001; the role line names earlier titles without dating them; the current title is undated too, tenure is carried by 'since 2021' (ADR-0001)",
+    "imagonist": "Profile.pdf Timeware: Head of iOS Development from January 2021 ('Native iOS framework development', 'Flutter app development', 'Flutter plugin development'); Frontend Tech Leader from April 2024 ('Flutter applications for iOS, Android, and Windows', 'mobile and kiosk app architecture'); Zucchetti Technical Lead from June 2026. CONTEXT.md: one continuous engagement since 2021. The April 2025 – May 2026 title is omitted per ADR-0001; the role line names earlier titles without dating them; the current title is undated too, tenure is carried by 'since 2021' (ADR-0001); 'today, technical direction for a team of 15': Zucchetti role 'I set the technical direction', team of 15 per the Summary. Role line order follows the CV's chronology",
     "tannico": "Profile.pdf Tannico: Mobile Apps Engineer, May 2021 – Present"
   },
   "template": {
