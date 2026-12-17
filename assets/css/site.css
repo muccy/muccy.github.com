@@ -335,9 +335,13 @@ a:hover {
 	display: inline-block;
 }
 
-/* Optical alignment: the first line opens on a capital stem, inside its sidebearing */
+/* Optical alignment: each line's first stroke meets the margin, inside its sidebearing */
 .hero-line:first-child .hero-rise {
 	translate: -0.045em 0;
+}
+
+.hero-line + .hero-line .hero-rise {
+	translate: -0.025em 0;
 }
 
 .hero-lede {
@@ -373,11 +377,13 @@ a:hover {
 	display: flex;
 	justify-content: space-between;
 	gap: 8px;
+	text-wrap: balance;
 }
 
 /* Each card goes down the page to its chapter */
 .hero-index a::after {
 	content: "↓";
+	content: "↓" / "";
 	color: var(--accent);
 	font-weight: 700;
 }
@@ -401,7 +407,7 @@ a:hover {
 
 	.hero-lede,
 	.hero-index {
-		animation: settle 600ms ease 550ms both;
+		animation: settle 500ms ease 150ms both;
 	}
 }
 
@@ -434,6 +440,28 @@ a:hover {
 
 	/* On phones the hero index stands in for the section links */
 	.bar-nav a:not(.bar-lang, [href="#contact"]) {
+		display: none;
+	}
+
+	.bar,
+	.bar-nav {
+		column-gap: 14px;
+	}
+
+	.bar-lang {
+		padding-left: 14px;
+	}
+}
+
+@media (max-width: 600px) {
+	/* The last year before today would touch its label */
+	.tick-last {
+		display: none;
+	}
+}
+
+@media (max-width: 340px) {
+	.bar-nav a[href="#contact"] {
 		display: none;
 	}
 }
@@ -618,15 +646,8 @@ a:hover {
 	line-height: 1.45;
 }
 
-.row-role,
-.row-dates {
-	display: inline;
-	font-size: var(--t-small);
+.row-meta {
 	color: var(--muted);
-}
-
-.row-dates::before {
-	content: ", ";
 }
 
 .row-track {
@@ -645,17 +666,6 @@ a:hover {
 	clip-path: inset(0 calc(100% - var(--show, 100%)) 0 0);
 }
 
-/* The design-only mark stays a square, never a sliver */
-.span-spec {
-	min-width: 14px;
-}
-
-.span-spec,
-.key.key-spec::before {
-	background: transparent;
-	box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-
 .chart-axis {
 	display: grid;
 	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
@@ -663,28 +673,6 @@ a:hover {
 	padding-top: 12px;
 	font-size: var(--t-small);
 	color: var(--muted);
-}
-
-.axis-key {
-	grid-column: 1;
-	grid-row: 1;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px 20px;
-}
-
-.key {
-	white-space: nowrap;
-}
-
-.key::before {
-	content: "";
-	display: inline-block;
-	width: 12px;
-	height: 12px;
-	margin-right: 8px;
-	vertical-align: -1px;
-	background: var(--accent);
 }
 
 .axis-track {
@@ -745,11 +733,6 @@ a:hover {
 	translate: calc(-100% + 1px) -4px;
 }
 
-/* Only the bars wait for the playhead; the words stay readable */
-.row-waiting .row-track {
-	opacity: 0.32;
-}
-
 /* At the end the playhead's own label says "today" */
 .chart:has(.playhead-end) .tick-now {
 	visibility: hidden;
@@ -778,7 +761,7 @@ a:hover {
 	padding: 24px var(--gutter) clamp(64px, 8vw, 112px);
 }
 
-.note-org {
+.notes .note-org {
 	margin-bottom: 4px;
 	font-weight: 700;
 	color: var(--accent);
@@ -790,8 +773,8 @@ a:hover {
 	color: var(--muted);
 }
 
-/* Up to tablets: each row's text sits above its bars */
-@media (max-width: 1024px) {
+/* On phones each row's text sits above its bars */
+@media (max-width: 760px) {
 	.row {
 		grid-template-columns: minmax(0, 1fr);
 		padding: 16px 0;
@@ -809,13 +792,6 @@ a:hover {
 		grid-column: 1;
 	}
 
-	.axis-key {
-		grid-row: 2;
-	}
-
-}
-
-@media (max-width: 760px) {
 	.notes {
 		grid-template-columns: minmax(0, 1fr);
 	}
@@ -881,29 +857,14 @@ a:hover {
 /* High contrast: marks in system colours */
 
 @media (forced-colors: active) {
-	.row-track,
 	.span,
-	.key::before,
 	.playhead,
-	.row-waiting .row-track {
-		opacity: 1;
-	}
-
 	.hero-index a {
 		forced-color-adjust: none;
 	}
 
-	.span,
-	.row-current .span,
-	.key::before {
+	.span {
 		background: CanvasText;
-		box-shadow: none;
-	}
-
-	.span-spec,
-	.key-spec::before {
-		background: Canvas;
-		box-shadow: inset 0 0 0 1px CanvasText;
 	}
 
 	.playhead {
@@ -978,18 +939,9 @@ a:hover {
 		min-height: 0;
 	}
 
-	.row-waiting {
-		opacity: 1;
-	}
-
 	.span {
 		clip-path: none;
 		background: none;
 		border-top: 12px solid #000;
-	}
-
-	.span-spec {
-		border: 1px solid #000;
-		box-shadow: none;
 	}
 }

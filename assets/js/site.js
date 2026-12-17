@@ -47,7 +47,6 @@
 		const track = chart.querySelector(".row-track");
 		const axis = chart.querySelector(".chart-axis");
 		const rows = [...chart.querySelectorAll(".row")].map((row) => ({
-			row,
 			start: Number(row.dataset.start),
 			spans: [...row.querySelectorAll(".span")].map((span) => ({
 				span,
@@ -71,8 +70,7 @@
 			head.style.bottom = `${axis.offsetHeight}px`;
 			head.firstChild.textContent = done ? nowLabel : Math.floor(year);
 			head.classList.toggle("playhead-end", at > 95);
-			for (const { row, start, spans } of rows) {
-				row.classList.toggle("row-waiting", start > year);
+			for (const { spans } of rows) {
 				for (const { span, from: left, to: right } of spans) {
 					const shown = Math.min(100, Math.max(0, ((at - left) / (right - left)) * 100));
 					span.style.setProperty("--show", `${shown}%`);
@@ -93,8 +91,7 @@
 			removeEventListener("scroll", onScroll);
 			section.classList.remove("is-drawing");
 			head.hidden = true;
-			for (const { row, spans } of rows) {
-				row.classList.remove("row-waiting");
+			for (const { spans } of rows) {
 				for (const { span } of spans) span.style.removeProperty("--show");
 			}
 		};

@@ -92,23 +92,23 @@ def render_timeline(timeline, copy, lang):
         return typeset(pick(value, lang), lang)
 
     ticks = f'<span class="tick tick-start">{start}</span>'
-    ticks += "".join(f'<span class="tick" style="--x:{pct(y)}">{y}</span>' for y in timeline["gridlines"])
+    last = timeline["gridlines"][-1]
+    ticks += "".join(
+        f'<span class="tick{" tick-last" if y == last else ""}" style="--x:{pct(y)}">{y}</span>'
+        for y in timeline["gridlines"]
+    )
     ticks += f'<span class="tick tick-now" style="--x:{pct(timeline["now"])}">{text(copy["axis_now"])}</span>'
 
     rows = []
     for row in timeline["rows"]:
-        current = " row-current" if row.get("current") else ""
-        # A span marked "spec" was design work only, drawn in outline
         bars = "".join(
-            f'<span class="span{" span-spec" if kind else ""}" style="--from:{pct(s)};--to:{pct(e)}"></span>'
-            for s, e, *kind in row["spans"]
+            f'<span class="span" style="--from:{pct(s)};--to:{pct(e)}"></span>' for s, e in row["spans"]
         )
         rows.append(
-            f'<li class="row{current}" data-start="{row["spans"][0][0]}">'
+            f'<li class="row" data-start="{row["spans"][0][0]}">'
             f'<div class="row-text">'
             f'<h3 class="row-org">{text(row["org"])}</h3>'
-            f'<p class="row-role">{text(row["role"])}</p>'
-            f'<p class="row-dates">{text(row["label"])}</p>'
+            f'<p class="row-meta">{text(row["role"])}, {text(row["label"])}</p>'
             f"</div>"
             f'<div class="row-track" aria-hidden="true">{bars}</div>'
             f"</li>"
@@ -116,9 +116,7 @@ def render_timeline(timeline, copy, lang):
     return (
         f'<div class="chart" data-from="{start}" data-to="{end}" data-now="{timeline["now"]}">'
         f'<ol class="chart-rows">{"".join(rows)}</ol>'
-        f'<div class="chart-axis" aria-hidden="true"><span class="axis-track">{ticks}</span>'
-        f'<span class="axis-key"><span class="key key-spec">{text(copy["key_spec"])}</span>'
-        f'<span class="key">{text(copy["key_build"])}</span></span></div>'
+        f'<div class="chart-axis" aria-hidden="true"><span class="axis-track">{ticks}</span></div>'
         f"</div>"
     )
 
