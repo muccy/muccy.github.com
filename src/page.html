@@ -15,8 +15,10 @@
 	<link rel="alternate" hreflang="it" href="https://www.muccy.it/it/">
 	<link rel="alternate" hreflang="x-default" href="https://www.muccy.it/">
 	<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+	<script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
 	<link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="stylesheet" href="/assets/css/site.css">
+	<script src="/assets/js/site.js" defer></script>
 </head>
 <body>
 	<a class="skip" href="#main">{{skip}}</a>
@@ -29,6 +31,7 @@
 			<a href="#contact">{{nav_contact}}</a>
 			<a class="bar-lang" href="{{other_lang_path}}" hreflang="{{other_lang_code}}" lang="{{other_lang_code}}">{{other_lang_label}}</a>
 		</nav>
+		<button class="bar-theme" type="button" aria-label="{{theme_label}}" aria-pressed="false" hidden><span class="bar-theme-icon" aria-hidden="true"></span></button>
 	</header>
 
 	<main id="main">
@@ -100,6 +103,7 @@
 				<li><a href="https://www.linkedin.com/in/muccy/">{{contact_linkedin}}</a></li>
 				<li><a href="https://muccy.medium.com">{{contact_medium}}</a></li>
 				<li><a href="https://github.com/muccy">{{contact_github}}</a></li>
+				<li aria-live="polite" hidden><button class="contact-copy" type="button" data-address="muccymac@gmail.com" data-done="{{copy_done}}">{{copy_email}}</button></li>
 			</ul>
 		</section>
 	</main>

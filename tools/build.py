@@ -56,7 +56,7 @@ def assert_publishable(name, page):
 # Copy that lands in attributes stays plain text; everything else is typeset.
 ATTRIBUTE_KEYS = {
     "lang", "path", "other_lang_path", "other_lang_code", "title",
-    "meta_description", "nav_label", "jsonld_description",
+    "meta_description", "nav_label", "jsonld_description", "theme_label", "copy_done",
 }
 
 
@@ -96,7 +96,7 @@ def render_timeline(timeline, copy, lang):
     ticks += f'<span class="tick tick-now" style="--x:{pct(timeline["now"])}">{int(timeline["now"])}</span>'
 
     rows = []
-    for row in timeline["rows"]:
+    for i, row in enumerate(timeline["rows"]):
         current = " row-current" if row.get("current") else ""
         # A span marked "spec" was design work only, drawn in outline like a guide
         bars = "".join(
@@ -105,7 +105,7 @@ def render_timeline(timeline, copy, lang):
         )
         note = f'<p class="row-note">{text(row["note"])}</p>' if row["note"] else ""
         rows.append(
-            f'<li class="row{current}">'
+            f'<li class="row{current}" style="--i:{i}">'
             f'<div class="row-text">'
             f'<h3 class="row-org">{text(row["org"])}</h3>'
             f'<p class="row-role">{text(row["role"])}</p>'
@@ -115,7 +115,8 @@ def render_timeline(timeline, copy, lang):
             f"</li>"
         )
     return (
-        f'<div class="chart" style="--now:{pct(timeline["now"])};{grid}">'
+        f'<div class="chart" data-from="{start}" data-to="{end}" style="--now:{pct(timeline["now"])};{grid}">'
+        f'<div class="ruler" aria-hidden="true" hidden><span class="ruler-year"></span></div>'
         f'<ol class="chart-rows">{"".join(rows)}</ol>'
         f'<div class="chart-axis" aria-hidden="true"><span class="axis-track">{ticks}</span>'
         f'<span class="axis-key"><span class="key key-spec">{text(copy["key_spec"])}</span>'
@@ -216,7 +217,7 @@ def main():
         assert_publishable(out.name, text)
     for name in ("humans.txt", "ai.txt", "robots.txt", "sitemap.xml",
                  "src/copy.json", "src/timeline.json", "src/sources.json",
-                 "assets/css/site.css"):
+                 "assets/css/site.css", "assets/js/site.js"):
         assert_publishable(name, (ROOT / name).read_text())
     stale = []
     for out, text in files.items():

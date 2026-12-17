@@ -55,7 +55,10 @@
     "footer": "Site facts: the year of timeline 'now' (filled in by the build); the pages load no scripts, cookies or third-party requests",
     "jsonld_description": "Same as meta_description",
     "key_spec": "Profile.pdf Fascino PGT 2015: 'Designed WittyTV iOS app' (the outlined span: design work)",
-    "key_build": "Profile.pdf Experience: the development roles drawn as solid spans ('Design and implement', 'Develop')"
+    "key_build": "Profile.pdf Experience: the development roles drawn as solid spans ('Design and implement', 'Develop')",
+    "theme_label": "ui",
+    "copy_email": "ui",
+    "copy_done": "ui"
   },
   "timeline": {
     "dsgroup": "Profile.pdf DS Group: 'iPhone Developer', September 2008 – March 2009, 'Stage in DS Group to write my Bachelor Thesis'; Education: Politecnico di Milano BS 2005 – 2009",

@@ -25,7 +25,7 @@
 
 # TECHNOLOGY COLOPHON
 
-    HTML5, CSS3, no JavaScript
+    HTML5, CSS3, a little optional JavaScript
     Static pages rendered by tools/build.py, served by GitHub Pages
     Responsive, light and dark, reduced-motion aware
 

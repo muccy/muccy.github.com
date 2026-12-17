@@ -64,6 +64,9 @@ Where each visible fact comes from. Order of authority: CONTEXT.md and ADR-0001,
 | `jsonld_description` | Hands-on Tech Lead building products from spec to production across iOS, Flutter, web and backend. Leads a cross-functional team of 15 shipping for 20+ QSR brands. | Tech Lead hands-on: porta i prodotti dalla specifica alla produzione su iOS, Flutter, web e backend. Guida un team cross-funzionale di 15 persone che sviluppa per oltre 20 marchi QSR. | Same as meta_description |
 | `key_spec` | Design | Progetto | Profile.pdf Fascino PGT 2015: 'Designed WittyTV iOS app' (the outlined span: design work) |
 | `key_build` | Build | Sviluppo | Profile.pdf Experience: the development roles drawn as solid spans ('Design and implement', 'Develop') |
+| `theme_label` | Dark theme | Tema scuro | Interface text |
+| `copy_email` | Copy address | Copia indirizzo | Interface text |
+| `copy_done` | Copied | Copiato | Interface text |
 
 ## Timeline
 

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Static personal portfolio for Marco Muccinelli (hands-on Tech Lead, iOS and Flutter), served by GitHub Pages at www.muccy.it, in English (`/`) and Italian (`/it/`). Hand-built: no template, no JavaScript, no external requests at runtime.
+Static personal portfolio for Marco Muccinelli (hands-on Tech Lead, iOS and Flutter), served by GitHub Pages at www.muccy.it, in English (`/`) and Italian (`/it/`). Hand-built: no template, no framework, no external requests at runtime. JavaScript (`assets/js/site.js`) only enhances: every page is complete without it and with reduced motion.
 
 ## Architecture
 
@@ -14,6 +14,7 @@ Static personal portfolio for Marco Muccinelli (hands-on Tech Lead, iOS and Flut
 - **src/sources.json**: the source of every copy key and timeline row (CONTEXT.md and ADR-0001, then Profile.pdf)
 - **tools/build.py**: renders `index.html`, `it/index.html` and `docs/redesign/claims.md`; refuses a missing source or a forbidden term (confidential client names, the title omitted by ADR-0001, social-card meta)
 - **assets/css/site.css**: the only stylesheet, hand-written (no Sass)
+- **assets/js/site.js**: optional enhancements (theme switch, timeline draw-in and ruler, copy email); a one-line inline script in the head applies a saved theme before paint
 - **assets/fonts/**: Instrument Sans variable font, self-hosted (OFL)
 - **robots.txt, sitemap.xml, humans.txt, ai.txt, CNAME**: keep in step with the pages
 
