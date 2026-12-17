@@ -10,6 +10,18 @@
 	font-display: swap;
 }
 
+/* The same file again for display type: a fallback face at normal width would wrap the
+   headline and then snap back, so display text waits for the (preloaded) font instead */
+@font-face {
+	font-family: "Instrument Sans Display";
+	src: url("/assets/fonts/instrument-sans.woff2") format("woff2-variations"),
+		url("/assets/fonts/instrument-sans.woff2") format("woff2");
+	font-weight: 400 700;
+	font-stretch: 75% 100%;
+	font-style: normal;
+	font-display: block;
+}
+
 :root {
 	--paper: #eef0ec;
 	--ink: #16191e;
@@ -23,6 +35,7 @@
 	--column-gap: clamp(24px, 4vw, 64px);
 	--measure: 62ch;
 	--sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	--display: "Instrument Sans Display", var(--sans);
 
 	/* Five text sizes and one display cut */
 	--t-small: 0.9375rem;
@@ -188,6 +201,7 @@ a:hover {
 	   but capped by height so the introduction stays on the first screen */
 	--hero-cap: max(calc((92svh - 22rem) / 2), 24svh);
 	font-size: min(calc((100vw - 2 * var(--gutter)) / 4.75), var(--hero-cap));
+	font-family: var(--display);
 	font-weight: var(--display-weight);
 	font-stretch: var(--display-stretch);
 	line-height: 0.95;
@@ -269,6 +283,25 @@ a:hover {
 	}
 }
 
+/* Phones in landscape: a smaller headline so the introduction still fits the screen */
+@media (max-height: 500px) and (orientation: landscape) {
+	.hero {
+		min-height: 0;
+		padding-top: 16px;
+		padding-bottom: 48px;
+	}
+
+	.hero-title {
+		--hero-cap: 18svh;
+	}
+
+	.hero-lede {
+		max-width: 60ch;
+		margin-top: 16px;
+		font-size: var(--t-md);
+	}
+}
+
 @media (prefers-reduced-motion: no-preference) {
 	.hero-line::before,
 	.hero-line::after {
@@ -316,21 +349,25 @@ a:hover {
 
 .block-title {
 	font-size: var(--t-h2);
+	font-family: var(--display);
 	font-weight: var(--display-weight);
 	font-stretch: var(--display-stretch);
 	line-height: 1;
 	letter-spacing: -0.02em;
 }
 
-/* Guides under the heading's own words, repeated on every 1em line: with line-height 1
-   the baseline sits 0.86em below the line top and the cap height 0.14em below it. */
 .block-title {
 	align-self: start;
-	justify-self: start;
+}
+
+/* Guides under the heading's own words, line by line: an inline box starts at the ascent
+   (0.97em above the baseline), so the cap height sits at 0.25em and the baseline at 0.97em */
+.block-title-ink {
 	background: linear-gradient(
-		var(--spec) 0 1px, transparent 1px calc(0.72em), var(--spec) calc(0.72em) calc(0.72em + 1px), transparent calc(0.72em + 1px)
-	) 0 0.14em / 100% 1em repeat-y;
-	background-clip: content-box;
+		var(--spec) 0 1px, transparent 1px 0.72em, var(--spec) 0.72em calc(0.72em + 1px), transparent 0
+	) 0 0.25em / 100% 100% no-repeat;
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
 }
 
 /* Blocks */
@@ -480,6 +517,11 @@ a:hover {
 	background: var(--ink);
 }
 
+.span-spec {
+	background: none;
+	box-shadow: inset 0 0 0 1px var(--spec-ink);
+}
+
 .row-current .span {
 	height: 20px;
 }
@@ -572,6 +614,7 @@ a:hover {
 	justify-self: start;
 	/* The address is about 7.85em wide: fill the measure on phones, cap on desktop */
 	font-size: min(calc((100vw - 2 * var(--gutter)) / 8), 7rem);
+	font-family: var(--display);
 	font-weight: var(--display-weight);
 	font-stretch: var(--display-stretch);
 	line-height: 1;
@@ -584,7 +627,7 @@ a:hover {
 .contact-links {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0 32px;
+	gap: 16px 32px;
 	margin-top: 16px;
 }
 
@@ -672,5 +715,10 @@ a:hover {
 	.span {
 		background: none;
 		border-top: 12px solid #000;
+	}
+
+	.span-spec {
+		border: 1px solid #000;
+		box-shadow: none;
 	}
 }

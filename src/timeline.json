@@ -86,7 +86,8 @@
       "spans": [
         [
           2015.17,
-          2015.5
+          2015.5,
+          "spec"
         ],
         [
           2017.83,
@@ -102,26 +103,6 @@
         "en": "Designed the WittyTV iOS app in 2015, then built its iOS and Android apps from 2017.",
         "it": "Nel 2015 ho progettato l’app iOS di WittyTV; dal 2017 ne ho realizzato le app iOS e Android."
       }
-    },
-    {
-      "id": "tannico",
-      "org": "Tannico",
-      "current": true,
-      "spans": [
-        [
-          2021.33,
-          2026.96
-        ]
-      ],
-      "label": {
-        "en": "2021–today",
-        "it": "2021–oggi"
-      },
-      "role": {
-        "en": "Mobile Apps Engineer",
-        "it": "Mobile Apps Engineer"
-      },
-      "note": null
     },
     {
       "id": "imagonist",
@@ -145,6 +126,26 @@
         "en": "Native iOS frameworks, Flutter apps and Flutter plugins, then Flutter for iOS, Android and Windows, kiosk apps included; today, technical direction for a team of 15.",
         "it": "Framework iOS nativi, app e plugin Flutter, poi Flutter per iOS, Android e Windows, app per chioschi comprese; oggi, la direzione tecnica di un team di 15 persone."
       }
+    },
+    {
+      "id": "tannico",
+      "org": "Tannico",
+      "current": true,
+      "spans": [
+        [
+          2021.33,
+          2026.96
+        ]
+      ],
+      "label": {
+        "en": "2021–today",
+        "it": "2021–oggi"
+      },
+      "role": {
+        "en": "Mobile Apps Engineer",
+        "it": "Mobile Apps Engineer"
+      },
+      "note": null
     }
   ]
 }

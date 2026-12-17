@@ -27,6 +27,8 @@ FORBIDDEN_DIGESTS = {
     "3799c47387895e74", "5dac3bca4d4803f4",
     # the same names written without the space
     "c0711608bf823626", "9bb47f594c5b5009", "7aa764d77ff4ffec",
+    # one brand's long form
+    "6e6abd00733d5b74",
 }
 # Social cards were removed on purpose (commit 6c85059).
 SOCIAL_META = re.compile(r'(property|name)="(og|twitter):')
@@ -37,11 +39,14 @@ def digest(text):
 
 
 def assert_publishable(name, page):
-    words = re.findall(r"[a-z]+", html.unescape(page).lower())
-    for i, word in enumerate(words):
-        pair = words[i:i + 2]
-        for phrase in {word, " ".join(pair), "".join(pair)}:
-            assert digest(phrase) not in FORBIDDEN_DIGESTS, f"{name}: forbidden term at word {i}"
+    raw = html.unescape(page).lower()
+    # Once as written (attributes count) and once without tags (markup can split a name)
+    for text in (raw, re.sub(r"<[^>]*>", " ", raw)):
+        words = re.findall(r"[a-z]+", text)
+        for i, word in enumerate(words):
+            pair = words[i:i + 2]
+            for phrase in {word, " ".join(pair), "".join(pair)}:
+                assert digest(phrase) not in FORBIDDEN_DIGESTS, f"{name}: forbidden term at word {i}"
     assert not SOCIAL_META.search(page), f"{name}: social-card meta"
 
 
@@ -57,6 +62,8 @@ def typeset(text, lang):
     one-letter words (i, e, a, è, o) off the end of a line."""
     text = html.escape(text)
     text = re.sub(r"(?<![\w-])(\w+(?:-\w+)+)(?![\w-])", r'<span class="nb">\1</span>', text)
+    # A figure stays with the word it counts ("15 people", "20+ brands")
+    text = re.sub(r"(?<![\w–])(\d+\+?) (?=\w)", "\\1\u00a0", text)
     if lang == "it":
         text = re.sub(r"(?<=\s)([ieaèo]) ", "\\1\u00a0", text)
     return text
@@ -81,13 +88,15 @@ def render_timeline(timeline, copy, lang):
     grid = "".join(f"--g{i}:{pct(y)};" for i, y in enumerate(timeline["gridlines"], 1))
     ticks = f'<span class="tick tick-start">{start}</span>'
     ticks += "".join(f'<span class="tick" style="--x:{pct(y)}">{y}</span>' for y in timeline["gridlines"])
-    ticks += f'<span class="tick tick-now" style="--x:{pct(timeline["now"])}">{text(copy["timeline_now"])}</span>'
+    ticks += f'<span class="tick tick-now" style="--x:{pct(timeline["now"])}">{int(timeline["now"])}</span>'
 
     rows = []
     for row in timeline["rows"]:
         current = " row-current" if row.get("current") else ""
+        # A span marked "spec" was design work only, drawn in outline like a guide
         bars = "".join(
-            f'<span class="span" style="--from:{pct(s)};--to:{pct(e)}"></span>' for s, e in row["spans"]
+            f'<span class="span{" span-spec" if kind else ""}" style="--from:{pct(s)};--to:{pct(e)}"></span>'
+            for s, e, *kind in row["spans"]
         )
         note = f'<p class="row-note">{text(row["note"])}</p>' if row["note"] else ""
         rows.append(
@@ -134,8 +143,10 @@ def render_jsonld(copy):
 
 
 def render(lang, template, copy, timeline):
+    year = str(int(timeline["now"]))
     values = {
-        k: html.escape(v) if k in ATTRIBUTE_KEYS else typeset(v, lang) for k, v in copy.items()
+        k: (html.escape(v) if k in ATTRIBUTE_KEYS else typeset(v, lang)).replace("{year}", year)
+        for k, v in copy.items()
     }
     values["timeline"] = render_timeline(timeline, copy, lang)
     values["jsonld"] = render_jsonld(copy)
@@ -196,7 +207,8 @@ def main():
     for out, text in files.items():
         assert_publishable(out.name, text)
     for name in ("humans.txt", "ai.txt", "robots.txt", "sitemap.xml",
-                 "src/copy.json", "src/timeline.json", "src/sources.json"):
+                 "src/copy.json", "src/timeline.json", "src/sources.json",
+                 "assets/css/site.css"):
         assert_publishable(name, (ROOT / name).read_text())
     stale = []
     for out, text in files.items():

@@ -11,3 +11,5 @@ On LinkedIn the EM → Tech Lead transition is disambiguated by two dated Experi
 Do not "fix" the omission by re-adding the Engineering Manager title to the role block — it is intentional. The EM history lives on LinkedIn, where the dated structure makes it safe.
 
 Related: **iOS** is kept in the meta keywords, JSON-LD `knowsAbout`, and the header for search and identity, even though the current mobile stack is Flutter. That is also intentional (background/keyword, not current stack) and should not be removed as "outdated."
+
+Update, December 2026: the site words the tenure line as "With this team since 2021". The CV dates the team of 15 from 2025, so "led this team since 2021" said more than the sources hold; the decision to omit the title is unchanged.
