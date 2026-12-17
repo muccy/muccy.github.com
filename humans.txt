@@ -21,6 +21,7 @@
 # THANKS
 
     Instrument Sans by the Instrument Sans Project Authors (SIL Open Font License)
+    Newsreader by the Newsreader Project Authors (SIL Open Font License)
     Open source community
 
 # TECHNOLOGY COLOPHON

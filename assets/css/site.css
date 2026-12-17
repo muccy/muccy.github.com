@@ -23,6 +23,18 @@
 	font-display: block;
 }
 
+/* Reading text: Newsreader, subset to Latin-1, weights 400–700 with its optical sizes.
+   Its x-height is lower than Instrument Sans's, so it is set a little larger */
+@font-face {
+	font-family: "Newsreader";
+	src: url("/assets/fonts/newsreader.woff2") format("woff2-variations"),
+		url("/assets/fonts/newsreader.woff2") format("woff2");
+	font-weight: 400 700;
+	font-style: normal;
+	font-display: swap;
+	size-adjust: 106%;
+}
+
 :root {
 	--paper: #fbfbfa;
 	--ink: #15171c;
@@ -45,6 +57,7 @@
 	--column-gap: clamp(28px, 4vw, 64px);
 	--sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	--display: "Instrument Sans Display", var(--sans);
+	--text: "Newsreader", ui-serif, Georgia, "Times New Roman", serif;
 
 	--t-small: 0.9375rem;
 	--t-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
@@ -124,12 +137,22 @@ body {
 	margin: 0;
 	background: var(--paper);
 	color: var(--ink);
-	font-family: var(--sans);
+	font-family: var(--text);
 	font-size: var(--t-body);
 	line-height: 1.55;
 	font-kerning: normal;
 	text-rendering: optimizeLegibility;
 	-webkit-font-smoothing: antialiased;
+}
+
+/* Interface type (header, chapter index, axis, buttons) stays in the grotesque */
+.skip,
+.bar,
+.hero-index,
+.chart-axis,
+.playhead-year,
+.contact-copy {
+	font-family: var(--sans);
 }
 
 h1, h2, h3, p, ul, ol, dl, dd {
@@ -515,6 +538,7 @@ a:hover {
 }
 
 .lead {
+	font-family: var(--sans);
 	font-size: var(--t-lead);
 	font-weight: 600;
 	font-stretch: 88%;
@@ -556,6 +580,7 @@ a:hover {
 .good li {
 	padding: 22px 0;
 	border-top: 1.5px solid color-mix(in srgb, var(--accent) 35%, transparent);
+	font-family: var(--sans);
 	font-size: clamp(1.375rem, 1.1rem + 1vw, 2.125rem);
 	font-weight: 600;
 	font-stretch: 88%;

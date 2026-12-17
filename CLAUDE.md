@@ -15,7 +15,7 @@ Static personal portfolio for Marco Muccinelli (hands-on Tech Lead, iOS and Flut
 - **tools/build.py**: renders `index.html`, `it/index.html` and `docs/redesign/claims.md`; refuses a missing source or a forbidden term (confidential client names, the title omitted by ADR-0001, social-card meta)
 - **assets/css/site.css**: the only stylesheet, hand-written (no Sass)
 - **assets/js/site.js**: optional enhancements (theme switch, a playhead that draws the timeline as it scrolls on wide screens, copy email); a one-line inline script in the head applies a saved theme before paint
-- **assets/fonts/**: Instrument Sans variable font, self-hosted (OFL)
+- **assets/fonts/**: Instrument Sans (display and interface) and Newsreader (reading text), variable, self-hosted (OFL)
 - **robots.txt, sitemap.xml, humans.txt, ai.txt, CNAME**: keep in step with the pages
 
 ## Development Workflow
