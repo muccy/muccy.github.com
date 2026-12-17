@@ -34,12 +34,29 @@ def digest(text):
 
 
 def assert_publishable(name, page):
-    words = re.findall(r"[a-z]+", page.lower())
-    for n in (1, 2):
-        for i in range(len(words) - n + 1):
-            phrase = " ".join(words[i:i + n])
+    words = re.findall(r"[a-z]+", re.sub(r"<[^>]*>", " ", page).lower())
+    for i, word in enumerate(words):
+        pair = words[i:i + 2]
+        for phrase in {word, " ".join(pair), "".join(pair)}:
             assert digest(phrase) not in FORBIDDEN_DIGESTS, f"{name}: forbidden term at word {i}"
     assert not SOCIAL_META.search(page), f"{name}: social-card meta"
+
+
+# Copy that lands in attributes stays plain text; everything else is typeset.
+ATTRIBUTE_KEYS = {
+    "lang", "path", "other_lang_path", "other_lang_code", "title",
+    "meta_description", "nav_label", "jsonld_description",
+}
+
+
+def typeset(text, lang):
+    """Escape for HTML, keep hyphenated words whole, and in Italian keep
+    one-letter words (i, e, a, è, o) off the end of a line."""
+    text = html.escape(text)
+    text = re.sub(r"(?<![\w-])(\w+(?:-\w+)+)(?![\w-])", r'<span class="nb">\1</span>', text)
+    if lang == "it":
+        text = re.sub(r"(?<=\s)([ieaèo]) ", "\\1\u00a0", text)
+    return text
 
 
 def pick(value, lang):
@@ -55,40 +72,36 @@ def render_timeline(timeline, copy, lang):
         assert start <= at <= end, f"{at} outside {start}..{end}"
         return f"{(at - start) / (end - start) * 100:.3f}%"
 
-    esc = html.escape
-    grid = "".join(f"--g{i}:{pct(y)};" for i, y in enumerate(timeline["gridlines"], 1))
-    ticks = "".join(f'<span class="tick" style="--x:{pct(y)}">{y}</span>' for y in timeline["gridlines"])
-    ticks += f'<span class="tick tick-now" style="--x:{pct(timeline["now"])}">{esc(copy["timeline_now"])}</span>'
+    def text(value):
+        return typeset(pick(value, lang), lang)
 
-    rows, notes = [], []
+    grid = "".join(f"--g{i}:{pct(y)};" for i, y in enumerate(timeline["gridlines"], 1))
+    ticks = f'<span class="tick tick-start">{start}</span>'
+    ticks += "".join(f'<span class="tick" style="--x:{pct(y)}">{y}</span>' for y in timeline["gridlines"])
+    ticks += f'<span class="tick tick-now" style="--x:{pct(timeline["now"])}">{text(copy["timeline_now"])}</span>'
+
+    rows = []
     for row in timeline["rows"]:
         current = " row-current" if row.get("current") else ""
         bars = "".join(
             f'<span class="span" style="--from:{pct(s)};--to:{pct(e)}"></span>' for s, e in row["spans"]
         )
-        dates = esc(pick(row["label"], lang))
+        note = f'<p class="row-note">{text(row["note"])}</p>' if row["note"] else ""
         rows.append(
             f'<li class="row{current}">'
-            f'<span class="row-org">{esc(row["org"])}</span>'
-            f'<span class="row-dates">{dates}</span>'
-            f'<span class="row-track">{bars}</span>'
+            f'<div class="row-text">'
+            f'<h3 class="row-org">{text(row["org"])}</h3>'
+            f'<p class="row-role">{text(row["role"])}</p>'
+            f'<p class="row-dates">{text(row["label"])}</p>'
+            f"{note}</div>"
+            f'<div class="row-track" aria-hidden="true">{bars}</div>'
             f"</li>"
         )
-        note = f'<p class="note-text">{esc(pick(row["note"], lang))}</p>' if row["note"] else ""
-        notes.append(
-            f'<li class="note">'
-            f'<h3 class="note-org">{esc(row["org"])}</h3>'
-            f'<p class="note-role">{esc(pick(row["role"], lang))}</p>'
-            f'<p class="note-dates">{dates}</p>'
-            f"{note}</li>"
-        )
-    # The chart repeats the notes as a picture, so assistive tech reads the notes only.
     return (
-        f'<div class="chart" style="--now:{pct(timeline["now"])};{grid}" aria-hidden="true">'
+        f'<div class="chart" style="--now:{pct(timeline["now"])};{grid}">'
         f'<ol class="chart-rows">{"".join(rows)}</ol>'
-        f'<div class="chart-axis"><span class="axis-track">{ticks}</span></div>'
+        f'<div class="chart-axis" aria-hidden="true"><span class="axis-track">{ticks}</span></div>'
         f"</div>"
-        f'<ol class="notes">{"".join(notes)}</ol>'
     )
 
 
@@ -118,7 +131,9 @@ def render_jsonld(copy):
 
 
 def render(lang, template, copy, timeline):
-    values = {k: html.escape(v) for k, v in copy.items()}
+    values = {
+        k: html.escape(v) if k in ATTRIBUTE_KEYS else typeset(v, lang) for k, v in copy.items()
+    }
     values["timeline"] = render_timeline(timeline, copy, lang)
     values["jsonld"] = render_jsonld(copy)
     missing = set(PLACEHOLDER.findall(template)) - values.keys()
