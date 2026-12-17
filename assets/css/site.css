@@ -284,10 +284,16 @@ a:hover {
 	rotate: 180deg;
 }
 
+/* Hyphenated words stay whole */
+.nb {
+	white-space: nowrap;
+}
+
 /* Hero */
 
 .hero {
 	--accent: var(--today);
+	container-type: inline-size;
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
@@ -299,7 +305,7 @@ a:hover {
 	/* Sized so the longer line fills the width (about 5em in English, 5.55em in Italian, a little more where the tracking opens on phones),
 	   capped by height so the introduction stays on the first screen */
 	--hero-cap: max(calc((86svh - 24rem) / 2), 22svh);
-	font-size: min(calc((100vw - 2 * var(--gutter)) / 5.06), var(--hero-cap));
+	font-size: min(calc(100cqi / 5.06), var(--hero-cap));
 	font-family: var(--display);
 	font-weight: 700;
 	font-stretch: 78%;
@@ -308,7 +314,7 @@ a:hover {
 }
 
 :lang(it) .hero-title {
-	font-size: min(calc((100vw - 2 * var(--gutter)) / 5.62), var(--hero-cap));
+	font-size: min(calc(100cqi / 5.62), var(--hero-cap));
 }
 
 /* One line each, also while the font loads, so nothing reflows when it arrives; the line
@@ -335,7 +341,7 @@ a:hover {
 }
 
 .hero-lede {
-	max-width: 36ch;
+	max-width: 42ch;
 	margin-top: clamp(24px, 4.5vh, 48px);
 	font-size: var(--t-md);
 	line-height: 1.42;
@@ -361,6 +367,19 @@ a:hover {
 	text-decoration: none;
 	color: var(--ink);
 	transition: transform 200ms ease;
+}
+
+.hero-index a {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+/* Each card goes down the page to its chapter */
+.hero-index a::after {
+	content: "↓";
+	color: var(--accent);
+	font-weight: 700;
 }
 
 .hero-index a:hover {
@@ -402,11 +421,11 @@ a:hover {
 @media (max-width: 760px) {
 	.hero-title {
 		letter-spacing: -0.015em;
-		font-size: min(calc((100vw - 2 * var(--gutter)) / 5.24), var(--hero-cap));
+		font-size: min(calc(100cqi / 5.24), var(--hero-cap));
 	}
 
 	:lang(it) .hero-title {
-		font-size: min(calc((100vw - 2 * var(--gutter)) / 5.84), var(--hero-cap));
+		font-size: min(calc(100cqi / 5.84), var(--hero-cap));
 	}
 
 	.hero-index {
@@ -414,13 +433,8 @@ a:hover {
 	}
 
 	/* On phones the hero index stands in for the section links */
-	.bar-nav a:not(.bar-lang) {
+	.bar-nav a:not(.bar-lang, [href="#contact"]) {
 		display: none;
-	}
-
-	.bar-lang {
-		padding-left: 0;
-		background: none;
 	}
 }
 
@@ -458,7 +472,7 @@ a:hover {
 	color: var(--accent);
 }
 
-@media (min-width: 761px) {
+@media (min-width: 1025px) {
 	.chapter .chapter-title {
 		position: sticky;
 		top: calc(var(--bar-height) + 24px);
@@ -546,7 +560,7 @@ a:hover {
 	color: var(--accent);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1024px) {
 	.chapter {
 		grid-template-columns: minmax(0, 1fr);
 	}
@@ -562,11 +576,15 @@ a:hover {
 	background: var(--tint);
 }
 
-.stage {
-	padding: clamp(64px, 9vw, 120px) var(--gutter) 48px;
+.stage-head {
+	padding: clamp(64px, 9vw, 120px) var(--gutter) 0;
 }
 
-.stage .chapter-title {
+.stage {
+	padding: 0 var(--gutter) 48px;
+}
+
+.stage-head .chapter-title {
 	font-size: clamp(2.75rem, 1.6rem + 4.2vw, 6rem);
 }
 
@@ -595,7 +613,8 @@ a:hover {
 	line-height: 1.3;
 }
 
-.row-text p {
+.row-text {
+	font-size: var(--t-small);
 	line-height: 1.45;
 }
 
@@ -626,12 +645,13 @@ a:hover {
 	clip-path: inset(0 calc(100% - var(--show, 100%)) 0 0);
 }
 
-.row-current .span {
-	background: var(--ink);
+/* The design-only mark stays a square, never a sliver */
+.span-spec {
+	min-width: 14px;
 }
 
 .span-spec,
-.key-spec::before {
+.key.key-spec::before {
 	background: transparent;
 	box-shadow: inset 0 0 0 1.5px var(--accent);
 }
@@ -725,8 +745,14 @@ a:hover {
 	translate: calc(-100% + 1px) -4px;
 }
 
-.row-waiting {
+/* Only the bars wait for the playhead; the words stay readable */
+.row-waiting .row-track {
 	opacity: 0.32;
+}
+
+/* At the end the playhead's own label says "today" */
+.chart:has(.playhead-end) .tick-now {
+	visibility: hidden;
 }
 
 .is-drawing .stage-run {
@@ -741,24 +767,26 @@ a:hover {
 	flex-direction: column;
 	justify-content: center;
 	padding-block: 24px;
+	padding-top: 40px;
 }
 
 .notes {
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 28px var(--column-gap);
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 32px var(--column-gap);
+	max-width: calc(1100px + 2 * var(--gutter));
 	padding: 24px var(--gutter) clamp(64px, 8vw, 112px);
 }
 
 .note-org {
 	margin-bottom: 4px;
-	font-size: var(--t-small);
+	font-weight: 700;
 	color: var(--accent);
 }
 
 .notes p {
-	font-size: var(--t-small);
-	line-height: 1.55;
+	max-width: 52ch;
+	line-height: 1.5;
 	color: var(--muted);
 }
 
@@ -785,9 +813,6 @@ a:hover {
 		grid-row: 2;
 	}
 
-	.notes {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
 }
 
 @media (max-width: 760px) {
@@ -860,6 +885,10 @@ a:hover {
 	.span,
 	.key::before,
 	.playhead,
+	.row-waiting .row-track {
+		opacity: 1;
+	}
+
 	.hero-index a {
 		forced-color-adjust: none;
 	}

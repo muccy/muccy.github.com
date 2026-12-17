@@ -126,7 +126,7 @@ def render_timeline(timeline, copy, lang):
 def render_timeline_notes(timeline, copy, lang):
     """The longer story of some rows, kept out of the chart so it fits one screen."""
     notes = "".join(
-        f'<li><h3 class="note-org">{typeset(row["org"], lang)}</h3><p>{typeset(pick(row["note"], lang), lang)}</p></li>'
+        f'<li><p class="note-org">{typeset(row["org"], lang)}</p><p>{typeset(pick(row["note"], lang), lang)}</p></li>'
         for row in timeline["rows"] if row["note"]
     )
     return f'<ul class="notes" aria-label="{html.escape(copy["notes_label"])}">{notes}</ul>'

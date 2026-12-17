@@ -53,7 +53,7 @@ Where each visible fact comes from. Order of authority: CONTEXT.md and ADR-0001,
 | `edu_2_what` | Technical diploma in Computer Science, 2000–2005 | Perito industriale in Informatica, 2000–2005 | Profile.pdf Education: 'Perito industriale, Computer Science (2000 - 2005)'; the English page translates the Italian diploma name |
 | `languages_label` | Languages | Lingue | Interface text |
 | `languages` | Italian, native. English, professional. French, elementary. | Italiano, madrelingua. Inglese, professionale. Francese, base. | Profile.pdf Languages: Italian (Native or Bilingual), English (Professional Working), French (Elementary) |
-| `place_label` | Based in | Dove lavoro | Interface text |
+| `place_label` | Where I work | Dove lavoro | Interface text |
 | `place` | Milan, remote-friendly | Milano, anche da remoto | Profile.pdf Summary: 'Milan • Remote-friendly' |
 | `contact_heading` | Write to me | Scrivimi | Interface text |
 | `contact_body` | Email is the quickest way to reach me. | L’email è il modo più rapido per raggiungermi. | Interface text |

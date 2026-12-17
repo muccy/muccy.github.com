@@ -34,17 +34,18 @@
 		toggle.hidden = false;
 	}
 
-	// Timeline: on wide screens the chart stays put while a playhead draws it from 2008 to today
+	// Timeline: on wide screens, when the whole chart fits, it stays put while a playhead draws it to today
 	const section = document.querySelector("#timeline");
 	const chart = section?.querySelector(".chart");
 	const wide = matchMedia("(min-width: 1025px)");
-	if (chart && !calm.matches) {
+	if (chart) {
 		const from = Number(chart.dataset.from);
 		const to = Number(chart.dataset.to);
 		const now = Number(chart.dataset.now);
 		const nowLabel = chart.querySelector(".tick-now").textContent;
 		const run = section.querySelector(".stage-run");
 		const track = chart.querySelector(".row-track");
+		const axis = chart.querySelector(".chart-axis");
 		const rows = [...chart.querySelectorAll(".row")].map((row) => ({
 			row,
 			start: Number(row.dataset.start),
@@ -54,16 +55,20 @@
 				to: parseFloat(span.style.getPropertyValue("--to")),
 			})),
 		}));
+		// The run starts with the first work, not at the left edge of the axis
+		const first = Math.min(...rows.map((r) => r.start));
 		const head = document.createElement("div");
 		head.className = "playhead";
 		head.setAttribute("aria-hidden", "true");
+		head.hidden = true;
 		head.innerHTML = '<span class="playhead-year"></span>';
 		chart.append(head);
 
 		const draw = (year) => {
 			const at = ((year - from) / (to - from)) * 100;
-			head.style.left = `${track.offsetLeft + (at / 100) * track.offsetWidth}px`;
 			const done = year >= now - 0.01;
+			head.style.left = `${track.offsetLeft + (at / 100) * track.offsetWidth}px`;
+			head.style.bottom = `${axis.offsetHeight}px`;
 			head.firstChild.textContent = done ? nowLabel : Math.floor(year);
 			head.classList.toggle("playhead-end", at > 95);
 			for (const { row, start, spans } of rows) {
@@ -74,14 +79,6 @@
 				}
 			}
 		};
-		const reset = () => {
-			section.classList.remove("is-drawing");
-			head.hidden = true;
-			for (const { row, spans } of rows) {
-				row.classList.remove("row-waiting");
-				for (const { span } of spans) span.style.removeProperty("--show");
-			}
-		};
 		let frame = 0;
 		const follow = () => {
 			frame = 0;
@@ -89,24 +86,36 @@
 			const box = run.getBoundingClientRect();
 			const travel = box.height - (innerHeight - bar);
 			const progress = Math.min(1, Math.max(0, (bar - box.top) / travel));
-			draw(from + progress * (now - from));
+			draw(first + progress * (now - first));
 		};
 		const onScroll = () => { frame ||= requestAnimationFrame(follow); };
+		const stop = () => {
+			removeEventListener("scroll", onScroll);
+			section.classList.remove("is-drawing");
+			head.hidden = true;
+			for (const { row, spans } of rows) {
+				row.classList.remove("row-waiting");
+				for (const { span } of spans) span.style.removeProperty("--show");
+			}
+		};
 		const setup = () => {
-			if (wide.matches) {
+			const bar = parseFloat(getComputedStyle(root).getPropertyValue("--bar-height")) || 0;
+			// A pinned chart taller than the window would draw its oldest rows off screen
+			const fits = chart.offsetHeight + 48 <= innerHeight - bar;
+			if (wide.matches && !calm.matches && fits) {
 				section.classList.add("is-drawing");
 				head.hidden = false;
 				addEventListener("scroll", onScroll, { passive: true });
-				addEventListener("resize", onScroll);
 				follow();
 			} else {
-				removeEventListener("scroll", onScroll);
-				removeEventListener("resize", onScroll);
-				reset();
+				stop();
 			}
 		};
+		let sizing = 0;
+		addEventListener("resize", () => { sizing ||= requestAnimationFrame(() => { sizing = 0; setup(); }); });
 		wide.addEventListener?.("change", setup);
-		addEventListener("beforeprint", reset);
+		calm.addEventListener?.("change", setup);
+		addEventListener("beforeprint", stop);
 		addEventListener("afterprint", setup);
 		setup();
 	}
