@@ -10,11 +10,11 @@ Static personal portfolio for Marco Muccinelli (hands-on Tech Lead, iOS and Flut
 
 - **src/page.html**: the page template, `{{key}}` placeholders
 - **src/copy.json**: every visible string, per language (`en`, `it`); both languages must have the same keys
-- **src/timeline.json**: the 2008–2027 work chart, one row per organisation
+- **src/timeline.json**: the 2008–2027 work chart, one row per organisation, newest first
 - **src/sources.json**: the source of every copy key and timeline row (CONTEXT.md and ADR-0001, then Profile.pdf)
 - **tools/build.py**: renders `index.html`, `it/index.html` and `docs/redesign/claims.md`; refuses a missing source or a forbidden term (confidential client names, the title omitted by ADR-0001, social-card meta)
 - **assets/css/site.css**: the only stylesheet, hand-written (no Sass)
-- **assets/js/site.js**: optional enhancements (theme switch, timeline draw-in and ruler, copy email); a one-line inline script in the head applies a saved theme before paint
+- **assets/js/site.js**: optional enhancements (theme switch, a playhead that draws the timeline as it scrolls on wide screens, copy email); a one-line inline script in the head applies a saved theme before paint
 - **assets/fonts/**: Instrument Sans variable font, self-hosted (OFL)
 - **robots.txt, sitemap.xml, humans.txt, ai.txt, CNAME**: keep in step with the pages
 

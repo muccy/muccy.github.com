@@ -26,7 +26,7 @@
     "side_org": "Tannico",
     "side_since": "Since 2021",
     "side_body": "I look after the deployed apps, design their enhancements and streamline their lifecycle, especially with Flutter.",
-    "timeline_heading": "2008 to today",
+    "timeline_heading": "From today back to 2008",
     "timeline_intro": "From an iPhone internship for my thesis, through eleven years running an app line, to the team I lead today. Much of it ran in parallel.",
     "good_heading": "What I’m good at",
     "good_1": "Turning chaotic, multi-platform codebases into something solid.",
@@ -57,7 +57,10 @@
     "key_build": "Development",
     "theme_label": "Dark theme",
     "copy_email": "Copy address",
-    "copy_done": "Copied"
+    "copy_done": "Copied",
+    "index_label": "Chapters",
+    "axis_now": "today",
+    "notes_label": "Notes on the timeline"
   },
   "it": {
     "lang": "it",
@@ -86,7 +89,7 @@
     "side_org": "Tannico",
     "side_since": "Dal 2021",
     "side_body": "Seguo le app pubblicate, ne progetto le evoluzioni e ne snellisco il ciclo di vita, soprattutto con Flutter.",
-    "timeline_heading": "Dal 2008 a oggi",
+    "timeline_heading": "Da oggi al 2008",
     "timeline_intro": "Dallo stage da iPhone developer per la tesi, passando per undici anni alla guida di una linea di app, fino al team che guido oggi. Spesso i lavori si sono sovrapposti.",
     "good_heading": "Cosa so fare meglio",
     "good_1": "Trasformare codebase caotiche e multipiattaforma in qualcosa di solido.",
@@ -117,6 +120,9 @@
     "key_build": "Sviluppo",
     "theme_label": "Tema scuro",
     "copy_email": "Copia indirizzo",
-    "copy_done": "Copiato"
+    "copy_done": "Copiato",
+    "index_label": "Capitoli",
+    "axis_now": "oggi",
+    "notes_label": "Note sul percorso"
   }
 }

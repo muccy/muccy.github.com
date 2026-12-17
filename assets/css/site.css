@@ -1,4 +1,5 @@
-/* www.muccy.it: a drafting sheet. Spec lines are non-photo blue; finished work is ink. */
+/* www.muccy.it: one page in chapters. Each chapter has its own tint and accent;
+   the timeline is drawn from 2008 to today as it scrolls by. */
 
 @font-face {
 	font-family: "Instrument Sans";
@@ -10,8 +11,8 @@
 	font-display: swap;
 }
 
-/* The same file again for display type: display text stays invisible until the (preloaded)
-   font arrives instead of showing a normal-width fallback */
+/* The same file again for display type: it stays invisible until the (preloaded) font
+   arrives instead of showing a normal-width fallback that would then reflow */
 @font-face {
 	font-family: "Instrument Sans Display";
 	src: url("/assets/fonts/instrument-sans.woff2") format("woff2-variations"),
@@ -23,51 +24,70 @@
 }
 
 :root {
-	--paper: #eef0ec;
-	--ink: #16191e;
-	--graphite: #575d66;
-	--rule: #c8cdc6;
-	--spec: #6db4d3;
-	--spec-ink: #1b5c82;
-	--spec-wash: color-mix(in srgb, var(--spec) 42%, var(--paper));
+	--paper: #fbfbfa;
+	--ink: #15171c;
+	--muted: #4a4f5a;
+	--rule: #d9dbe0;
 
+	/* Chapter tints and accents: today, strengths, timeline, background */
+	--today-tint: #fbe9f1;
+	--today: #b0115a;
+	--good-tint: #e4f4ee;
+	--good: #006e51;
+	--timeline-tint: #e9edff;
+	--timeline: #2441dc;
+	--background-tint: #fff0e6;
+	--background: #a83b07;
+	--playhead: #b8430a;
+
+	--bar-height: 60px;
 	--gutter: clamp(16px, 5vw, 72px);
-	--column-gap: clamp(24px, 4vw, 64px);
-	--measure: 62ch;
+	--column-gap: clamp(28px, 4vw, 64px);
 	--sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	--display: "Instrument Sans Display", var(--sans);
 
-	/* Five text sizes and one display cut */
 	--t-small: 0.9375rem;
 	--t-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
 	--t-md: clamp(1.1875rem, 1.05rem + 0.45vw, 1.4375rem);
-	--t-lg: clamp(1.375rem, 1.1rem + 1vw, 2rem);
-	--t-h2: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem);
-	--display-stretch: 75%;
-	--display-weight: 640;
+	--t-lead: clamp(1.625rem, 1.2rem + 1.7vw, 2.75rem);
+	--t-title: clamp(3.25rem, 1.6rem + 6.4vw, 9rem);
 
 	color-scheme: light dark;
 }
 
-/* Dark: from the system, unless the visitor chose light; or chosen with the header switch */
+/* Dark: from the system unless the visitor chose light, or chosen with the header switch */
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme="light"]) {
-		--paper: #14171c;
-		--ink: #e6e9e4;
-		--graphite: #9ba2ab;
-		--rule: #2b3139;
-		--spec: #3d8db3;
-		--spec-ink: #8ccbe6;
+		--paper: #121419;
+		--ink: #eceef2;
+		--muted: #a6acb7;
+		--rule: #2a2e37;
+		--today-tint: #2a1420;
+		--today: #ff85bb;
+		--good-tint: #0f251f;
+		--good: #55d3a8;
+		--timeline-tint: #161c39;
+		--timeline: #9aabff;
+		--background-tint: #2b1a10;
+		--background: #ffa064;
+		--playhead: #ffa064;
 	}
 }
 
 :root[data-theme="dark"] {
-	--paper: #14171c;
-	--ink: #e6e9e4;
-	--graphite: #9ba2ab;
-	--rule: #2b3139;
-	--spec: #3d8db3;
-	--spec-ink: #8ccbe6;
+	--paper: #121419;
+	--ink: #eceef2;
+	--muted: #a6acb7;
+	--rule: #2a2e37;
+	--today-tint: #2a1420;
+	--today: #ff85bb;
+	--good-tint: #0f251f;
+	--good: #55d3a8;
+	--timeline-tint: #161c39;
+	--timeline: #9aabff;
+	--background-tint: #2b1a10;
+	--background: #ffa064;
+	--playhead: #ffa064;
 	color-scheme: dark;
 }
 
@@ -75,6 +95,12 @@
 	color-scheme: light;
 }
 
+/* Each chapter reads its pair through two local names */
+.ch-today { --tint: var(--today-tint); --accent: var(--today); }
+.ch-good { --tint: var(--good-tint); --accent: var(--good); }
+.ch-timeline { --tint: var(--timeline-tint); --accent: var(--timeline); }
+.ch-background { --tint: var(--background-tint); --accent: var(--background); }
+.contact { --tint: var(--paper); --accent: var(--today); }
 
 *,
 *::before,
@@ -85,7 +111,7 @@
 html {
 	-webkit-text-size-adjust: 100%;
 	text-size-adjust: 100%;
-	scroll-padding-top: 24px;
+	scroll-padding-top: var(--bar-height);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -128,7 +154,7 @@ a {
 	text-decoration-line: underline;
 	text-decoration-thickness: 1px;
 	text-underline-offset: 0.22em;
-	text-decoration-color: var(--spec);
+	text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
 	transition: text-decoration-color 160ms ease;
 }
 
@@ -137,13 +163,13 @@ a:hover {
 }
 
 :focus-visible {
-	outline: 2px solid var(--spec-ink);
+	outline: 2px solid var(--accent, var(--ink));
 	outline-offset: 3px;
 	border-radius: 2px;
 }
 
 ::selection {
-	background: var(--spec-wash);
+	background: color-mix(in srgb, var(--today) 25%, var(--paper));
 	color: var(--ink);
 }
 
@@ -151,7 +177,7 @@ a:hover {
 	position: absolute;
 	left: var(--gutter);
 	top: 8px;
-	z-index: 10;
+	z-index: 20;
 	padding: 8px 12px;
 	background: var(--ink);
 	color: var(--paper);
@@ -162,16 +188,31 @@ a:hover {
 	transform: none;
 }
 
-/* Bar */
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* Bar: stays on top, frosted over the chapters */
 
 .bar {
+	position: sticky;
+	top: 0;
+	z-index: 10;
 	display: flex;
 	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: space-between;
+	align-items: center;
 	gap: 8px 24px;
-	padding: 20px var(--gutter);
+	min-height: var(--bar-height);
+	padding: 10px var(--gutter);
 	font-size: var(--t-small);
+	background: color-mix(in srgb, var(--paper) 86%, transparent);
+	-webkit-backdrop-filter: saturate(1.4) blur(14px);
+	backdrop-filter: saturate(1.4) blur(14px);
 }
 
 .bar-name {
@@ -190,25 +231,30 @@ a:hover {
 	padding-block: 12px;
 	margin-block: -12px;
 	text-decoration: none;
-	color: var(--graphite);
+	color: var(--muted);
 }
 
 .bar-nav a:hover {
 	color: var(--ink);
 }
 
-/* Theme switch: a half-inked disc, shown only when the script runs */
+.bar-lang {
+	padding-left: 22px;
+	background: linear-gradient(var(--rule), var(--rule)) 0 50% / 1px 1em no-repeat;
+}
+
+/* Theme switch: a half-filled disc, shown only when the script runs */
 .bar-theme {
-	align-self: center;
 	display: grid;
 	place-items: center;
 	width: 44px;
 	height: 44px;
-	margin: -14px -14px -14px -10px;
+	margin: -12px -14px -12px -10px;
 	padding: 0;
 	border: 0;
+	border-radius: 50%;
 	background: none;
-	color: var(--graphite);
+	color: var(--muted);
 	cursor: pointer;
 }
 
@@ -238,121 +284,149 @@ a:hover {
 	rotate: 180deg;
 }
 
-.bar-lang {
-	padding-left: 22px;
-	background: linear-gradient(var(--rule), var(--rule)) 0 50% / 1px 1em no-repeat;
-}
-
-/* Hero: the headline is drafted on its guides, then inked */
+/* Hero */
 
 .hero {
+	--accent: var(--today);
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
-	min-height: calc(100svh - 72px);
-	padding: clamp(40px, 8vh, 120px) var(--gutter) clamp(56px, 12vh, 140px);
-	overflow: hidden;
+	min-height: calc(92svh - var(--bar-height));
+	padding: clamp(32px, 6vh, 96px) var(--gutter) clamp(48px, 9vh, 112px);
 }
 
 .hero-title {
-	/* Sized so the longest line fills the measure (4.7em wide in English, 5.25em in Italian),
-	   but capped by height so the introduction stays on the first screen */
-	--hero-cap: max(calc((92svh - 22rem) / 2), 24svh);
-	font-size: min(calc((100vw - 2 * var(--gutter)) / 4.75), var(--hero-cap));
+	/* Sized so the longer line fills the width (about 5em in English, 5.55em in Italian, a little more where the tracking opens on phones),
+	   capped by height so the introduction stays on the first screen */
+	--hero-cap: max(calc((86svh - 24rem) / 2), 22svh);
+	font-size: min(calc((100vw - 2 * var(--gutter)) / 5.06), var(--hero-cap));
 	font-family: var(--display);
-	font-weight: var(--display-weight);
-	font-stretch: var(--display-stretch);
-	line-height: 0.95;
-	letter-spacing: -0.03em;
+	font-weight: 700;
+	font-stretch: 78%;
+	line-height: 0.9;
+	letter-spacing: -0.028em;
 }
 
 :lang(it) .hero-title {
-	font-size: min(calc((100vw - 2 * var(--gutter)) / 5.3), var(--hero-cap));
+	font-size: min(calc((100vw - 2 * var(--gutter)) / 5.62), var(--hero-cap));
 }
 
-/* One line each, also while the font loads (the fallback is laid out but not painted),
-   so nothing reflows when Instrument Sans arrives */
+/* One line each, also while the font loads, so nothing reflows when it arrives; the line
+   clips the rising words, with room for descenders */
 .hero-line {
-	position: relative;
 	display: block;
 	white-space: nowrap;
-	padding-block: 0.02em;
+	overflow: hidden;
+	padding-bottom: 0.1em;
+	margin-bottom: -0.1em;
 }
 
-/* Cap height and baseline guides. Instrument Sans: ascent 0.97em, descent 0.25em, cap 0.72em;
-   at line-height 0.95 plus 0.02em padding the baseline sits 0.855em below the line top. */
-.hero-line::before,
-.hero-line::after {
-	content: "";
-	position: absolute;
-	left: calc(-1 * var(--gutter));
-	width: 100vw;
-	height: 1px;
-	background: var(--spec);
-	transform-origin: left;
+.hero-line + .hero-line {
+	color: var(--today);
 }
 
-.hero-line::before {
-	top: 0.135em;
-}
-
-.hero-line::after {
-	top: 0.855em;
-}
-
-@media (forced-colors: active) {
-	.hero-line::before,
-	.hero-line::after {
-		display: none;
-	}
-}
-
-.hero-ink {
+.hero-rise {
 	display: inline-block;
 }
 
-/* Optical alignment: the first line opens on a capital stem, which sits inside its sidebearing */
-.hero-line:first-child .hero-ink {
+/* Optical alignment: the first line opens on a capital stem, inside its sidebearing */
+.hero-line:first-child .hero-rise {
 	translate: -0.045em 0;
 }
 
 .hero-lede {
-	max-width: 38ch;
-	margin-top: clamp(28px, 5vh, 56px);
-	font-size: var(--t-lg);
-	line-height: 1.32;
-	color: var(--graphite);
+	max-width: 36ch;
+	margin-top: clamp(24px, 4.5vh, 48px);
+	font-size: var(--t-md);
+	line-height: 1.42;
+	color: var(--muted);
 }
 
-/* Looser tracking at phone sizes makes the lines wider, so the divisors grow with it */
-@media (max-width: 760px) {
-	.hero-title {
-		letter-spacing: -0.012em;
-		font-size: min(calc((100vw - 2 * var(--gutter)) / 5.1), var(--hero-cap));
+/* The four chapters, named, each over its own colour */
+.hero-index {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
+	max-width: 880px;
+	margin-top: clamp(32px, 6vh, 64px);
+}
+
+.hero-index a {
+	padding: 12px 14px 14px;
+	border-top: 4px solid var(--accent);
+	background: var(--tint);
+	font-size: var(--t-small);
+	font-weight: 600;
+	line-height: 1.25;
+	text-decoration: none;
+	color: var(--ink);
+	transition: transform 200ms ease;
+}
+
+.hero-index a:hover {
+	color: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.hero-index a:hover {
+		transform: translateY(-3px);
 	}
 
-	.hero-lede {
-		font-size: var(--t-md);
+	.hero-rise {
+		animation: rise 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 100ms both;
+	}
+
+	.hero-line + .hero-line .hero-rise {
+		animation-delay: 220ms;
+	}
+
+	.hero-lede,
+	.hero-index {
+		animation: settle 600ms ease 550ms both;
+	}
+}
+
+/* With the script, the headline waits for its face (3 s at most); the rest never waits */
+.type-wait .hero-rise {
+	animation-play-state: paused;
+}
+
+@keyframes rise {
+	from { transform: translateY(105%); }
+}
+
+@keyframes settle {
+	from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (max-width: 760px) {
+	.hero-title {
+		letter-spacing: -0.015em;
+		font-size: min(calc((100vw - 2 * var(--gutter)) / 5.24), var(--hero-cap));
 	}
 
 	:lang(it) .hero-title {
-		font-size: min(calc((100vw - 2 * var(--gutter)) / 5.65), var(--hero-cap));
+		font-size: min(calc((100vw - 2 * var(--gutter)) / 5.84), var(--hero-cap));
+	}
+
+	.hero-index {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	/* On phones the hero index stands in for the section links */
+	.bar-nav a:not(.bar-lang) {
+		display: none;
+	}
+
+	.bar-lang {
+		padding-left: 0;
+		background: none;
 	}
 }
 
-@media (max-aspect-ratio: 4/5) {
-	.hero {
-		justify-content: flex-end;
-		min-height: 60svh;
-	}
-}
-
-/* Phones in landscape: a smaller headline so the introduction still fits the screen */
 @media (max-height: 500px) and (orientation: landscape) {
 	.hero {
 		min-height: 0;
-		padding-top: 16px;
-		padding-bottom: 48px;
 	}
 
 	.hero-title {
@@ -361,308 +435,216 @@ a:hover {
 
 	.hero-lede {
 		max-width: 60ch;
-		margin-top: 16px;
-		font-size: var(--t-md);
 	}
 }
 
-@media (prefers-reduced-motion: no-preference) {
-	.hero-line::before,
-	.hero-line::after {
-		animation: draft 600ms cubic-bezier(0.2, 0.7, 0.1, 1) both;
-	}
+/* Chapters: a big coloured title beside the content */
 
-	.hero-line:nth-child(2)::before,
-	.hero-line:nth-child(2)::after {
-		animation-delay: 90ms;
-	}
-
-	/* The ink box overhangs the glyphs so descenders and overshoots are never clipped */
-	.hero-ink {
-		padding: 0.12em 0.12em 0.3em 0.04em;
-		margin: -0.12em -0.12em -0.3em -0.04em;
-		color: transparent;
-		background: linear-gradient(90deg, var(--ink) 0 50%, var(--spec-wash) 50% 100%) 100% 0 / 200% 100% no-repeat;
-		-webkit-background-clip: text;
-		background-clip: text;
-		animation: ink 700ms cubic-bezier(0.65, 0, 0.25, 1) 150ms both;
-	}
-
-	.hero-line:nth-child(2) .hero-ink {
-		animation-delay: 300ms;
-	}
-
-	.hero-lede {
-		animation: settle 400ms ease 600ms both;
-	}
-}
-
-/* With the script, the guides and the ink wait until the display face is ready (3 s at most);
-   the lede is in the body face and never waits */
-.type-wait .hero-line::before,
-.type-wait .hero-line::after,
-.type-wait .hero-ink {
-	animation-play-state: paused;
-}
-
-@keyframes draft {
-	from { transform: scaleX(0); }
-}
-
-@keyframes ink {
-	to { background-position: 0 0; }
-}
-
-@keyframes settle {
-	from { opacity: 0; }
-}
-
-/* Section headings carry the same guides, static */
-
-.block-title {
-	font-size: var(--t-h2);
-	font-family: var(--display);
-	font-weight: var(--display-weight);
-	font-stretch: var(--display-stretch);
-	line-height: 1;
-	letter-spacing: -0.02em;
-	align-self: start;
-}
-
-/* Guides under the heading's own words, line by line: an inline box starts at the ascent
-   (0.97em above the baseline), so the cap height sits at 0.25em and the baseline at 0.97em */
-.block-title-ink {
-	background: linear-gradient(
-		var(--spec) 0 1px, transparent 1px 0.72em, var(--spec) 0.72em calc(0.72em + 1px), transparent 0
-	) 0 0.25em / 100% 100% no-repeat;
-	-webkit-box-decoration-break: clone;
-	box-decoration-break: clone;
-}
-
-/* Blocks */
-
-.block,
-.contact {
+.chapter {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: 32px var(--column-gap);
 	padding: clamp(64px, 9vw, 136px) var(--gutter);
-	border-top: 1px solid var(--rule);
+	background: var(--tint);
 }
 
-.block {
-	display: grid;
-	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-	column-gap: var(--column-gap);
-	row-gap: 32px;
+.chapter-title {
+	font-family: var(--display);
+	font-size: var(--t-title);
+	font-weight: 700;
+	font-stretch: 75%;
+	line-height: 0.88;
+	letter-spacing: -0.03em;
+	color: var(--accent);
 }
 
-.block-quiet {
-	padding-block: clamp(56px, 6vw, 96px);
+@media (min-width: 761px) {
+	.chapter .chapter-title {
+		position: sticky;
+		top: calc(var(--bar-height) + 24px);
+		align-self: start;
+	}
 }
 
-.block-body {
-	display: grid;
-	gap: clamp(40px, 5vw, 64px);
+.chapter-body {
 	max-width: 46rem;
 }
 
-.block-intro {
-	max-width: 44ch;
-	color: var(--graphite);
-	align-self: end;
-}
-
-.intro {
-	font-size: var(--t-lg);
-	line-height: 1.3;
-	letter-spacing: -0.01em;
-	max-width: 30ch;
+.lead {
+	font-size: var(--t-lead);
+	font-weight: 600;
+	font-stretch: 88%;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
 }
 
 .role {
-	display: grid;
-	gap: 14px;
-	padding-top: 28px;
-	border-top: 1px solid var(--rule);
+	margin-top: clamp(36px, 4vw, 56px);
+	padding-top: 24px;
+	border-top: 1.5px solid var(--accent);
 }
 
 .role p {
-	max-width: var(--measure);
+	max-width: 62ch;
+	color: var(--muted);
+}
+
+.role p + p {
+	margin-top: 16px;
 }
 
 .role-title {
 	font-size: var(--t-md);
-	font-weight: 600;
-	line-height: 1.15;
-	letter-spacing: -0.015em;
+	line-height: 1.3;
 }
 
 .role-org {
-	display: block;
-	font-weight: 450;
-	color: var(--graphite);
+	color: var(--accent);
 }
 
-.role-since {
-	color: var(--spec-ink);
-	font-weight: 500;
+.role .role-since {
+	margin: 4px 0 16px;
+	font-size: var(--t-small);
+	font-weight: 700;
+	color: var(--accent);
 }
 
-.role-side .role-title {
-	font-size: var(--t-body);
+.good li {
+	padding: 22px 0;
+	border-top: 1.5px solid color-mix(in srgb, var(--accent) 35%, transparent);
+	font-size: clamp(1.375rem, 1.1rem + 1vw, 2.125rem);
+	font-weight: 600;
+	font-stretch: 90%;
+	line-height: 1.16;
+	letter-spacing: -0.01em;
 }
 
-/* Timeline: one row per stretch of work, the bar on a shared 2008–2027 axis */
+.good li:first-child {
+	padding-top: 0;
+	border-top: 0;
+}
+
+.facts > div {
+	display: grid;
+	grid-template-columns: minmax(0, 13em) minmax(0, 1fr);
+	gap: 4px 20px;
+	padding: 14px 0;
+	border-top: 1.5px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.good + .facts {
+	margin-top: 40px;
+}
+
+.ch-background .facts > div:first-child {
+	border-top: 0;
+	padding-top: 0;
+}
+
+.facts dt {
+	font-weight: 700;
+	color: var(--accent);
+}
+
+@media (max-width: 760px) {
+	.chapter {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.facts > div {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* Timeline: newest first, one screen tall; the script pins it and a playhead draws it */
+
+.ch-timeline {
+	background: var(--tint);
+}
+
+.stage {
+	padding: clamp(64px, 9vw, 120px) var(--gutter) 48px;
+}
+
+.stage .chapter-title {
+	font-size: clamp(2.75rem, 1.6rem + 4.2vw, 6rem);
+}
+
+.stage-intro {
+	max-width: 56ch;
+	margin: 20px 0 36px;
+	color: var(--muted);
+}
 
 .chart {
 	position: relative;
-	grid-column: 1 / -1;
-	margin-top: 16px;
-	--row-pad: 20px;
 }
 
 .row {
 	display: grid;
 	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-	column-gap: var(--column-gap);
-	padding-block: var(--row-pad);
-	border-top: 1px solid var(--rule);
-}
-
-.row:last-child {
-	border-bottom: 1px solid var(--rule);
-}
-
-.row-text {
-	display: grid;
-	align-content: start;
-	gap: 2px;
-	max-width: 46ch;
+	gap: 8px var(--column-gap);
+	align-items: center;
+	padding: 11px 0;
+	border-top: 1.5px solid color-mix(in srgb, var(--accent) 22%, transparent);
+	transition: opacity 300ms ease;
 }
 
 .row-org {
-	font-size: var(--t-body);
-	font-weight: 600;
-	line-height: 1.35;
+	font-size: 1.0625rem;
+	line-height: 1.3;
 }
 
-.row-role {
-	line-height: 1.35;
+.row-text p {
+	line-height: 1.45;
 }
 
-.row-dates,
-.tick {
-	font-variant-numeric: tabular-nums;
-}
-
+.row-role,
 .row-dates {
+	display: inline;
 	font-size: var(--t-small);
-	color: var(--graphite);
+	color: var(--muted);
 }
 
-.row-note {
-	margin-top: 8px;
-	color: var(--graphite);
-	line-height: 1.5;
+.row-dates::before {
+	content: ", ";
 }
 
 .row-track {
 	position: relative;
-	margin-block: calc(-1 * var(--row-pad));
-	background:
-		linear-gradient(var(--spec-ink), var(--spec-ink)) var(--now) 0 / 1px 100% no-repeat,
-		linear-gradient(var(--spec), var(--spec)) 0 0 / 1px 100% no-repeat,
-		linear-gradient(var(--spec), var(--spec)) var(--g1) 0 / 1px 100% no-repeat,
-		linear-gradient(var(--spec), var(--spec)) var(--g2) 0 / 1px 100% no-repeat,
-		linear-gradient(var(--spec), var(--spec)) var(--g3) 0 / 1px 100% no-repeat;
+	height: 14px;
 }
 
-/* Bars sit on the organisation's line, so the eye reads name and span together */
 .span {
 	position: absolute;
-	top: calc(var(--row-pad) + 0.675em);
+	top: 0;
+	bottom: 0;
 	left: var(--from);
 	width: calc(var(--to) - var(--from));
-	min-width: 4px;
-	height: 12px;
-	transform: translateY(-50%);
+	min-width: 6px;
+	background: var(--accent);
+	clip-path: inset(0 calc(100% - var(--show, 100%)) 0 0);
+}
+
+.row-current .span {
 	background: var(--ink);
 }
 
 .span-spec,
-.key.key-spec::before {
-	background: var(--spec-wash);
-	box-shadow: inset 0 0 0 1px var(--spec-ink);
-}
-
-.span-spec {
-	min-width: 8px;
-}
-
-/* With the script: a ruler under the pointer reads the year, and bars draw in once */
-.ruler {
-	position: absolute;
-	z-index: 1;
-	top: 0;
-	bottom: 0;
-	left: var(--rx);
-	width: 1px;
-	background: var(--spec-ink);
-	pointer-events: none;
-}
-
-.ruler[hidden] {
-	display: none;
-}
-
-.ruler-flip .ruler-year {
-	left: auto;
-	right: 8px;
-}
-
-.ruler-year {
-	position: absolute;
-	top: var(--ry);
-	left: 8px;
-	translate: 0 calc(-100% - 12px);
-	padding: 2px 6px;
-	background: var(--paper);
-	color: var(--spec-ink);
-	font-size: var(--t-small);
-	font-weight: 600;
-	font-variant-numeric: tabular-nums;
-}
-
-/* Rows below the fold wait as pencil outlines and ink in, left to right, as each one
-   scrolls into view (the hero's gesture); without the script bars are simply inked */
-.span:not(.span-spec) {
-	background: linear-gradient(var(--ink), var(--ink)) 0 0 / 100% 100% no-repeat;
-}
-
-.row-pending .span:not(.span-spec) {
-	background-size: 0% 100%;
-	box-shadow: inset 0 0 0 1px var(--rule);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-	.span:not(.span-spec) {
-		transition: background-size 800ms cubic-bezier(0.2, 0.7, 0.2, 1);
-	}
-}
-
-.row-current .span {
-	height: 20px;
+.key-spec::before {
+	background: transparent;
+	box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 
 .chart-axis {
 	display: grid;
 	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-	column-gap: var(--column-gap);
-	row-gap: 16px;
-	padding-top: 10px;
+	gap: 16px var(--column-gap);
+	padding-top: 12px;
 	font-size: var(--t-small);
-	color: var(--graphite);
+	color: var(--muted);
 }
 
-/* Key: outline for design work, ink for what was built */
 .axis-key {
 	grid-column: 1;
 	grid-row: 1;
@@ -682,7 +664,7 @@ a:hover {
 	height: 12px;
 	margin-right: 8px;
 	vertical-align: -1px;
-	background: var(--ink);
+	background: var(--accent);
 }
 
 .axis-track {
@@ -693,215 +675,106 @@ a:hover {
 
 .tick {
 	position: absolute;
-	z-index: 2;
-	padding-inline: 4px;
-	background: var(--paper);
 	left: var(--x);
-	transform: translateX(-50%);
-	white-space: nowrap;
+	translate: -50% 0;
+	font-variant-numeric: tabular-nums;
 }
 
 .tick-start {
 	left: 0;
-	transform: none;
+	translate: 0;
 }
 
 .tick-now {
-	transform: translateX(-100%);
-	color: var(--spec-ink);
-	font-weight: 600;
-}
-
-/* What I'm good at */
-
-.good {
-	display: grid;
-}
-
-.good li {
-	padding-block: 18px;
-	border-top: 1px solid var(--rule);
-	font-size: var(--t-md);
-	line-height: 1.38;
-	letter-spacing: -0.005em;
-}
-
-.good li:first-child,
-.block-body > .facts:first-child > div:first-child {
-	border-top: 0;
-	padding-top: 0;
-}
-
-.facts {
-	display: grid;
-	gap: 18px;
-}
-
-.facts > div {
-	display: grid;
-	grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
-	column-gap: 24px;
-	padding-top: 18px;
-	border-top: 1px solid var(--rule);
-}
-
-.facts dt {
-	font-weight: 600;
-}
-
-.facts dd {
-	color: var(--graphite);
-}
-
-/* Contact */
-
-.contact {
-	display: grid;
-	gap: 24px;
-}
-
-.contact-body {
-	color: var(--graphite);
-}
-
-.contact-mail {
-	justify-self: start;
-	/* The address is about 7.85em wide: fill the measure on phones, cap on desktop */
-	font-size: min(calc((100vw - 2 * var(--gutter)) / 8), 7rem);
-	font-family: var(--display);
-	font-weight: var(--display-weight);
-	font-stretch: var(--display-stretch);
-	line-height: 1;
-	letter-spacing: -0.025em;
-	text-decoration-thickness: 0.04em;
-	text-underline-offset: 0.12em;
-	overflow-wrap: anywhere;
-}
-
-.contact-links {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 16px 32px;
-	margin-top: 16px;
-}
-
-.contact-copy-row {
-	margin-top: -8px;
-}
-
-.visually-hidden {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-
-.contact-links a,
-.contact-copy {
-	display: inline-block;
-	padding-block: 12px;
-	margin-block: -12px;
-}
-
-.contact-copy {
-	padding-inline: 0;
-	border: 0;
-	background: none;
-	color: var(--graphite);
-	font: inherit;
-	text-decoration: underline 1px var(--rule);
-	text-underline-offset: 0.22em;
-	cursor: pointer;
-}
-
-.contact-copy:hover {
+	translate: -100% 0;
+	font-weight: 700;
 	color: var(--ink);
 }
 
-.foot {
-	padding: 28px var(--gutter) 40px;
-	border-top: 1px solid var(--rule);
-	color: var(--graphite);
+/* The playhead and the pinned stage exist only with the script, on wide screens */
+.playhead {
+	position: absolute;
+	top: -12px;
+	bottom: 0;
+	width: 2px;
+	margin-left: -1px;
+	background: var(--playhead);
+	pointer-events: none;
+}
+
+.playhead[hidden] {
+	display: none;
+}
+
+.playhead-year {
+	position: absolute;
+	bottom: 100%;
+	left: 50%;
+	translate: -50% -4px;
+	padding: 2px 8px;
+	background: var(--playhead);
+	color: var(--paper);
+	font-size: 0.8125rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* At the ends the label sits inside the chart */
+.playhead-end .playhead-year {
+	translate: calc(-100% + 1px) -4px;
+}
+
+.row-waiting {
+	opacity: 0.32;
+}
+
+.is-drawing .stage-run {
+	height: 190vh;
+}
+
+.is-drawing .stage {
+	position: sticky;
+	top: var(--bar-height);
+	min-height: calc(100svh - var(--bar-height));
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	padding-block: 24px;
+}
+
+.notes {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 28px var(--column-gap);
+	padding: 24px var(--gutter) clamp(64px, 8vw, 112px);
+}
+
+.note-org {
+	margin-bottom: 4px;
 	font-size: var(--t-small);
+	color: var(--accent);
 }
 
-/* Wide screens: a section's title stays beside its content while it scrolls */
-
-@media (min-width: 1025px) {
-	.block:has(.block-body) .block-title {
-		position: sticky;
-		top: 32px;
-	}
+.notes p {
+	font-size: var(--t-small);
+	line-height: 1.55;
+	color: var(--muted);
 }
 
-/* High contrast: the chart keeps its marks in system colours */
-
-@media (forced-colors: active) {
-	.row-track,
-	.span,
-	.key::before {
-		forced-color-adjust: none;
-	}
-
-	.row-track {
-		background: linear-gradient(GrayText, GrayText) var(--now) 0 / 1px 100% no-repeat;
-	}
-
-	.span,
-	.span:not(.span-spec),
-	.key::before {
-		background: CanvasText;
-		box-shadow: none;
-	}
-
-	.ruler,
-	.bar-theme-icon {
-		forced-color-adjust: none;
-	}
-
-	.ruler {
-		background: Highlight;
-	}
-
-	.ruler-year {
-		forced-color-adjust: auto;
-		background: Canvas;
-		color: CanvasText;
-	}
-
-	.bar-theme-icon {
-		color: CanvasText;
-	}
-
-	.span-spec,
-	.key.key-spec::before {
-		background: Canvas;
-		box-shadow: inset 0 0 0 1px CanvasText;
-	}
-}
-
-/* Medium screens: definition lists stack */
-
+/* Up to tablets: each row's text sits above its bars */
 @media (max-width: 1024px) {
-	.facts > div,
-	.chart-axis,
 	.row {
 		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.row {
-		row-gap: 12px;
+		padding: 16px 0;
 	}
 
 	.row-track {
-		min-height: 20px;
-		margin-block: 0;
+		margin-top: 6px;
 	}
 
-	.span {
-		top: 50%;
+	.chart-axis {
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.axis-track {
@@ -911,82 +784,182 @@ a:hover {
 	.axis-key {
 		grid-row: 2;
 	}
-}
 
-.nb {
-	white-space: nowrap;
-}
-
-/* Phones: the theme switch sits beside the name, the sections on their own line */
-@media (max-width: 760px) {
-	.bar-theme {
-		order: 1;
-	}
-
-	.bar-nav {
-		order: 2;
-		flex-basis: 100%;
-		margin-left: 0;
+	.notes {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
 
-/* Narrow screens: one column, each bar under its text, only the now line kept */
-
 @media (max-width: 760px) {
-	.block {
+	.notes {
 		grid-template-columns: minmax(0, 1fr);
 	}
-
-	.chart {
-		--row-pad: 16px;
-	}
-
-	.row-track {
-		background:
-			linear-gradient(var(--spec-ink), var(--spec-ink)) var(--now) 0 / 1px 100% no-repeat,
-			linear-gradient(var(--rule), var(--rule)) 0 50% / 100% 1px no-repeat;
-	}
-
 }
 
-@media (max-width: 359px) {
-	.bar-lang {
-		padding-left: 0;
-		background: none;
+/* Contact */
+
+.contact-mail-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 8px 20px;
+	margin-top: 24px;
+}
+
+.contact-mail {
+	font-size: var(--t-md);
+	font-weight: 600;
+	text-decoration-color: var(--today);
+	text-decoration-thickness: 2px;
+}
+
+.contact-copy-wrap[hidden] {
+	display: none;
+}
+
+.contact-copy {
+	padding: 10px 0;
+	border: 0;
+	background: none;
+	color: var(--muted);
+	font: inherit;
+	font-size: var(--t-small);
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+	text-underline-offset: 0.22em;
+	cursor: pointer;
+}
+
+.contact-copy:hover {
+	color: var(--ink);
+}
+
+.contact-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 28px;
+	margin-top: 24px;
+}
+
+.contact-links a {
+	display: inline-block;
+	padding-block: 10px;
+}
+
+.foot {
+	padding: 28px var(--gutter) 40px;
+	border-top: 1px solid var(--rule);
+	color: var(--muted);
+	font-size: var(--t-small);
+}
+
+/* High contrast: marks in system colours */
+
+@media (forced-colors: active) {
+	.row-track,
+	.span,
+	.key::before,
+	.playhead,
+	.hero-index a {
+		forced-color-adjust: none;
+	}
+
+	.span,
+	.row-current .span,
+	.key::before {
+		background: CanvasText;
+		box-shadow: none;
+	}
+
+	.span-spec,
+	.key-spec::before {
+		background: Canvas;
+		box-shadow: inset 0 0 0 1px CanvasText;
+	}
+
+	.playhead {
+		background: Highlight;
+	}
+
+	.playhead-year {
+		forced-color-adjust: auto;
+		background: Canvas;
+		color: CanvasText;
+	}
+
+	.hero-index a {
+		border-top-color: CanvasText;
+		background: Canvas;
+		color: LinkText;
+	}
+
+	.bar-theme-icon {
+		forced-color-adjust: none;
+		color: CanvasText;
 	}
 }
+
+/* Print: light, flat, everything drawn */
 
 @media print {
 	:root,
 	:root[data-theme],
 	:root:not([data-theme="light"]) {
 		--paper: #fff;
-		--ink: #16191e;
-		--graphite: #575d66;
-		--rule: #c8cdc6;
-		--spec: #6db4d3;
-		--spec-ink: #1b5c82;
+		--ink: #15171c;
+		--muted: #4a4f5a;
+		--rule: #c8cdd3;
+		--today-tint: #fff;
+		--today: #b0115a;
+		--good-tint: #fff;
+		--good: #006e51;
+		--timeline-tint: #fff;
+		--timeline: #2441dc;
+		--background-tint: #fff;
+		--background: #a83b07;
 		color-scheme: light;
+	}
+
+	.bar,
+	.hero-index,
+	.contact-copy-wrap,
+	.playhead {
+		display: none;
 	}
 
 	.hero {
 		min-height: 0;
 	}
 
-	.hero-ink {
-		color: var(--ink);
-		background: none;
+	.hero-rise,
+	.hero-lede {
 		animation: none;
 	}
 
-	.span,
-	.span:not(.span-spec) {
+	.chapter .chapter-title {
+		position: static;
+	}
+
+	.is-drawing .stage-run {
+		height: auto;
+	}
+
+	.is-drawing .stage {
+		position: static;
+		min-height: 0;
+	}
+
+	.row-waiting {
+		opacity: 1;
+	}
+
+	.span {
+		clip-path: none;
 		background: none;
 		border-top: 12px solid #000;
 	}
 
-	.span-spec,
-	.key.key-spec::before {
+	.span-spec {
 		border: 1px solid #000;
 		box-shadow: none;
 	}

@@ -11,100 +11,6 @@
   "now": 2026.96,
   "rows": [
     {
-      "id": "dsgroup",
-      "org": "DS Group",
-      "spans": [
-        [
-          2008.67,
-          2009.25
-        ]
-      ],
-      "label": "2008–2009",
-      "role": {
-        "en": "iPhone developer, thesis internship",
-        "it": "iPhone developer, stage per la tesi"
-      },
-      "note": {
-        "en": "For my bachelor thesis at Politecnico di Milano.",
-        "it": "Per la tesi triennale al Politecnico di Milano."
-      }
-    },
-    {
-      "id": "spk",
-      "org": "Stewed Pears Kingdom",
-      "spans": [
-        [
-          2008.67,
-          2022.0
-        ]
-      ],
-      "label": "2008–2021",
-      "role": {
-        "en": "Individual iOS developer",
-        "it": "Sviluppatore iOS indipendente"
-      },
-      "note": null
-    },
-    {
-      "id": "blogo",
-      "org": "Blogo.it",
-      "spans": [
-        [
-          2009.25,
-          2011.5
-        ]
-      ],
-      "label": "2009–2011",
-      "role": {
-        "en": "iPhone developer",
-        "it": "iPhone developer"
-      },
-      "note": null
-    },
-    {
-      "id": "tmw",
-      "org": "TuttoMercatoWeb.com",
-      "spans": [
-        [
-          2010.0,
-          2021.08
-        ]
-      ],
-      "label": "2010–2021",
-      "role": {
-        "en": "Head of iOS Apps Line",
-        "it": "Head of iOS Apps Line"
-      },
-      "note": {
-        "en": "Designed, developed and ran the network’s sports apps for iPhone and iPad: millions of users, the Objective-C era.",
-        "it": "Ho progettato, sviluppato e gestito le app sportive del network per iPhone e iPad: milioni di utenti, gli anni di Objective-C."
-      }
-    },
-    {
-      "id": "fascino",
-      "org": "Fascino PGT",
-      "spans": [
-        [
-          2015.17,
-          2015.5,
-          "spec"
-        ],
-        [
-          2017.83,
-          2021.25
-        ]
-      ],
-      "label": "2015, 2017–2021",
-      "role": {
-        "en": "WittyTV apps",
-        "it": "App di WittyTV"
-      },
-      "note": {
-        "en": "Designed the WittyTV iOS app in 2015, then built its iOS and Android apps from 2017.",
-        "it": "Nel 2015 ho progettato l’app iOS di WittyTV; dal 2017 ne ho realizzato le app iOS e Android."
-      }
-    },
-    {
       "id": "imagonist",
       "org": "Imagonist",
       "current": true,
@@ -146,6 +52,100 @@
         "it": "Mobile Apps Engineer"
       },
       "note": null
+    },
+    {
+      "id": "fascino",
+      "org": "Fascino PGT",
+      "spans": [
+        [
+          2015.17,
+          2015.5,
+          "spec"
+        ],
+        [
+          2017.83,
+          2021.25
+        ]
+      ],
+      "label": "2015, 2017–2021",
+      "role": {
+        "en": "WittyTV apps",
+        "it": "App di WittyTV"
+      },
+      "note": {
+        "en": "Designed the WittyTV iOS app in 2015, then built its iOS and Android apps from 2017.",
+        "it": "Nel 2015 ho progettato l’app iOS di WittyTV; dal 2017 ne ho realizzato le app iOS e Android."
+      }
+    },
+    {
+      "id": "tmw",
+      "org": "TuttoMercatoWeb.com",
+      "spans": [
+        [
+          2010.0,
+          2021.08
+        ]
+      ],
+      "label": "2010–2021",
+      "role": {
+        "en": "Head of iOS Apps Line",
+        "it": "Head of iOS Apps Line"
+      },
+      "note": {
+        "en": "Designed, developed and ran the network’s sports apps for iPhone and iPad: millions of users, the Objective-C era.",
+        "it": "Ho progettato, sviluppato e gestito le app sportive del network per iPhone e iPad: milioni di utenti, gli anni di Objective-C."
+      }
+    },
+    {
+      "id": "blogo",
+      "org": "Blogo.it",
+      "spans": [
+        [
+          2009.25,
+          2011.5
+        ]
+      ],
+      "label": "2009–2011",
+      "role": {
+        "en": "iPhone developer",
+        "it": "iPhone developer"
+      },
+      "note": null
+    },
+    {
+      "id": "spk",
+      "org": "Stewed Pears Kingdom",
+      "spans": [
+        [
+          2008.67,
+          2022.0
+        ]
+      ],
+      "label": "2008–2021",
+      "role": {
+        "en": "Individual iOS developer",
+        "it": "Sviluppatore iOS indipendente"
+      },
+      "note": null
+    },
+    {
+      "id": "dsgroup",
+      "org": "DS Group",
+      "spans": [
+        [
+          2008.67,
+          2009.25
+        ]
+      ],
+      "label": "2008–2009",
+      "role": {
+        "en": "iPhone developer, thesis internship",
+        "it": "iPhone developer, stage per la tesi"
+      },
+      "note": {
+        "en": "For my bachelor thesis at Politecnico di Milano.",
+        "it": "Per la tesi triennale al Politecnico di Milano."
+      }
     }
   ]
 }

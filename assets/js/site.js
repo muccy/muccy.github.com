@@ -34,46 +34,81 @@
 		toggle.hidden = false;
 	}
 
-	// Timeline: rows below the fold ink in, left to right, as each one scrolls into view
-	const rows = [...document.querySelectorAll(".chart .row")];
-	if (rows.length && !calm.matches && "IntersectionObserver" in window) {
-		// Watch each row's bars, not the row: on phones the bars sit under the text
-		const bars = (row) => row.querySelector(".row-track");
-		const waiting = rows.filter((row) => bars(row).getBoundingClientRect().top > innerHeight);
-		const ink = (row) => row.classList.remove("row-pending");
-		const observer = new IntersectionObserver((entries) => {
-			for (const entry of entries) {
-				if (entry.isIntersecting) { ink(entry.target.closest(".row")); observer.unobserve(entry.target); }
-			}
-		}, { rootMargin: "0px 0px -15% 0px" });
-		for (const row of waiting) { row.classList.add("row-pending"); observer.observe(bars(row)); }
-		addEventListener("beforeprint", () => waiting.forEach(ink));
-	}
-
-	// Timeline: a ruler follows the pointer across the tracks and reads the year
-	const chart = document.querySelector(".chart");
-	const track = chart?.querySelector(".row-track");
-	const ruler = chart?.querySelector(".ruler");
-	const wide = matchMedia("(min-width: 1025px) and (hover: hover) and (pointer: fine)");
-	if (track && ruler) {
+	// Timeline: on wide screens the chart stays put while a playhead draws it from 2008 to today
+	const section = document.querySelector("#timeline");
+	const chart = section?.querySelector(".chart");
+	const wide = matchMedia("(min-width: 1025px)");
+	if (chart && !calm.matches) {
 		const from = Number(chart.dataset.from);
 		const to = Number(chart.dataset.to);
-		const label = ruler.querySelector(".ruler-year");
-		const hide = () => { ruler.hidden = true; };
-		chart.addEventListener("pointermove", (event) => {
-			if (!wide.matches || event.pointerType !== "mouse") return;
-			const box = track.getBoundingClientRect();
-			const share = (event.clientX - box.left) / box.width;
-			if (share < 0 || share > 1) { hide(); return; }
-			const chartBox = chart.getBoundingClientRect();
-			ruler.style.setProperty("--rx", `${event.clientX - chartBox.left}px`);
-			ruler.style.setProperty("--ry", `${event.clientY - chartBox.top}px`);
-			ruler.classList.toggle("ruler-flip", share > 0.85);
-			label.textContent = Math.floor(from + share * (to - from));
-			ruler.hidden = false;
-		});
-		chart.addEventListener("pointerleave", hide);
-		addEventListener("scroll", hide, { passive: true });
+		const now = Number(chart.dataset.now);
+		const nowLabel = chart.querySelector(".tick-now").textContent;
+		const run = section.querySelector(".stage-run");
+		const track = chart.querySelector(".row-track");
+		const rows = [...chart.querySelectorAll(".row")].map((row) => ({
+			row,
+			start: Number(row.dataset.start),
+			spans: [...row.querySelectorAll(".span")].map((span) => ({
+				span,
+				from: parseFloat(span.style.getPropertyValue("--from")),
+				to: parseFloat(span.style.getPropertyValue("--to")),
+			})),
+		}));
+		const head = document.createElement("div");
+		head.className = "playhead";
+		head.setAttribute("aria-hidden", "true");
+		head.innerHTML = '<span class="playhead-year"></span>';
+		chart.append(head);
+
+		const draw = (year) => {
+			const at = ((year - from) / (to - from)) * 100;
+			head.style.left = `${track.offsetLeft + (at / 100) * track.offsetWidth}px`;
+			const done = year >= now - 0.01;
+			head.firstChild.textContent = done ? nowLabel : Math.floor(year);
+			head.classList.toggle("playhead-end", at > 95);
+			for (const { row, start, spans } of rows) {
+				row.classList.toggle("row-waiting", start > year);
+				for (const { span, from: left, to: right } of spans) {
+					const shown = Math.min(100, Math.max(0, ((at - left) / (right - left)) * 100));
+					span.style.setProperty("--show", `${shown}%`);
+				}
+			}
+		};
+		const reset = () => {
+			section.classList.remove("is-drawing");
+			head.hidden = true;
+			for (const { row, spans } of rows) {
+				row.classList.remove("row-waiting");
+				for (const { span } of spans) span.style.removeProperty("--show");
+			}
+		};
+		let frame = 0;
+		const follow = () => {
+			frame = 0;
+			const bar = parseFloat(getComputedStyle(root).getPropertyValue("--bar-height")) || 0;
+			const box = run.getBoundingClientRect();
+			const travel = box.height - (innerHeight - bar);
+			const progress = Math.min(1, Math.max(0, (bar - box.top) / travel));
+			draw(from + progress * (now - from));
+		};
+		const onScroll = () => { frame ||= requestAnimationFrame(follow); };
+		const setup = () => {
+			if (wide.matches) {
+				section.classList.add("is-drawing");
+				head.hidden = false;
+				addEventListener("scroll", onScroll, { passive: true });
+				addEventListener("resize", onScroll);
+				follow();
+			} else {
+				removeEventListener("scroll", onScroll);
+				removeEventListener("resize", onScroll);
+				reset();
+			}
+		};
+		wide.addEventListener?.("change", setup);
+		addEventListener("beforeprint", reset);
+		addEventListener("afterprint", setup);
+		setup();
 	}
 
 	// Contact: copy the address in one click

@@ -91,39 +91,45 @@ def render_timeline(timeline, copy, lang):
     def text(value):
         return typeset(pick(value, lang), lang)
 
-    grid = "".join(f"--g{i}:{pct(y)};" for i, y in enumerate(timeline["gridlines"], 1))
     ticks = f'<span class="tick tick-start">{start}</span>'
     ticks += "".join(f'<span class="tick" style="--x:{pct(y)}">{y}</span>' for y in timeline["gridlines"])
-    ticks += f'<span class="tick tick-now" style="--x:{pct(timeline["now"])}">{int(timeline["now"])}</span>'
+    ticks += f'<span class="tick tick-now" style="--x:{pct(timeline["now"])}">{text(copy["axis_now"])}</span>'
 
     rows = []
-    for i, row in enumerate(timeline["rows"]):
+    for row in timeline["rows"]:
         current = " row-current" if row.get("current") else ""
-        # A span marked "spec" was design work only, drawn in outline like a guide
+        # A span marked "spec" was design work only, drawn in outline
         bars = "".join(
             f'<span class="span{" span-spec" if kind else ""}" style="--from:{pct(s)};--to:{pct(e)}"></span>'
             for s, e, *kind in row["spans"]
         )
-        note = f'<p class="row-note">{text(row["note"])}</p>' if row["note"] else ""
         rows.append(
-            f'<li class="row{current}" style="--i:{i}">'
+            f'<li class="row{current}" data-start="{row["spans"][0][0]}">'
             f'<div class="row-text">'
             f'<h3 class="row-org">{text(row["org"])}</h3>'
             f'<p class="row-role">{text(row["role"])}</p>'
             f'<p class="row-dates">{text(row["label"])}</p>'
-            f"{note}</div>"
+            f"</div>"
             f'<div class="row-track" aria-hidden="true">{bars}</div>'
             f"</li>"
         )
     return (
-        f'<div class="chart" data-from="{start}" data-to="{end}" style="--now:{pct(timeline["now"])};{grid}">'
-        f'<div class="ruler" aria-hidden="true" hidden><span class="ruler-year"></span></div>'
+        f'<div class="chart" data-from="{start}" data-to="{end}" data-now="{timeline["now"]}">'
         f'<ol class="chart-rows">{"".join(rows)}</ol>'
         f'<div class="chart-axis" aria-hidden="true"><span class="axis-track">{ticks}</span>'
         f'<span class="axis-key"><span class="key key-spec">{text(copy["key_spec"])}</span>'
         f'<span class="key">{text(copy["key_build"])}</span></span></div>'
         f"</div>"
     )
+
+
+def render_timeline_notes(timeline, copy, lang):
+    """The longer story of some rows, kept out of the chart so it fits one screen."""
+    notes = "".join(
+        f'<li><h3 class="note-org">{typeset(row["org"], lang)}</h3><p>{typeset(pick(row["note"], lang), lang)}</p></li>'
+        for row in timeline["rows"] if row["note"]
+    )
+    return f'<ul class="notes" aria-label="{html.escape(copy["notes_label"])}">{notes}</ul>'
 
 
 def render_jsonld(copy):
@@ -158,6 +164,7 @@ def render(lang, template, copy, timeline):
         for k, v in copy.items()
     }
     values["timeline"] = render_timeline(timeline, copy, lang)
+    values["timeline_notes"] = render_timeline_notes(timeline, copy, lang)
     values["jsonld"] = render_jsonld(copy)
     missing = set(PLACEHOLDER.findall(template)) - values.keys()
     assert not missing, f"{lang}: no copy for {sorted(missing)}"

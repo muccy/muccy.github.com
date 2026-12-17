@@ -27,7 +27,7 @@
     "side_org": "Profile.pdf Tannico",
     "side_since": "Profile.pdf Tannico: May 2021 – Present",
     "side_body": "Profile.pdf Tannico: 'Supervise and maintain deployed apps', 'Design and implement enhancements', 'Streamline apps lifecycle, especially using Flutter'",
-    "timeline_heading": "Profile.pdf: the earliest roles (Stewed Pears Kingdom, DS Group) start September 2008; current roles are Present",
+    "timeline_heading": "Profile.pdf: the earliest roles (Stewed Pears Kingdom, DS Group) start September 2008; current roles are Present; the rows run newest first",
     "timeline_intro": "Profile.pdf DS Group: 'Stage in DS Group to write my Bachelor Thesis', September 2008; TuttoMercatoWeb.com: 'Head of iOS Apps Line', January 2010 – January 2021, 'Design, develop and manage'; current team per CONTEXT.md; overlapping dates across Experience",
     "good_heading": "Profile.pdf Summary: 'What I'm good at'",
     "good_1": "Profile.pdf Summary, verbatim",
@@ -58,7 +58,10 @@
     "key_build": "Profile.pdf Experience: every role drawn as a solid span is development work ('iPhone developer', 'iOS developer', 'Design, develop and manage', 'Design and implement', 'development')",
     "theme_label": "ui",
     "copy_email": "ui",
-    "copy_done": "ui"
+    "copy_done": "ui",
+    "index_label": "ui",
+    "axis_now": "ui",
+    "notes_label": "ui"
   },
   "timeline": {
     "dsgroup": "Profile.pdf DS Group: 'iPhone Developer', September 2008 – March 2009, 'Stage in DS Group to write my Bachelor Thesis'; Education: Politecnico di Milano BS 2005 – 2009",
