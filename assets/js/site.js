@@ -77,7 +77,8 @@
 			const done = year >= now - 0.01;
 			const x = box.left + (at / 100) * box.width;
 			head.style.left = `${x}px`;
-			const text = String(done ? nowLabel : Math.floor(year));
+			// (the current year reads as "today", never as a figure)
+			const text = String(Math.floor(year) >= Math.floor(now) ? nowLabel : Math.floor(year));
 			if (label.textContent !== text) label.textContent = text;
 			if (!widths.has(text)) widths.set(text, label.offsetWidth);
 			// The label slides to stay inside the chart's right edge rather than jumping
@@ -122,6 +123,11 @@
 		const setup = () => {
 			// (the label's size can change with the window)
 			widths.clear();
+			// Phones and reduced motion never pin: no layout work on their frequent resizes
+			if (!wide.matches || calm.matches) {
+				stop();
+				return;
+			}
 			const bar = parseFloat(getComputedStyle(root).getPropertyValue("--bar-height")) || 0;
 			section.classList.add("is-drawing");
 			const room = innerHeight - bar;

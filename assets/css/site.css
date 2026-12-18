@@ -930,7 +930,8 @@ a:hover {
 /* The playhead and the pinned stage exist only with the script, on wide screens */
 .playhead {
 	position: absolute;
-	top: -12px;
+	/* The label rides just above the chart's top rule, as a flag on its stem */
+	top: -4px;
 	bottom: 0;
 	width: 2px;
 	margin-left: -1px;
@@ -946,7 +947,7 @@ a:hover {
 	position: absolute;
 	bottom: 100%;
 	left: 50%;
-	translate: var(--label-shift, -50%) -4px;
+	translate: var(--label-shift, -50%) 0;
 	padding: 2px 8px;
 	background: var(--playhead);
 	color: var(--paper);

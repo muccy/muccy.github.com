@@ -15,7 +15,7 @@ Website: https://www.muccy.it (English), https://www.muccy.it/it/ (Italian)
 # PROFESSIONAL PROFILES
 LinkedIn: https://www.linkedin.com/in/muccy/
 GitHub: https://github.com/muccy
-Medium: https://muccy.medium.com
+Medium: https://medium.com/@muccy
 
 # TECHNICAL EXPERTISE
 - Flutter (Dart), deepest in the current stack

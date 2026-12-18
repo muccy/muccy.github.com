@@ -176,7 +176,7 @@ def render_jsonld(copy):
         "email": "muccymac@gmail.com",
         "sameAs": [
             "https://www.linkedin.com/in/muccy/",
-            "https://muccy.medium.com",
+            "https://medium.com/@muccy",
             "https://github.com/muccy",
         ],
         "knowsAbout": [
