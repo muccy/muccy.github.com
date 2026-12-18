@@ -68,13 +68,15 @@ ATTRIBUTE_KEYS = {
 
 
 def typeset(text, lang):
-    """Escape for HTML and keep lines from ending badly: hyphenated words and the
-    title "Tech Lead" stay whole, a figure stays with what it counts, and short
+    """Escape for HTML and keep lines from ending badly: hyphenated words, year
+    ranges and the title "Tech Lead" stay whole, a figure stays with what it counts, and short
     function words (EN "I", "the", "to"…; IT "il", "nel", one-letter words…) and a
     sentence's short first word stay with the word after them. Where no rule
     fits, the copy in src/ carries a hand-placed no-break space (U+00A0)."""
     text = html.escape(text)
     text = re.sub(r"(?<![\w-])(\w+(?:-\w+)+)(?![\w-])", r'<span class="nb">\1</span>', text)
+    # A year range never breaks at its dash ("2005–2009", "2021–today")
+    text = re.sub(r"\b(\d{4}–(?:\d{4}|today|oggi))\b", r'<span class="nb">\1</span>', text)
     # A figure stays with the word it counts ("15 people", "20+ brands")
     text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w|<)","\\1\u00a0", text)
     # Names and titles stay whole (a company name may break like any phrase)
