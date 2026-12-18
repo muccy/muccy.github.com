@@ -87,9 +87,11 @@
 			const shift = Math.min(-half, box.left + box.width - x - 2 * half + 1);
 			label.style.setProperty("--label-shift", `${shift}px`);
 			head.classList.toggle("playhead-end", done);
+			// Once "today" is lit, the bars are drawn to it, not to the playhead still gliding there
+			const reach = done ? ((now - from) / (to - from)) * 100 : at;
 			for (const { spans } of rows) {
 				for (const { span, from: left, to: right } of spans) {
-					const shown = Math.min(100, Math.max(0, ((at - left) / (right - left)) * 100));
+					const shown = Math.min(100, Math.max(0, ((reach - left) / (right - left)) * 100));
 					span.style.setProperty("--show", `${shown}%`);
 				}
 			}
