@@ -74,24 +74,24 @@
 		const draw = (year) => {
 			const at = ((year - from) / (to - from)) * 100;
 			// From the current year on the flag gives way to the axis's own "today": the current year
-			// is never shown as a figure, and only one "today" is on screen
-			const done = Math.floor(year) >= Math.floor(now);
+			// is never shown as a figure, and only one "today" is on screen. "Today" lights up when the
+			// line reaches it, with the bars
+			const late = Math.floor(year) >= Math.floor(now);
 			const x = box.left + (at / 100) * box.width;
 			head.style.left = `${x}px`;
 			const text = String(Math.floor(year));
-			if (!done && label.textContent !== text) label.textContent = text;
+			if (!late && label.textContent !== text) label.textContent = text;
 			const shown = label.textContent;
 			if (!widths.has(shown)) widths.set(shown, label.offsetWidth);
 			// The label slides to stay inside the chart's right edge rather than jumping
 			const half = widths.get(shown) / 2;
 			const shift = Math.min(-half, box.left + box.width - x - 2 * half + 1);
 			label.style.setProperty("--label-shift", `${shift}px`);
-			head.classList.toggle("playhead-end", done);
-			// Once "today" is lit, the bars are drawn to it, not to the playhead still gliding there
-			const reach = done ? ((now - from) / (to - from)) * 100 : at;
+			head.classList.toggle("playhead-late", late);
+			head.classList.toggle("playhead-end", now - year < 1e-6);
 			for (const { spans } of rows) {
 				for (const { span, from: left, to: right } of spans) {
-					const shown = Math.min(100, Math.max(0, ((reach - left) / (right - left)) * 100));
+					const shown = Math.min(100, Math.max(0, ((at - left) / (right - left)) * 100));
 					span.style.setProperty("--show", `${shown}%`);
 				}
 			}
@@ -117,7 +117,7 @@
 			section.style.removeProperty("--tag-room");
 			section.classList.remove("stage-lifted");
 			head.hidden = true;
-			head.classList.remove("playhead-end");
+			head.classList.remove("playhead-late", "playhead-end");
 			run.style.removeProperty("height");
 			for (const { spans } of rows) {
 				for (const { span } of spans) span.style.removeProperty("--show");

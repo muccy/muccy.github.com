@@ -970,7 +970,7 @@ a:hover {
 	color: var(--ink);
 }
 
-/* At the end the cursor hands its colour to the axis's "today" */
+/* When the line reaches it, the cursor hands its colour to the axis's "today" */
 .chart:has(.playhead-end) .tick-now {
 	color: var(--playhead);
 }
@@ -1005,12 +1005,12 @@ a:hover {
 	white-space: nowrap;
 }
 
-/* At the end the line meets the axis's own "today": one label is enough */
-.playhead-end .playhead-year {
+/* In the current year the line heads for the axis's own "today": one label is enough */
+.playhead-late .playhead-year {
 	opacity: 0;
 }
 
-.playhead-end {
+.playhead-late {
 	top: 0;
 }
 
