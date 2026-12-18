@@ -455,10 +455,13 @@ a:hover {
 	margin-top: clamp(32px, 6vh, 64px);
 }
 
-/* On wide screens the second column starts on the chapters' content column, one grid for the page */
+/* On wide screens the second column starts on the chapters' content column (their 5fr 7fr split,
+   see .chapter) while that keeps the two columns near even; past that they split evenly. The list
+   still ends on the headline's last glyph when a short window shrinks the headline */
 @media (min-width: 1025px) {
 	.hero-index {
-		grid-template-columns: minmax(0, calc((100cqi - var(--column-gap)) * 5 / 12)) minmax(0, 1fr);
+		grid-template-columns: minmax(0, min(calc((100cqi - var(--column-gap)) * 5 / 12), calc((100% - var(--column-gap)) / 2))) minmax(0, 1fr);
+		max-width: max(600px, calc((var(--hero-fill) - 0.12) * var(--hero-size)));
 	}
 }
 
@@ -611,6 +614,7 @@ a:hover {
 
 .chapter {
 	display: grid;
+	/* (the hero index's wide-screen columns follow this split) */
 	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 	gap: 32px var(--column-gap);
 	padding: clamp(64px, 9vw, 136px) var(--gutter);
