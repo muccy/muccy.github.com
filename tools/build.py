@@ -204,7 +204,8 @@ def render(lang, template, copy, timeline):
 
 
 def cell(text):
-    return text.replace("|", "\\|").replace("\n", " ")
+    # (plain spaces: the copy's hand-placed no-break spaces would defeat a search of the map)
+    return text.replace("|", "\\|").replace("\n", " ").replace("\u00a0", " ")
 
 
 def render_claims(copies, timeline, sources):

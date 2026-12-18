@@ -990,12 +990,13 @@ a:hover {
 	padding-top: 32px;
 }
 
+/* Room for the playhead's label, measured by the script (--tag-room) */
 .is-drawing .chart {
-	margin-top: 48px;
+	margin-top: var(--tag-room, 48px);
 }
 
 .stage-lifted .chart {
-	margin-top: calc(var(--bar-height) + 64px + var(--lift-gap, 0px));
+	margin-top: calc(var(--bar-height) + var(--tag-room, 48px) + 16px + var(--lift-gap, 0px));
 }
 
 /* Without the pin (reduced motion, no script) a link lands with the title under the bar
@@ -1089,9 +1090,9 @@ a:hover {
 		margin-top: 6px;
 	}
 
-	/* Stacked rows are far from their axis: the dates in each row carry the reading */
+	/* Stacked rows: short gridline stubs at each bar, read against the axis held at the foot */
 	.row-track::before {
-		display: none;
+		inset: -4px 0;
 	}
 
 	.chart-axis {

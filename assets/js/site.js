@@ -110,6 +110,7 @@
 			section.classList.remove("is-drawing");
 			section.style.removeProperty("--stage-top");
 			section.style.removeProperty("--lift-gap");
+			section.style.removeProperty("--tag-room");
 			section.classList.remove("stage-lifted");
 			head.hidden = true;
 			head.classList.remove("playhead-end");
@@ -124,14 +125,19 @@
 			const bar = parseFloat(getComputedStyle(root).getPropertyValue("--bar-height")) || 0;
 			section.classList.add("is-drawing");
 			const room = innerHeight - bar;
+			// Room for the playhead's label above the chart, measured at its current size
+			head.hidden = false;
+			label.textContent ||= String(Math.floor(first));
+			const tag = Math.max(48, label.offsetHeight + 24);
+			section.style.setProperty("--tag-room", `${tag}px`);
 			const chartHeight = chart.offsetHeight;
 			// A pinned chart taller than the window would draw its oldest rows off screen;
 			// when the title doesn't fit too, it slides out above the window and the chart stays
-			const lifted = stageHead.offsetHeight + chartHeight + 72 > room;
-			// The chart needs room for the playhead's label (48px, or 64px under the bar when lifted)
-			// and the stage's bottom padding (24px). On a window far taller than the chart (a rotated
-			// monitor), the static chart reads better
-			const fits = chartHeight + (lifted ? 88 : 72) <= room && chartHeight + 72 >= 0.45 * room;
+			const lifted = stageHead.offsetHeight + chartHeight + tag + 24 > room;
+			// The chart needs room for the label (16px more under the bar when lifted) and the stage's
+			// bottom padding (24px). On a window far taller than the chart (a rotated monitor), the
+			// static chart reads better
+			const fits = chartHeight + tag + (lifted ? 40 : 24) <= room && chartHeight + 72 >= 0.45 * room;
 			section.classList.toggle("stage-lifted", lifted);
 			// What stays pinned sits in the middle of the room left under the bar, but never lower
 			// than where the chapter opens (its head room), so pinning starts as the chapter arrives
@@ -140,7 +146,7 @@
 			// When lifted, the title stays wholly above the window and the space goes over the chart
 			const top = lifted ? -stageHead.offsetHeight : bar + Math.min(spare(stage.offsetHeight), headRoom);
 			section.style.setProperty("--stage-top", `${top}px`);
-			section.style.setProperty("--lift-gap", `${lifted ? spare(chartHeight + 88) : 0}px`);
+			section.style.setProperty("--lift-gap", `${lifted ? spare(chartHeight + tag + 40) : 0}px`);
 			if (wide.matches && !calm.matches && fits) {
 				head.hidden = false;
 				// Drawing starts as the stage pins (a chapter link lands there, at 2008) and takes
@@ -164,7 +170,7 @@
 		addEventListener("afterprint", setup);
 		setup();
 		// Measured again once the face has arrived: the fallback sets the rows shorter
-		document.fonts?.ready.then(() => { widths.clear(); setup(); });
+		document.fonts?.ready.then(setup);
 	}
 
 	// Language: the other page has the same chapters, so the switch opens the one being read
