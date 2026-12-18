@@ -1,0 +1,1416 @@
+/* www.muccy.it: one page in chapters. Each chapter has its own tint and accent;
+   the timeline is drawn from 2008 to today as it scrolls by. */
+
+@font-face {
+	font-family: "Instrument Sans";
+	src: url("/assets/fonts/instrument-sans.woff2") format("woff2-variations"),
+		url("/assets/fonts/instrument-sans.woff2") format("woff2");
+	font-weight: 400 700;
+	font-stretch: 75% 100%;
+	font-style: normal;
+	font-display: swap;
+}
+
+/* The same file again for display type: it stays invisible until the (preloaded) font
+   arrives instead of showing a normal-width fallback that would then reflow */
+@font-face {
+	font-family: "Instrument Sans Display";
+	src: url("/assets/fonts/instrument-sans.woff2") format("woff2-variations"),
+		url("/assets/fonts/instrument-sans.woff2") format("woff2");
+	font-weight: 400 700;
+	font-stretch: 75% 100%;
+	font-style: normal;
+	font-display: block;
+}
+
+/* Reading text: Newsreader, subset to Latin-1, weights 400–700 at its 16 pt optical size.
+   Its x-height is lower than Instrument Sans's, so it is set a little larger. Until it arrives,
+   Georgia (Apple) or Noto Serif (Android) stand in, scaled to its average width and line metrics
+   (from capsize), so the swap keeps nearly the same line breaks */
+@font-face {
+	font-family: "Newsreader";
+	src: url("/assets/fonts/newsreader.woff2") format("woff2-variations"),
+		url("/assets/fonts/newsreader.woff2") format("woff2");
+	font-weight: 400 700;
+	font-style: normal;
+	font-display: fallback;
+	size-adjust: 106%;
+}
+
+@font-face {
+	font-family: "Newsreader Georgia";
+	src: local("Georgia");
+	font-weight: 400;
+	size-adjust: 101.9%;
+	ascent-override: 76.4%;
+	descent-override: 27.6%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Newsreader Georgia";
+	src: local("Georgia Bold");
+	font-weight: 600 700;
+	size-adjust: 101.9%;
+	ascent-override: 76.4%;
+	descent-override: 27.6%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Newsreader Noto";
+	src: local("Noto Serif");
+	font-weight: 400;
+	size-adjust: 94.4%;
+	ascent-override: 82.5%;
+	descent-override: 29.8%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Newsreader Noto";
+	src: local("Noto Serif Bold");
+	font-weight: 600 700;
+	size-adjust: 94.4%;
+	ascent-override: 82.5%;
+	descent-override: 29.8%;
+	line-gap-override: 0%;
+}
+
+:root {
+	--paper: #fbfbfa;
+	--ink: #15171c;
+	--muted: #4a4f5a;
+	--rule: #d9dbe0;
+
+	/* Chapter tints and accents: today, strengths, timeline, background */
+	--today-tint: #fbe9f1;
+	--today: #b0115a;
+	--good-tint: #e4f4ee;
+	--good: #006e51;
+	--timeline-tint: #e9edff;
+	--timeline: #2441dc;
+	--background-tint: #fff0e6;
+	--background: #a83b07;
+	--playhead: #b8430a;
+
+	--bar-height: 60px;
+	--gutter: clamp(16px, 5vw, 72px);
+	/* Side padding that keeps a 1600px column centred on very wide windows */
+	--edge: max(var(--gutter), calc((100% - 1600px) / 2));
+	--column-gap: clamp(28px, 4vw, 64px);
+	--sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	--display: "Instrument Sans Display", var(--sans);
+	--text: "Newsreader", "Newsreader Georgia", "Newsreader Noto", ui-serif, Georgia, "Times New Roman", serif;
+
+	--t-small: 0.9375rem;
+	--t-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+	--t-md: clamp(1.1875rem, 1.05rem + 0.45vw, 1.4375rem);
+	--t-lead: clamp(1.625rem, 1.2rem + 1.7vw, 2.75rem);
+	--t-title: clamp(3.25rem, 1.6rem + 6.3vw, 9rem);
+
+	color-scheme: light dark;
+}
+
+/* On phones the chapter titles step down so the headline still leads */
+@media (max-width: 480px) {
+	:root {
+		--t-title: 11.5vw;
+		/* (meets the wider clamp at 480) */
+		--t-lead: clamp(1.375rem, 0.75rem + 3.2vw, 1.75rem);
+	}
+}
+
+/* Dark: from the system unless the visitor chose light, or chosen with the header switch */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--paper: #121419;
+		--ink: #eceef2;
+		--muted: #a6acb7;
+		--rule: #2a2e37;
+		--today-tint: #2a1420;
+		--today: #ff85bb;
+		--good-tint: #0f251f;
+		--good: #55d3a8;
+		--timeline-tint: #161c39;
+		--timeline: #9aabff;
+		--background-tint: #2b1a10;
+		--background: #ffa064;
+		--playhead: #ffa064;
+	}
+}
+
+:root[data-theme="dark"] {
+	--paper: #121419;
+	--ink: #eceef2;
+	--muted: #a6acb7;
+	--rule: #2a2e37;
+	--today-tint: #2a1420;
+	--today: #ff85bb;
+	--good-tint: #0f251f;
+	--good: #55d3a8;
+	--timeline-tint: #161c39;
+	--timeline: #9aabff;
+	--background-tint: #2b1a10;
+	--background: #ffa064;
+	--playhead: #ffa064;
+	color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+	color-scheme: light;
+}
+
+/* Each chapter reads its pair through two local names */
+.ch-today { --tint: var(--today-tint); --accent: var(--today); }
+.ch-good { --tint: var(--good-tint); --accent: var(--good); }
+.ch-timeline { --tint: var(--timeline-tint); --accent: var(--timeline); }
+.ch-background { --tint: var(--background-tint); --accent: var(--background); }
+.contact { --tint: var(--paper); --accent: var(--today); }
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	scroll-padding-top: var(--bar-height);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html {
+		scroll-behavior: smooth;
+	}
+}
+
+body {
+	margin: 0;
+	background: var(--paper);
+	color: var(--ink);
+	font-family: var(--text);
+	font-size: var(--t-body);
+	line-height: 1.55;
+	font-kerning: normal;
+	text-rendering: optimizeLegibility;
+	-webkit-font-smoothing: antialiased;
+}
+
+/* Interface type (header, chapter index, axis, buttons) stays in the grotesque */
+.skip,
+.bar,
+.hero-index,
+.chart-axis,
+.playhead-year,
+.contact-copy {
+	font-family: var(--sans);
+}
+
+h1, h2, h3, p, ul, ol, dl, dd {
+	margin: 0;
+}
+
+h1, h2, h3 {
+	text-wrap: balance;
+}
+
+p, li, dd {
+	text-wrap: pretty;
+}
+
+ul, ol {
+	padding: 0;
+	list-style: none;
+}
+
+a {
+	color: inherit;
+	text-decoration-line: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.22em;
+	text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+	transition: text-decoration-color 160ms ease;
+}
+
+a:hover {
+	text-decoration-color: currentColor;
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent, var(--ink));
+	outline-offset: 3px;
+	border-radius: 2px;
+}
+
+::selection {
+	background: color-mix(in srgb, var(--today) 25%, var(--paper));
+	color: var(--ink);
+}
+
+.skip {
+	position: absolute;
+	left: var(--gutter);
+	top: 8px;
+	z-index: 20;
+	padding: 8px 12px;
+	background: var(--ink);
+	color: var(--paper);
+	transform: translateY(-200%);
+}
+
+.skip:focus {
+	transform: none;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* Bar: stays on top, frosted over the chapters */
+
+.bar {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 24px;
+	min-height: var(--bar-height);
+	padding: 10px var(--gutter);
+	/* Past 1600px the content stays centred, in line with the chapters */
+	padding-inline: var(--edge);
+	font-size: var(--t-small);
+	background: color-mix(in srgb, var(--paper) 86%, transparent);
+	-webkit-backdrop-filter: saturate(1.4) blur(14px);
+	backdrop-filter: saturate(1.4) blur(14px);
+}
+
+.bar-name {
+	position: relative;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.bar-nav {
+	margin-left: auto;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 22px;
+}
+
+/* The link's box is the word, so its focus ring is the same as every other; the tap target
+   is larger, drawn around it (the name's too) */
+.bar-nav a {
+	position: relative;
+	text-decoration: none;
+	color: var(--muted);
+}
+
+.bar-name::after,
+.bar-nav a::after {
+	content: "";
+	position: absolute;
+	inset: -12px -8px;
+}
+
+.bar-nav a:hover {
+	color: var(--ink);
+}
+
+/* The rule dividing the language from the sections sits outside the link, out of its focus ring,
+   --divide before the word */
+.bar-nav .bar-lang {
+	--divide: 22px;
+	margin-left: var(--divide);
+}
+
+.bar-lang::before {
+	content: "";
+	position: absolute;
+	top: calc(50% - 0.5em);
+	left: calc(-1 * var(--divide));
+	width: 1px;
+	height: 1em;
+	background: var(--rule);
+	/* (decoration, not part of the link's target) */
+	pointer-events: none;
+}
+
+/* Theme switch: a half-filled disc, shown only when the script runs (painted above the language
+   link's tap target, which would otherwise cover its edge on phones) */
+.bar-theme {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	margin: -12px -14px -12px -10px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: none;
+	color: var(--muted);
+	cursor: pointer;
+}
+
+.bar-theme[hidden] {
+	display: none;
+}
+
+.bar-theme:hover {
+	color: var(--ink);
+}
+
+/* The ring hugs the disc, as the other rings hug their words, clear of the language link */
+.bar-theme:focus-visible {
+	outline-offset: -8px;
+}
+
+.bar-theme-icon {
+	width: 14px;
+	height: 14px;
+	border: 1.5px solid currentColor;
+	border-radius: 50%;
+	background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.bar-theme-icon {
+		transition: rotate 320ms ease;
+	}
+}
+
+.bar-theme[aria-pressed="true"] .bar-theme-icon {
+	rotate: 180deg;
+}
+
+/* Hyphenated words stay whole */
+.nb {
+	white-space: nowrap;
+}
+
+/* Hero */
+
+.hero {
+	--accent: var(--today);
+	/* Sized so the longer line fills the width (about 5em in English, 5.55em in Italian, a little more
+	   where the tracking opens on phones), capped by height so the introduction stays on the first screen.
+	   Resolved by each child against the hero's width. */
+	--hero-cap: max(calc((86svh - 28rem) / 2), min(22svh, calc(42svh - 9.5rem)));
+	--hero-fill: 5.06;
+	--hero-size: min(calc(100cqi / var(--hero-fill)), var(--hero-cap));
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-height: calc(92svh - var(--bar-height));
+	padding: clamp(32px, 6vh, 96px) var(--gutter) clamp(48px, 9vh, 112px);
+	padding-inline: var(--edge);
+}
+
+.hero-title {
+	font-size: var(--hero-size);
+	font-family: var(--display);
+	font-weight: 700;
+	font-stretch: 78%;
+	line-height: 0.97;
+	letter-spacing: -0.028em;
+}
+
+:lang(it) .hero {
+	--hero-fill: 5.62;
+}
+
+/* One line each, also while the font loads, so nothing reflows when it arrives; the line
+   clips the rising words, with room for descenders */
+.hero-line {
+	display: block;
+	white-space: nowrap;
+	overflow: hidden;
+	padding-bottom: 0.16em;
+	margin-bottom: -0.16em;
+}
+
+.hero-line + .hero-line {
+	color: var(--today);
+}
+
+.hero-rise {
+	display: inline-block;
+}
+
+/* Optical alignment: each line's first stroke meets the margin, inside its sidebearing */
+.hero-line:first-child .hero-rise {
+	translate: -0.045em 0;
+}
+
+.hero-line + .hero-line .hero-rise {
+	translate: -0.025em 0;
+}
+
+.hero-lede {
+	max-width: 42ch;
+	text-wrap: balance;
+	/* Clear of the descenders at any headline size */
+	margin-top: max(clamp(24px, 4.5vh, 48px), calc(0.2 * var(--hero-size)));
+	font-size: var(--t-md);
+	line-height: 1.42;
+	color: var(--muted);
+}
+
+/* The Italian lede's bound phrases leave balance too few breaks once its box widens (894px):
+   an even rag with a shorter last line reads better than a short second line. Tied to the
+   current copy: recheck it whenever the Italian hero_lede changes */
+@media (min-width: 894px) {
+	.hero-lede:lang(it) {
+		text-wrap: pretty;
+	}
+}
+
+/* The four chapters as a short contents list, each under a rule in its own colour */
+.hero-index {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0 var(--column-gap);
+	/* Ends with the headline's last glyph, not its tracking (down to windows about 620px tall,
+	   where the floor keeps every label on one line) */
+	max-width: max(600px, calc((var(--hero-fill) - 0.12) * var(--hero-size)));
+	margin-top: clamp(32px, 6vh, 64px);
+}
+
+/* On wide screens the first column is at most the chapters' title column (their 5fr 7fr split, see
+   .chapter): where the headline fills the width (Italian from about 1440×900, both languages on very
+   wide windows) the second column starts on their content column; where the height caps the headline,
+   as on most laptops, the list is narrower than that grid and its two columns split it evenly */
+@media (min-width: 1025px) {
+	.hero-index {
+		grid-template-columns: minmax(0, min(calc((100cqi - var(--column-gap)) * 5 / 12), calc((100% - var(--column-gap)) / 2))) minmax(0, 1fr);
+	}
+}
+
+/* Each name hangs from its own rule */
+.hero-index a {
+	display: flex;
+	justify-content: space-between;
+	position: relative;
+	gap: 8px;
+	padding: 10px 1.2em 22px 0;
+	border-top: 2px solid var(--accent);
+	font-size: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
+	font-weight: 600;
+	font-stretch: 88%;
+	line-height: 1.1;
+	letter-spacing: -0.01em;
+	word-spacing: 0.06em;
+	text-decoration: none;
+	text-wrap: balance;
+	color: var(--ink);
+}
+
+/* Each name goes down the page to its chapter (out of flow, so a focus underline stops at the name) */
+.hero-index a::after {
+	position: absolute;
+	top: 10px;
+	right: 0;
+	content: "↓";
+	content: "↓" / "";
+	color: var(--accent);
+	font-weight: 700;
+}
+
+.hero-index a:hover {
+	color: var(--accent);
+}
+
+/* Focus in the index's own language: a heavier rule and an underline, no box over the text */
+.hero-index a:focus-visible {
+	outline: none;
+	color: var(--accent);
+	box-shadow: inset 0 2px 0 var(--accent);
+	text-decoration: underline 2px;
+	text-underline-offset: 0.2em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.hero-index a::after {
+		transition: translate 200ms ease;
+	}
+
+	.hero-index a:hover::after {
+		translate: 0 3px;
+	}
+
+	.hero-rise {
+		animation: rise 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 100ms both;
+	}
+
+	.hero-line + .hero-line .hero-rise {
+		animation-delay: 220ms;
+	}
+
+	.hero-lede,
+	.hero-index {
+		animation: settle 500ms ease 150ms both;
+	}
+}
+
+/* With the script, the headline waits for its face (3 s at most); the rest never waits */
+.type-wait .hero-rise {
+	animation-play-state: paused;
+}
+
+@keyframes rise {
+	from { transform: translateY(105%); }
+}
+
+@keyframes settle {
+	from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (max-width: 760px) {
+	/* (the condensed titles' word spaces would close up at phone size) */
+	.chapter-title {
+		word-spacing: 0.03em;
+	}
+
+	.hero {
+		--hero-fill: 5.24;
+	}
+
+	:lang(it) .hero {
+		--hero-fill: 5.84;
+	}
+
+	.hero-title {
+		letter-spacing: -0.015em;
+	}
+
+	.hero-index {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* On phones the hero index stands in for the section links */
+	.bar-nav a:not(.bar-lang, [href="#contact"]) {
+		display: none;
+	}
+
+	.bar,
+	.bar-nav {
+		column-gap: 14px;
+	}
+
+	.bar-nav .bar-lang {
+		--divide: 14px;
+	}
+}
+
+@media (max-width: 340px) {
+	.bar-nav a[href="#contact"] {
+		display: none;
+	}
+
+	/* (nothing left of the language link to divide it from) */
+	.bar-nav .bar-lang {
+		margin-left: 0;
+	}
+
+	.bar-lang::before {
+		display: none;
+	}
+}
+
+/* Short laptop windows: less air around the contents list, so it ends clear of the fold */
+@media (min-width: 1025px) and (max-height: 800px) {
+	.hero {
+		padding-top: 24px;
+	}
+
+	.hero-index {
+		margin-top: 28px;
+	}
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+	.hero {
+		--hero-cap: 18svh;
+		min-height: 0;
+	}
+
+	.hero-lede {
+		max-width: 60ch;
+	}
+}
+
+/* Chapters: a big coloured title beside the content */
+
+.chapter {
+	display: grid;
+	/* (the hero index's wide-screen columns follow this split) */
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: 32px var(--column-gap);
+	padding: clamp(64px, 9vw, 136px) var(--gutter);
+	padding-inline: var(--edge);
+	background: var(--tint);
+}
+
+.chapter-title {
+	font-family: var(--display);
+	font-size: var(--t-title);
+	font-weight: 700;
+	font-stretch: 75%;
+	line-height: 0.88;
+	letter-spacing: -0.03em;
+	color: var(--accent);
+}
+
+@media (min-width: 1025px) {
+	.chapter .chapter-title {
+		position: sticky;
+		top: calc(var(--bar-height) + 24px);
+		align-self: start;
+	}
+}
+
+.chapter-body {
+	min-width: 0;
+}
+
+.lead {
+	font-family: var(--sans);
+	font-size: var(--t-lead);
+	font-weight: 600;
+	font-stretch: 88%;
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+	word-spacing: 0.04em;
+}
+
+/* On wide screens the lead scales with its column, so it sets in the same lines at every width */
+@media (min-width: 1025px) {
+	.chapter-body {
+		container-type: inline-size;
+	}
+
+	.lead {
+		font-size: min(var(--t-lead), 6cqi);
+	}
+}
+
+.role {
+	margin-top: clamp(36px, 4vw, 56px);
+	padding-top: 24px;
+	border-top: 1.5px solid var(--accent);
+}
+
+.role p {
+	max-width: 54ch;
+	color: var(--muted);
+}
+
+.role p + p {
+	margin-top: 16px;
+}
+
+.role-title {
+	font-size: var(--t-md);
+	line-height: 1.3;
+}
+
+/* The organisation on its own line under the title */
+.role-org {
+	display: block;
+	font-weight: 500;
+	color: var(--accent);
+}
+
+.role .role-since {
+	margin: 4px 0 16px;
+	font-family: var(--sans);
+	font-size: var(--t-small);
+	font-weight: 600;
+	color: var(--muted);
+}
+
+.good li {
+	padding: 22px 0;
+	border-top: 1.5px solid color-mix(in srgb, var(--accent) 35%, transparent);
+	font-family: var(--sans);
+	font-size: clamp(1.375rem, 1.1rem + 1vw, 2.125rem);
+	font-weight: 600;
+	font-stretch: 88%;
+	line-height: 1.16;
+	letter-spacing: -0.01em;
+	word-spacing: 0.04em;
+}
+
+/* The Today lead sets in phrases from most phones up (at 320 balance splits short pairs) */
+@media (min-width: 340px) {
+	#about .lead {
+		text-wrap: balance;
+	}
+}
+
+/* Below 390px the leads step down together, so "lead the engineers who build them," keeps its line */
+@media (max-width: 389px) {
+	.lead {
+		font-size: max(1.125rem, min(var(--t-lead), 6.3vw));
+	}
+}
+
+/* In the single-column tablet band the lead's measure is held to its desktop shape (three lines) */
+@media (min-width: 761px) and (max-width: 1024px) {
+	#about .lead {
+		max-width: 21em;
+	}
+}
+
+/* Display-sized sentences split at a phrase on wider screens (on phones balance would split short pairs) */
+@media (min-width: 761px) {
+	.lead,
+	.good li {
+		text-wrap: balance;
+	}
+
+	/* (on big monitors the first strength would otherwise run as one long line) */
+	.good li {
+		padding-right: max(0px, 100% - 25em);
+	}
+
+	/* A no-wrap hyphenated word throws balance off at this size */
+	.good li .nb {
+		white-space: normal;
+	}
+}
+
+.good li:first-child {
+	padding-top: 0;
+	border-top: 0;
+}
+
+/* One label column per list, as wide as its longest label (13em at most), so the values get the rest */
+.facts {
+	display: grid;
+	grid-template-columns: fit-content(13em) minmax(0, 1fr);
+	column-gap: 20px;
+}
+
+.facts > div {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+	row-gap: 4px;
+	padding: 14px 0;
+	border-top: 1.5px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.good + .facts {
+	margin-top: 40px;
+}
+
+.ch-background .facts > div:first-child {
+	border-top: 0;
+	padding-top: 0;
+}
+
+.facts dt {
+	font-weight: 700;
+	color: var(--accent);
+}
+
+@media (max-width: 1024px) {
+	.chapter {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.facts {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* Timeline: newest first, one screen tall; the script pins it and a playhead draws it */
+
+#timeline {
+	/* While drawing, the room above the title sits outside the pinned stage, so the chapter
+	   opens like the others without making the stage taller */
+	--head-room: calc(clamp(64px, 9vw, 136px) - 32px);
+	background: var(--tint);
+}
+
+#timeline.is-drawing {
+	padding-top: var(--head-room);
+}
+
+.stage,
+.notes {
+	max-width: calc(1600px + 2 * var(--gutter));
+	margin-inline: auto;
+}
+
+.stage-head {
+	padding-top: clamp(64px, 9vw, 136px);
+}
+
+.stage {
+	padding: 0 var(--gutter) 48px;
+}
+
+.is-drawing .stage-head .chapter-title {
+	font-size: clamp(2.75rem, 1.6rem + 4.2vw, 6rem);
+}
+
+/* Tall windows have room for the title at the size of the other chapters, and so does a lifted
+   stage, whose title scrolls away above the window rather than staying pinned */
+@media (min-height: 860px) {
+	.is-drawing .stage-head .chapter-title {
+		font-size: var(--t-title);
+	}
+}
+
+.stage-lifted .stage-head .chapter-title {
+	font-size: var(--t-title);
+}
+
+.stage-intro {
+	max-width: 56ch;
+	margin: 20px 0 36px;
+	color: var(--muted);
+	text-wrap: balance;
+}
+
+.chart {
+	/* The gridlines' colour, resolved here where the build sets --gridlines */
+	--grid: color-mix(in srgb, var(--accent) 22%, transparent);
+	position: relative;
+	container: chart / inline-size;
+}
+
+.row {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: 8px var(--column-gap);
+	align-items: center;
+	padding: 11px 0;
+	border-top: 1.5px solid color-mix(in srgb, var(--accent) 22%, transparent);
+	/* Keeps the gridlines inside their row */
+	overflow: clip;
+}
+
+.row-org {
+	font-size: 1.0625rem;
+	line-height: 1.3;
+}
+
+.row-text {
+	font-size: var(--t-small);
+	line-height: 1.45;
+}
+
+.row-meta {
+	color: var(--muted);
+	text-wrap: balance;
+}
+
+.row-track {
+	position: relative;
+	height: 14px;
+}
+
+/* The gridlines run the full height of each row, so a bar's years can be read against the axis */
+.row-track::before {
+	content: "";
+	position: absolute;
+	inset: -200px 0;
+	background: var(--gridlines);
+}
+
+.span {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: var(--from);
+	width: calc(var(--to) - var(--from));
+	min-width: 6px;
+	/* Drawn up to --show; the rest waits as a ghost, so the shape of the career is always there */
+	background:
+		linear-gradient(var(--accent), var(--accent)) 0 0 / var(--show, 100%) 100% no-repeat,
+		color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.chart-axis {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: 16px var(--column-gap);
+	padding-top: 12px;
+	font-size: var(--t-small);
+	color: var(--muted);
+}
+
+/* Where the chart is read by scrolling past it (not pinned), its scale stays at the foot of the
+   window while the rows go by */
+@media screen and (min-height: 30em) {
+	#timeline:not(.is-drawing) .chart-axis {
+		position: sticky;
+		bottom: 0;
+		z-index: 1;
+		padding-bottom: 10px;
+		/* The rows' own rule, so what passes under it is cut on a line */
+		border-top: 1.5px solid color-mix(in srgb, var(--accent) 22%, transparent);
+		background: var(--tint);
+	}
+}
+
+.axis-track {
+	grid-column: 2;
+	position: relative;
+	min-height: 1.5em;
+}
+
+/* On a narrow chart the last year before today would crowd its label: the year goes, its
+   gridline stays, and "today" takes a mark of its own so it doesn't read as that line's label */
+@container chart (max-width: 1100px) {
+	.tick-last {
+		display: none;
+	}
+
+	.tick-now {
+		padding-right: 5px;
+		border-right: 1.5px solid currentColor;
+	}
+}
+
+.tick {
+	position: absolute;
+	left: var(--x);
+	font-variant-numeric: tabular-nums;
+}
+
+.tick-start {
+	left: 0;
+	translate: 0;
+}
+
+.tick-now {
+	translate: -100% 0;
+	font-weight: 700;
+	color: var(--ink);
+}
+
+/* When the line reaches it, the cursor hands its colour to the axis's "today" */
+.chart:has(.playhead-end) .tick-now {
+	color: var(--playhead);
+}
+
+/* The playhead and the pinned stage exist only with the script, on wide screens */
+.playhead {
+	position: absolute;
+	/* The label rides just above the chart's top rule, as a flag on its stem */
+	top: -4px;
+	bottom: 0;
+	width: 2px;
+	margin-left: -1px;
+	background: var(--playhead);
+	pointer-events: none;
+}
+
+.playhead[hidden] {
+	display: none;
+}
+
+.playhead-year {
+	position: absolute;
+	bottom: 100%;
+	left: 50%;
+	translate: var(--label-shift, -50%) 0;
+	padding: 2px 8px;
+	background: var(--playhead);
+	color: var(--paper);
+	font-size: var(--t-small);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* In the current year the line heads for the axis's own "today": one label is enough */
+.playhead-late .playhead-year {
+	opacity: 0;
+}
+
+.playhead-late {
+	top: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.playhead-year {
+		transition: opacity 200ms ease;
+	}
+
+	.playhead {
+		transition: top 200ms ease;
+	}
+
+	.tick-now {
+		transition: color 200ms ease;
+	}
+}
+
+.is-drawing .stage {
+	position: sticky;
+	/* The script lifts the title above the bar when title and chart don't both fit */
+	top: var(--stage-top, var(--bar-height));
+	padding-bottom: 24px;
+}
+
+.is-drawing .stage-head {
+	padding-top: 32px;
+}
+
+/* Room for the playhead's label, measured by the script (--tag-room) */
+.is-drawing .chart {
+	margin-top: var(--tag-room, 48px);
+}
+
+.stage-lifted .chart {
+	margin-top: calc(var(--bar-height) + var(--tag-room, 48px) + 16px + var(--lift-gap, 0px));
+}
+
+/* Without the pin (reduced motion, no script) a link lands with the title under the bar
+   and, on windows tall enough, the axis on screen */
+@media (min-width: 1025px) {
+	#timeline:not(.is-drawing) {
+		scroll-margin-top: calc(-1 * var(--head-room));
+	}
+}
+
+/* Links to the section land where the stage pins (above it on tall windows, where it pins later) */
+#timeline.is-drawing {
+	scroll-margin-top: min(0px, calc(var(--stage-top) - var(--bar-height) - var(--head-room)));
+}
+
+/* When the title lifts away as the chart pins, a link lands on the title instead, as without the pin:
+   the drawing starts with the visitor's first scroll */
+#timeline.stage-lifted {
+	scroll-margin-top: calc(-1 * var(--head-room));
+}
+
+/* Tall landscape windows: rows open up with the height, and the bars thicken with them, so the
+   chart, not the empty tint, fills the stage */
+@media (min-width: 1025px) and (min-height: 1200px) and (min-aspect-ratio: 4/3) {
+	.row {
+		padding-block: clamp(11px, 8vh - 79px, 30px);
+	}
+
+	.row-track {
+		height: clamp(14px, 2vh - 9px, 20px);
+	}
+
+	/* ...and the rows' own type steps up with them, so the chart keeps the page's scale */
+	.row-org {
+		font-size: clamp(1.0625rem, 0.5rem + 0.6vw, 1.3125rem);
+	}
+
+	/* (balance would pick the earlier of two even breaks here, a short line over a long one) */
+	.row-meta {
+		text-wrap: pretty;
+	}
+
+	.row-text,
+	.chart-axis,
+	.playhead-year {
+		font-size: clamp(0.9375rem, 0.4rem + 0.55vw, 1.125rem);
+	}
+}
+
+/* Below 1040px of height the full-size pinned title is paid for by slightly tighter rows */
+@media (min-width: 1025px) and (min-height: 821px) and (max-height: 1039px) {
+	.row {
+		padding-block: 9px;
+	}
+}
+
+/* Laptops with short windows: tighter rows so the chart still fits and can be drawn */
+@media (min-width: 1025px) and (max-height: 820px) {
+	.row {
+		padding-block: 6px;
+	}
+
+	.row-text {
+		line-height: 1.35;
+	}
+}
+
+.notes {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: 32px var(--column-gap);
+	padding: 24px var(--gutter) clamp(64px, 8vw, 112px);
+}
+
+.notes .note-org {
+	margin-bottom: 4px;
+	font-weight: 700;
+	color: var(--accent);
+}
+
+.notes p {
+	max-width: 52ch;
+	line-height: 1.5;
+	color: var(--muted);
+}
+
+/* Below the wide layout the notes stack, each at full measure */
+@media (max-width: 1024px) {
+	.notes {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* On phones each row's text sits above its bars */
+@media (max-width: 760px) {
+	.row {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 16px 0;
+	}
+
+	.row-track {
+		margin-top: 6px;
+	}
+
+	/* Stacked rows: short gridline stubs at each bar, read against the axis held at the foot */
+	.row-track::before {
+		inset: -4px 0;
+	}
+
+	.chart-axis {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.axis-track {
+		grid-column: 1;
+	}
+}
+
+/* Contact */
+
+.contact-mail-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 8px 20px;
+	margin-top: 24px;
+}
+
+.contact-mail {
+	font-size: var(--t-md);
+	font-weight: 600;
+	text-decoration-color: var(--today);
+	text-decoration-thickness: 2px;
+}
+
+.contact-copy-wrap[hidden] {
+	display: none;
+}
+
+.contact-copy {
+	padding: 10px 0;
+	border: 0;
+	background: none;
+	color: var(--muted);
+	font: inherit;
+	font-family: var(--sans);
+	font-size: var(--t-small);
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+	text-underline-offset: 0.22em;
+	cursor: pointer;
+}
+
+.contact-copy:hover {
+	color: var(--ink);
+}
+
+.contact-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 28px;
+	margin-top: 24px;
+}
+
+.contact-links a {
+	display: inline-block;
+	padding-block: 10px;
+}
+
+.foot {
+	padding: 28px var(--edge) 40px;
+	border-top: 1px solid var(--rule);
+	color: var(--muted);
+	font-size: var(--t-small);
+}
+
+/* High contrast: marks in system colours */
+
+@media (forced-colors: active) {
+	/* No text shows through the header in a mode chosen for contrast */
+	.bar {
+		border-bottom: 1px solid CanvasText;
+		background: Canvas;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+
+	.bar-lang::before {
+		forced-color-adjust: none;
+		background: GrayText;
+	}
+
+	.span,
+	.playhead,
+	.hero-index a {
+		forced-color-adjust: none;
+	}
+
+	.span {
+		background:
+			linear-gradient(CanvasText, CanvasText) 0 0 / var(--show, 100%) 100% no-repeat,
+			GrayText;
+	}
+
+	.playhead {
+		background: Highlight;
+	}
+
+	.playhead-year {
+		forced-color-adjust: auto;
+		background: Canvas;
+		color: CanvasText;
+	}
+
+	.hero-index a,
+	.hero-index a:hover {
+		border-top-color: CanvasText;
+		background: Canvas;
+		color: LinkText;
+	}
+
+	.hero-index a::after {
+		color: LinkText;
+	}
+
+	.hero-index a:focus-visible {
+		color: LinkText;
+		box-shadow: none;
+		outline: 2px solid Highlight;
+		outline-offset: -2px;
+	}
+
+	.bar-theme-icon {
+		forced-color-adjust: none;
+		color: CanvasText;
+	}
+}
+
+/* Print: light, flat, everything drawn */
+
+@media print {
+	:root,
+	:root[data-theme],
+	:root:not([data-theme="light"]) {
+		--paper: #fff;
+		--ink: #15171c;
+		--muted: #4a4f5a;
+		--rule: #c8cdd3;
+		--today-tint: #fff;
+		--today: #b0115a;
+		--good-tint: #fff;
+		--good: #006e51;
+		--timeline-tint: #fff;
+		--timeline: #2441dc;
+		--background-tint: #fff;
+		--background: #a83b07;
+		color-scheme: light;
+	}
+
+	.bar,
+	.hero-index,
+	.contact-copy-wrap,
+	.playhead {
+		display: none;
+	}
+
+	.hero {
+		min-height: 0;
+	}
+
+	.hero-rise,
+	.hero-lede {
+		animation: none;
+	}
+
+	.chapter .chapter-title {
+		position: static;
+	}
+
+	.is-drawing .stage-run {
+		height: auto;
+	}
+
+	.is-drawing .stage {
+		position: static;
+		min-height: 0;
+	}
+
+	.span {
+		background: none;
+		border-top: 12px solid #000;
+	}
+
+	#contact .chapter-body,
+	.chart,
+	.row,
+	.role,
+	.facts > div,
+	.good li,
+	.notes li {
+		break-inside: avoid;
+	}
+
+	.chapter-title,
+	.stage-head {
+		break-after: avoid;
+	}
+
+	.stage-head {
+		break-inside: avoid;
+	}
+
+	.chapter,
+	.stage-head {
+		padding-top: 32px;
+	}
+
+	.chapter {
+		padding-bottom: 32px;
+	}
+
+	.lead,
+	.chapter-title {
+		letter-spacing: 0;
+	}
+
+	.contact-links {
+		display: block;
+	}
+
+	.contact-links a::after {
+		content: " (" attr(href) ")";
+		color: var(--muted);
+	}
+}

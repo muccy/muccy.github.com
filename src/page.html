@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{{title}}</title>
+	<meta name="description" content="{{meta_description}}">
+	<meta name="author" content="Marco Muccinelli">
+	<meta name="keywords" content="Marco Muccinelli, Tech Lead, Flutter Developer, Dart, iOS Developer, Swift, Objective-C, Mobile Architecture, Cross-platform">
+	<meta name="color-scheme" content="light dark">
+	<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#121419" media="(prefers-color-scheme: dark)">
+	<link rel="canonical" href="https://www.muccy.it{{path}}">
+	<link rel="alternate" hreflang="en" href="https://www.muccy.it/">
+	<link rel="alternate" hreflang="it" href="https://www.muccy.it/it/">
+	<link rel="alternate" hreflang="x-default" href="https://www.muccy.it/">
+	<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+	<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+	<script>(function(d){try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")d.dataset.theme=t}catch(e){}})(document.documentElement)</script>
+	<link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="preload" href="/assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="stylesheet" href="/assets/css/site.css">
+	<script>(function(d){if(!document.fonts)return;var go=function(){d.classList.remove("type-wait")};d.classList.add("type-wait");setTimeout(go,3000);try{document.fonts.load('640 1em "Instrument Sans Display"').then(go,go)}catch(e){go()}})(document.documentElement)</script>
+	<script src="/assets/js/site.js" defer></script>
+</head>
+<body>
+	<a class="skip" href="#main">{{skip}}</a>
+
+	<header class="bar">
+		<a class="bar-name" href="{{path}}">Marco Muccinelli</a>
+		<nav class="bar-nav" aria-label="{{nav_label}}">
+			<a href="#about">{{nav_about}}</a>
+			<a href="#timeline">{{nav_timeline}}</a>
+			<a href="#contact">{{nav_contact}}</a>
+			<a class="bar-lang" href="{{other_lang_path}}" hreflang="{{other_lang_code}}" lang="{{other_lang_code}}">{{other_lang_label}}</a>
+		</nav>
+		<button class="bar-theme" type="button" aria-label="{{theme_label}}" aria-pressed="false" hidden><span class="bar-theme-icon" aria-hidden="true"></span></button>
+	</header>
+
+	<main id="main">
+		<section class="hero" aria-labelledby="hero-title">
+			<h1 id="hero-title" class="hero-title">
+				<span class="hero-line"><span class="hero-rise">{{hero_line1}}</span></span>
+				<span class="hero-line"><span class="hero-rise">{{hero_line2}}</span></span>
+			</h1>
+			<p class="hero-lede">{{hero_lede}}</p>
+			<nav class="hero-index" aria-label="{{index_label}}">
+				<a class="ch-today" href="#about">{{about_heading}}</a>
+				<a class="ch-good" href="#good">{{good_heading}}</a>
+				<a class="ch-timeline" href="#timeline">{{nav_timeline}}</a>
+				<a class="ch-background" href="#background">{{background_heading}}</a>
+			</nav>
+		</section>
+
+		<section id="about" class="chapter ch-today" aria-labelledby="about-title">
+			<h2 id="about-title" class="chapter-title">{{about_heading}}</h2>
+			<div class="chapter-body">
+				<p class="lead">{{about_intro}}</p>
+				<article class="role">
+					<h3 class="role-title">{{role_title}} <span class="role-org"><span class="visually-hidden">, </span>{{role_org}}</span></h3>
+					<p class="role-since">{{role_since}}</p>
+					<p>{{role_body}}</p>
+					<p>{{role_owner}}</p>
+				</article>
+				<article class="role">
+					<h3 class="role-title">{{side_title}} <span class="role-org"><span class="visually-hidden">, </span>{{side_org}}</span></h3>
+					<p class="role-since">{{side_since}}</p>
+					<p>{{side_body}}</p>
+				</article>
+			</div>
+		</section>
+
+		<section id="good" class="chapter ch-good" aria-labelledby="good-title">
+			<h2 id="good-title" class="chapter-title">{{good_heading}}</h2>
+			<div class="chapter-body">
+				<ul class="good" role="list">
+					<li>{{good_1}}</li>
+					<li>{{good_2}}</li>
+					<li>{{good_3}}</li>
+					<li>{{good_4}}</li>
+				</ul>
+				<dl class="facts">
+					<div><dt>{{stack_deep_label}}</dt><dd>{{stack_deep}}</dd></div>
+					<div><dt>{{stack_working_label}}</dt><dd>{{stack_working}}</dd></div>
+				</dl>
+			</div>
+		</section>
+
+		<section id="timeline" class="ch-timeline" aria-labelledby="timeline-title">
+			<div class="stage-run">
+				<div class="stage">
+					<div class="stage-head">
+						<h2 id="timeline-title" class="chapter-title">{{timeline_heading}}</h2>
+						<p class="stage-intro">{{timeline_intro}}</p>
+					</div>
+					{{timeline}}
+				</div>
+			</div>
+			{{timeline_notes}}
+		</section>
+
+		<section id="background" class="chapter ch-background" aria-labelledby="background-title">
+			<h2 id="background-title" class="chapter-title">{{background_heading}}</h2>
+			<div class="chapter-body">
+				<dl class="facts">
+					<div><dt>{{edu_1_org}}</dt><dd>{{edu_1_what}}</dd></div>
+					<div><dt>{{edu_2_org}}</dt><dd>{{edu_2_what}}</dd></div>
+					<div><dt>{{languages_label}}</dt><dd>{{languages}}</dd></div>
+					<div><dt>{{place_label}}</dt><dd>{{place}}</dd></div>
+				</dl>
+			</div>
+		</section>
+
+		<section id="contact" class="chapter contact" aria-labelledby="contact-title">
+			<h2 id="contact-title" class="chapter-title">{{contact_heading}}</h2>
+			<div class="chapter-body">
+				<p class="lead">{{contact_body}}</p>
+				<p class="contact-mail-row"><a class="contact-mail" href="mailto:muccymac@gmail.com">muccymac@gmail.com</a><span class="contact-copy-wrap" hidden><button class="contact-copy" type="button" data-address="muccymac@gmail.com" data-done="{{copy_done}}">{{copy_email}}</button><span class="visually-hidden" role="status"></span></span></p>
+				<ul class="contact-links" role="list">
+					<li><a href="https://www.linkedin.com/in/muccy/">{{contact_linkedin}}</a></li>
+					<li><a href="https://medium.com/@muccy">{{contact_medium}}</a></li>
+					<li><a href="https://github.com/muccy">{{contact_github}}</a></li>
+				</ul>
+			</div>
+		</section>
+	</main>
+
+	<footer class="foot">
+		<p>{{footer}}</p>
+	</footer>
+
+	<script type="application/ld+json">
+{{jsonld}}
+	</script>
+</body>
+</html>
