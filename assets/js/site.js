@@ -42,7 +42,6 @@
 		const from = Number(chart.dataset.from);
 		const to = Number(chart.dataset.to);
 		const now = Number(chart.dataset.now);
-		const nowLabel = chart.querySelector(".tick-now").textContent;
 		const run = section.querySelector(".stage-run");
 		const stage = section.querySelector(".stage");
 		const stageHead = section.querySelector(".stage-head");
@@ -156,7 +155,6 @@
 			section.style.setProperty("--stage-top", `${top}px`);
 			section.style.setProperty("--lift-gap", `${lifted ? spare(chartHeight + tag + 40) : 0}px`);
 			if (fits) {
-				head.hidden = false;
 				// Drawing starts as the stage pins (a chapter link lands there, at 2008) and takes
 				// 90% of a window; today arrives at 90% of that, so it is seen before the stage lets go
 				const scrub = 0.9 * innerHeight;

@@ -87,8 +87,8 @@ def typeset(text, lang):
         text = re.sub(r"(?<![^\s\u00a0])(the|to|in|a|of) (?=\w|<)", "\\1\u00a0", text)
     if lang == "it":
         text = re.sub(r"(?<![^\s\u00a0])(il|nel|la|della|al|gli|le|lo|un|una|in) (?=\w|<)", "\\1\u00a0", text)
-        # ("di" and "su" only before a figure or a platform: "di 15 persone", "su iOS")
-        text = re.sub(r"(?<![^\s\u00a0])(di|su) (?=\d|iOS\b)", "\\1\u00a0", text)
+        # ("di", "su" and "dal" only before a figure or a platform: "di 15 persone", "su iOS", "dal 2008")
+        text = re.sub(r"(?<![^\s\u00a0])(di|su|dal) (?=\d|iOS\b)", "\\1\u00a0", text)
         # (and a one-letter word always: a stranded "e" is worse than a short block)
         text = re.sub(r"(?<=\s)([ieaèo]) ", "\\1\u00a0", text)
     # A sentence never ends a line on its first short word ("…sostengono. Mi")

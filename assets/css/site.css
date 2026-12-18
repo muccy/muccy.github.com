@@ -708,10 +708,10 @@ a:hover {
 	}
 }
 
-/* Below 390px the lead steps down so "lead the engineers who build them," keeps its line */
+/* Below 390px the leads step down together, so "lead the engineers who build them," keeps its line */
 @media (max-width: 389px) {
-	#about .lead {
-		font-size: min(var(--t-lead), 6.3vw);
+	.lead {
+		font-size: max(1.125rem, min(var(--t-lead), 6.3vw));
 	}
 }
 
@@ -731,7 +731,7 @@ a:hover {
 
 	/* (on big monitors the first strength would otherwise run as one long line) */
 	.good li {
-		max-width: 25em;
+		padding-right: max(0px, 100% - 25em);
 	}
 
 	/* A no-wrap hyphenated word throws balance off at this size */
@@ -1045,6 +1045,11 @@ a:hover {
 	/* ...and the rows' own type steps up with them, so the chart keeps the page's scale */
 	.row-org {
 		font-size: clamp(1.0625rem, 0.5rem + 0.6vw, 1.3125rem);
+	}
+
+	/* (balance would pick the earlier of two even breaks here, a short line over a long one) */
+	.row-meta {
+		text-wrap: pretty;
 	}
 
 	.row-text,
