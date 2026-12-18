@@ -128,7 +128,7 @@ def render_timeline(timeline, copy, lang):
         )
     return (
         f'<div class="chart" data-from="{start}" data-to="{end}" data-now="{timeline["now"]}" style="--gridlines:{gridlines(timeline["gridlines"])};--gridlines-short:{gridlines(timeline["gridlines"][:-1])}">'
-        f'<ol class="chart-rows">{"".join(rows)}</ol>'
+        f'<ol class="chart-rows" role="list">{"".join(rows)}</ol>'
         f'<div class="chart-axis" aria-hidden="true"><span class="axis-track">{ticks}</span></div>'
         f"</div>"
     )
@@ -140,7 +140,7 @@ def render_timeline_notes(timeline, copy, lang):
         f'<li><p class="note-org">{typeset(row["org"], lang)}</p><p>{typeset(pick(row["note"], lang), lang)}</p></li>'
         for row in timeline["rows"] if row["note"]
     )
-    return f'<ul class="notes" aria-label="{html.escape(copy["notes_label"])}">{notes}</ul>'
+    return f'<ul class="notes" role="list" aria-label="{html.escape(copy["notes_label"])}">{notes}</ul>'
 
 
 def render_jsonld(copy):

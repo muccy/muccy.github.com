@@ -430,9 +430,6 @@ a:hover {
 .hero-index {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	/* Read down each column, in page order */
-	grid-template-rows: repeat(2, auto);
-	grid-auto-flow: column;
 	gap: 0 var(--column-gap);
 	/* Ends with the headline's last glyph, not its tracking */
 	max-width: max(880px, calc((var(--hero-fill) - 0.12) * var(--hero-size)));
@@ -468,9 +465,13 @@ a:hover {
 	color: var(--accent);
 }
 
-/* The ring stays inside the link, clear of the next link's rule */
+/* Focus in the index's own language: a heavier rule and an underline, no box over the text */
 .hero-index a:focus-visible {
-	outline-offset: -2px;
+	outline: none;
+	color: var(--accent);
+	box-shadow: inset 0 2px 0 var(--accent);
+	text-decoration: underline 2px;
+	text-underline-offset: 0.2em;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -524,8 +525,6 @@ a:hover {
 
 	.hero-index {
 		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: none;
-		grid-auto-flow: row;
 	}
 
 	/* On phones the hero index stands in for the section links */
@@ -600,6 +599,7 @@ a:hover {
 	font-stretch: 88%;
 	line-height: 1.1;
 	letter-spacing: -0.015em;
+	word-spacing: 0.04em;
 }
 
 .role {
@@ -646,6 +646,15 @@ a:hover {
 	font-stretch: 88%;
 	line-height: 1.16;
 	letter-spacing: -0.01em;
+	word-spacing: 0.04em;
+}
+
+/* Display-sized sentences split at a phrase on wider screens (on phones balance would split short pairs) */
+@media (min-width: 761px) {
+	.lead,
+	.good li {
+		text-wrap: balance;
+	}
 }
 
 .good li:first-child {
@@ -866,6 +875,11 @@ a:hover {
 	margin-top: calc(var(--bar-height) + 64px + var(--lift-gap, 0px));
 }
 
+/* Links to the section land where the lifted stage pins: the whole chart under the bar, at 2008 */
+#timeline.stage-lifted {
+	scroll-margin-top: calc(var(--stage-top) - var(--bar-height));
+}
+
 /* Laptops with short windows: tighter rows so the chart still fits and can be drawn */
 @media (min-width: 1025px) and (max-height: 820px) {
 	.row {
@@ -1020,7 +1034,8 @@ a:hover {
 	}
 
 	.hero-index a:focus-visible {
-		outline-color: Highlight;
+		outline: 2px solid Highlight;
+		outline-offset: 3px;
 	}
 
 	.bar-theme-icon {
@@ -1084,7 +1099,7 @@ a:hover {
 		border-top: 12px solid #000;
 	}
 
-	.chart,
+	.row,
 	.role,
 	.facts > div,
 	.good li,
