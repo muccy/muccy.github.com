@@ -76,11 +76,14 @@ def typeset(text, lang):
     # ...and a short word stays with the figure after it ("of 15."), unless that figure is
     # already bound to its noun: three glued words make a lumpy rag on phones
     text = re.sub(r"(?<![\w-])(\w{1,2}) (?=\d{1,3}\b(?!\+?\u00a0))", "\\1\u00a0", text)
+    # ...and a short function word stays with the word after it, so no line ends on "the" or "il"
     if lang == "en":
-        # ...and "I" stays with the verb after it
+        # ("I" stays with the verb after it)
         text = re.sub(r"(?<=\s)I (?=\w)", "I\u00a0", text)
+        text = re.sub(r"(?<![^\s\u00a0])(the|to|in|a|of) (?=\w|<)", "\\1\u00a0", text)
     if lang == "it":
         text = re.sub(r"(?<=\s)([ieaèo]) ", "\\1\u00a0", text)
+        text = re.sub(r"(?<![^\s\u00a0])(il|nel|che|la|di) (?=\w|<)", "\\1\u00a0", text)
     return text
 
 
@@ -114,6 +117,9 @@ def render_timeline(timeline, copy, lang):
 
     rows = []
     for row in timeline["rows"]:
+        # A current role's bar runs to today: moving "now" must move it too
+        require(not row.get("current") or row["spans"][-1][1] == timeline["now"],
+                f"{row['id']}: a current role must end at now ({timeline['now']})")
         bars = "".join(
             f'<span class="span" style="--from:{pct(s)};--to:{pct(e)}"></span>' for s, e in row["spans"]
         )

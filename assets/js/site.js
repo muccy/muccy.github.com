@@ -169,11 +169,15 @@
 	if (copy && navigator.clipboard) {
 		const status = copy.nextElementSibling;
 		const idle = copy.textContent;
+		// The name stays put for screen readers: the status line alone announces the copy
+		copy.setAttribute("aria-label", idle);
+		let reset = 0;
 		copy.addEventListener("click", async () => {
 			try {
 				await navigator.clipboard.writeText(copy.dataset.address);
 				copy.textContent = status.textContent = copy.dataset.done;
-				setTimeout(() => { copy.textContent = idle; status.textContent = ""; }, 2000);
+				clearTimeout(reset);
+				reset = setTimeout(() => { copy.textContent = idle; status.textContent = ""; }, 2000);
 			} catch {
 				// Copy refused: select the address so the visitor can copy it by hand
 				getSelection().selectAllChildren(document.querySelector(".contact-mail"));
