@@ -71,7 +71,8 @@ def typeset(text, lang):
     """Escape for HTML and keep lines from ending badly: hyphenated words and the
     title "Tech Lead" stay whole, a figure stays with what it counts, and short
     function words (EN "I", "the", "to"…; IT "il", "nel", one-letter words…) and a
-    sentence's short first word stay with the word after them."""
+    sentence's short first word stay with the word after them. Where no rule
+    fits, the copy in src/ carries a hand-placed no-break space (U+00A0)."""
     text = html.escape(text)
     text = re.sub(r"(?<![\w-])(\w+(?:-\w+)+)(?![\w-])", r'<span class="nb">\1</span>', text)
     # A figure stays with the word it counts ("15 people", "20+ brands")
@@ -146,7 +147,7 @@ def render_timeline(timeline, copy, lang):
             f"</li>"
         )
     return (
-        f'<div class="chart" data-from="{start}" data-to="{end}" data-now="{timeline["now"]}" style="--gridlines:{gridlines(timeline["gridlines"])};--gridlines-short:{gridlines(timeline["gridlines"][:-1])}">'
+        f'<div class="chart" data-from="{start}" data-to="{end}" data-now="{timeline["now"]}" style="--gridlines:{gridlines(timeline["gridlines"])}">'
         f'<ol class="chart-rows" role="list">{"".join(rows)}</ol>'
         f'<div class="chart-axis" aria-hidden="true"><span class="axis-track">{ticks}</span></div>'
         f"</div>"

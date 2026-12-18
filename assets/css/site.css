@@ -112,6 +112,13 @@
 	color-scheme: light dark;
 }
 
+/* On phones the chapter titles step down so the headline still leads */
+@media (max-width: 480px) {
+	:root {
+		--t-title: 11.5vw;
+	}
+}
+
 /* Dark: from the system unless the visitor chose light, or chosen with the header switch */
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme="light"]) {
@@ -846,10 +853,15 @@ a:hover {
 }
 
 /* On a narrow chart the last year before today would crowd its label: the year goes, its
-   gridline stays */
+   gridline stays, and "today" takes a mark of its own so it doesn't read as that line's label */
 @container chart (max-width: 1100px) {
 	.tick-last {
 		display: none;
+	}
+
+	.tick-now {
+		padding-right: 5px;
+		border-right: 1.5px solid var(--grid);
 	}
 }
 
