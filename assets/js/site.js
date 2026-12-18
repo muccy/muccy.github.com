@@ -128,8 +128,8 @@
 			// A pinned chart taller than the window would draw its oldest rows off screen;
 			// when the title doesn't fit too, it slides out above the window and the chart stays
 			const lifted = stageHead.offsetHeight + chartHeight + 72 > room;
-			// (and on a window much taller than the chart, as a rotated monitor, the static chart reads better)
-		const fits = chartHeight + (lifted ? 88 : 72) <= room && chartHeight + 72 >= 0.45 * room;
+			// On a window far taller than the chart (a rotated monitor), the static chart reads better
+			const fits = chartHeight + (lifted ? 88 : 72) <= room && chartHeight + 72 >= 0.45 * room;
 			section.classList.toggle("stage-lifted", lifted);
 			// What stays pinned sits in the middle of the room left under the bar, but never lower
 			// than where the chapter opens (its head room), so pinning starts as the chapter arrives

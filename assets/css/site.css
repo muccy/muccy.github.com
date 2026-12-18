@@ -116,6 +116,7 @@
 @media (max-width: 480px) {
 	:root {
 		--t-title: 11.5vw;
+		--t-lead: 1.5rem;
 	}
 }
 
@@ -432,6 +433,14 @@ a:hover {
 	font-size: var(--t-md);
 	line-height: 1.42;
 	color: var(--muted);
+}
+
+/* The Italian lede's bound phrases leave balance too few breaks on wide screens: an even rag
+   with a shorter last line reads better than a short second line */
+@media (min-width: 1025px) {
+	.hero-lede:lang(it) {
+		text-wrap: pretty;
+	}
 }
 
 /* The four chapters as a short contents list, each under a rule in its own colour */
@@ -776,6 +785,7 @@ a:hover {
 	max-width: 56ch;
 	margin: 20px 0 36px;
 	color: var(--muted);
+	text-wrap: balance;
 }
 
 .chart {
@@ -861,7 +871,7 @@ a:hover {
 
 	.tick-now {
 		padding-right: 5px;
-		border-right: 1.5px solid var(--grid);
+		border-right: 1.5px solid currentColor;
 	}
 }
 
