@@ -695,8 +695,8 @@ a:hover {
 	word-spacing: 0.04em;
 }
 
-/* The Today lead sets one clause per line from small tablets and landscape phones up */
-@media (min-width: 481px) {
+/* The Today lead sets in phrases from most phones up (at 320 balance splits short pairs) */
+@media (min-width: 340px) {
 	#about .lead {
 		text-wrap: balance;
 	}
@@ -1014,6 +1014,15 @@ a:hover {
 	.row-track {
 		height: clamp(14px, 2vh - 9px, 20px);
 	}
+
+	/* ...and the rows' own type steps up with them, so the chart keeps the page's scale */
+	.row-org {
+		font-size: clamp(1.0625rem, 0.5rem + 0.6vw, 1.3125rem);
+	}
+
+	.row-text {
+		font-size: clamp(0.9375rem, 0.4rem + 0.55vw, 1.125rem);
+	}
 }
 
 /* Below 1040px of height the full-size pinned title is paid for by slightly tighter rows */
@@ -1148,6 +1157,7 @@ a:hover {
 @media (forced-colors: active) {
 	/* No text shows through the header in a mode chosen for contrast */
 	.bar {
+		border-bottom: 1px solid CanvasText;
 		background: Canvas;
 		-webkit-backdrop-filter: none;
 		backdrop-filter: none;

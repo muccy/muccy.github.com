@@ -125,7 +125,7 @@ def render_timeline(timeline, copy, lang):
     )
     ticks += f'<span class="tick tick-now" style="--x:{pct(timeline["now"])}">{text(copy["axis_now"])}</span>'
 
-    # Hairlines at each gridline year, drawn behind every row's bars
+    # Hairlines at the axis's first year and each gridline year, drawn behind every row's bars
     def gridlines(years):
         return ", ".join(f"linear-gradient(var(--grid), var(--grid)) {pct(y)} 0 / 1px 100% no-repeat" for y in years)
 
@@ -147,7 +147,7 @@ def render_timeline(timeline, copy, lang):
             f"</li>"
         )
     return (
-        f'<div class="chart" data-from="{start}" data-to="{end}" data-now="{timeline["now"]}" style="--gridlines:{gridlines(timeline["gridlines"])}">'
+        f'<div class="chart" data-from="{start}" data-to="{end}" data-now="{timeline["now"]}" style="--gridlines:{gridlines([start] + timeline["gridlines"])}">'
         f'<ol class="chart-rows" role="list">{"".join(rows)}</ol>'
         f'<div class="chart-axis" aria-hidden="true"><span class="axis-track">{ticks}</span></div>'
         f"</div>"
