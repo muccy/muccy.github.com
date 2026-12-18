@@ -1061,6 +1061,12 @@ a:hover {
 	scroll-margin-top: min(0px, calc(var(--stage-top) - var(--bar-height) - var(--head-room)));
 }
 
+/* When the title lifts away as the chart pins, a link lands on the title instead, as without the pin:
+   the drawing starts with the visitor's first scroll */
+#timeline.stage-lifted {
+	scroll-margin-top: calc(-1 * var(--head-room));
+}
+
 /* Tall landscape windows: rows open up with the height, and the bars thicken with them, so the
    chart, not the empty tint, fills the stage */
 @media (min-width: 1025px) and (min-height: 1200px) and (min-aspect-ratio: 4/3) {

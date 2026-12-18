@@ -131,6 +131,8 @@
 			}
 			const bar = parseFloat(getComputedStyle(root).getPropertyValue("--bar-height")) || 0;
 			section.classList.add("is-drawing");
+			// Measured with the pinned title: a lifted one is larger and would keep the stage lifted
+			section.classList.remove("stage-lifted");
 			const room = innerHeight - bar;
 			// Room for the playhead's label above the chart, measured at its current size
 			head.hidden = false;
