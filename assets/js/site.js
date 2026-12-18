@@ -74,15 +74,17 @@
 		};
 		const draw = (year) => {
 			const at = ((year - from) / (to - from)) * 100;
-			const done = year >= now - 0.01;
+			// From the current year on the flag gives way to the axis's own "today": the current year
+			// is never shown as a figure, and only one "today" is on screen
+			const done = Math.floor(year) >= Math.floor(now);
 			const x = box.left + (at / 100) * box.width;
 			head.style.left = `${x}px`;
-			// (the current year reads as "today", never as a figure)
-			const text = String(Math.floor(year) >= Math.floor(now) ? nowLabel : Math.floor(year));
-			if (label.textContent !== text) label.textContent = text;
-			if (!widths.has(text)) widths.set(text, label.offsetWidth);
+			const text = String(Math.floor(year));
+			if (!done && label.textContent !== text) label.textContent = text;
+			const shown = label.textContent;
+			if (!widths.has(shown)) widths.set(shown, label.offsetWidth);
 			// The label slides to stay inside the chart's right edge rather than jumping
-			const half = widths.get(text) / 2;
+			const half = widths.get(shown) / 2;
 			const shift = Math.min(-half, box.left + box.width - x - 2 * half + 1);
 			label.style.setProperty("--label-shift", `${shift}px`);
 			head.classList.toggle("playhead-end", done);
@@ -153,7 +155,7 @@
 			const top = lifted ? -stageHead.offsetHeight : bar + Math.min(spare(stage.offsetHeight), headRoom);
 			section.style.setProperty("--stage-top", `${top}px`);
 			section.style.setProperty("--lift-gap", `${lifted ? spare(chartHeight + tag + 40) : 0}px`);
-			if (wide.matches && !calm.matches && fits) {
+			if (fits) {
 				head.hidden = false;
 				// Drawing starts as the stage pins (a chapter link lands there, at 2008) and takes
 				// 90% of a window; today arrives at 90% of that, so it is seen before the stage lets go

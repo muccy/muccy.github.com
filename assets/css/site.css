@@ -570,6 +570,12 @@ a:hover {
 	.bar-nav a[href="#contact"] {
 		display: none;
 	}
+
+	/* (nothing left of the language link to divide it from) */
+	.bar-lang {
+		padding-left: 0;
+		background: none;
+	}
 }
 
 /* Short laptop windows: less air around the contents list, so it ends clear of the fold */
@@ -702,6 +708,13 @@ a:hover {
 	}
 }
 
+/* Below 390px the lead steps down so "lead the engineers who build them," keeps its line */
+@media (max-width: 389px) {
+	#about .lead {
+		font-size: min(var(--t-lead), 6.3vw);
+	}
+}
+
 /* In the single-column tablet band the lead's measure is held to its desktop shape (three lines) */
 @media (min-width: 761px) and (max-width: 1024px) {
 	#about .lead {
@@ -714,6 +727,11 @@ a:hover {
 	.lead,
 	.good li {
 		text-wrap: balance;
+	}
+
+	/* (on big monitors the first strength would otherwise run as one long line) */
+	.good li {
+		max-width: 25em;
 	}
 
 	/* A no-wrap hyphenated word throws balance off at this size */
