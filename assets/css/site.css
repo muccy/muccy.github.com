@@ -455,6 +455,13 @@ a:hover {
 	margin-top: clamp(32px, 6vh, 64px);
 }
 
+/* On wide screens the second column starts on the chapters' content column, one grid for the page */
+@media (min-width: 1025px) {
+	.hero-index {
+		grid-template-columns: minmax(0, calc((100cqi - var(--column-gap)) * 5 / 12)) minmax(0, 1fr);
+	}
+}
+
 /* Each name hangs from its own rule */
 .hero-index a {
 	display: flex;
