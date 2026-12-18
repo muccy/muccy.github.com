@@ -120,9 +120,9 @@ def render_timeline(timeline, copy, lang):
     def meta(row):
         # Each comma-separated part (a title, a date) stays whole; lines break between parts
         parts = f"{text(row['role'])}, {text(row['label'])}".split(", ")
-        # (a part the typesetting already kept whole is not wrapped twice)
-        whole = re.compile(r'<span class="nb">[^<]*</span>')
-        return ", ".join(part if whole.fullmatch(part) else f'<span class="nb">{part}</span>' for part in parts)
+        # (what the typesetting already kept whole inside a part is unwrapped, so no span nests)
+        inner = re.compile(r'<span class="nb">([^<]*)</span>')
+        return ", ".join('<span class="nb">' + inner.sub(r"\1", part) + "</span>" for part in parts)
 
     ticks = f'<span class="tick tick-start">{start}</span>'
     last = timeline["gridlines"][-1]
