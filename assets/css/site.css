@@ -702,6 +702,13 @@ a:hover {
 	}
 }
 
+/* In the single-column tablet band the lead's measure is held to its desktop shape (three lines) */
+@media (min-width: 761px) and (max-width: 1024px) {
+	#about .lead {
+		max-width: 21em;
+	}
+}
+
 /* Display-sized sentences split at a phrase on wider screens (on phones balance would split short pairs) */
 @media (min-width: 761px) {
 	.lead,
@@ -1020,7 +1027,9 @@ a:hover {
 		font-size: clamp(1.0625rem, 0.5rem + 0.6vw, 1.3125rem);
 	}
 
-	.row-text {
+	.row-text,
+	.chart-axis,
+	.playhead-year {
 		font-size: clamp(0.9375rem, 0.4rem + 0.55vw, 1.125rem);
 	}
 }

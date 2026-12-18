@@ -104,6 +104,8 @@ def pick(value, lang):
 def render_timeline(timeline, copy, lang):
     start, end = timeline["range"]["from"], timeline["range"]["to"]
     require(start < timeline["now"] < end, "move range.to past now")
+    for year in timeline["gridlines"]:
+        require(start < year < timeline["now"], f"gridline {year} outside {start}..now (the first year has its own)")
 
     def pct(at):
         require(start <= at <= end, f"{at} outside {start}..{end}")

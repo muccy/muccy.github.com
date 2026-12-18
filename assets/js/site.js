@@ -119,6 +119,8 @@
 			}
 		};
 		const setup = () => {
+			// (the label's size can change with the window)
+			widths.clear();
 			const bar = parseFloat(getComputedStyle(root).getPropertyValue("--bar-height")) || 0;
 			section.classList.add("is-drawing");
 			const room = innerHeight - bar;
