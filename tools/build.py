@@ -63,6 +63,7 @@ def assert_publishable(name, page):
 ATTRIBUTE_KEYS = {
     "lang", "path", "other_lang_path", "other_lang_code", "title",
     "meta_description", "nav_label", "jsonld_description", "theme_label", "copy_done",
+    "index_label",
 }
 
 
@@ -82,8 +83,11 @@ def typeset(text, lang):
         text = re.sub(r"(?<=\s)I (?=\w)", "I\u00a0", text)
         text = re.sub(r"(?<![^\s\u00a0])(the|to|in|a|of) (?=\w|<)", "\\1\u00a0", text)
     if lang == "it":
-        text = re.sub(r"(?<=\s)([ieaèo]) ", "\\1\u00a0", text)
-        text = re.sub(r"(?<![^\s\u00a0])(il|nel|che|la|di) (?=\w|<)", "\\1\u00a0", text)
+        text = re.sub(r"(?<![^\s\u00a0])(il|nel|che|la|di|gli|le|lo|un|una|in|per|al|su) (?=\w|<)", "\\1\u00a0", text)
+        # (a one-letter word too, unless the next word is already bound: three glued words again)
+        text = re.sub(r"(?<=\s)([ieaèo]) (?![\w’]+\u00a0)", "\\1\u00a0", text)
+    # A sentence never ends a line on its first short word ("…sostengono. Mi")
+    text = re.sub(r"(?<=[.:;] )(\w{1,2}) ", "\\1\u00a0", text)
     return text
 
 

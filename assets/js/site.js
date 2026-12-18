@@ -138,8 +138,8 @@
 			section.style.setProperty("--lift-gap", `${lifted ? spare(chartHeight + 88) : 0}px`);
 			if (wide.matches && !calm.matches && fits) {
 				head.hidden = false;
-				// Drawing starts when the section reaches the bar (where the chapter link lands),
-				// even if the centred stage pinned a little earlier, and takes 90% of a window;
+				// Drawing starts when the stage's run reaches the bar, even if the centred stage
+				// pinned a little earlier (a chapter link lands at the pin, still at 2008), and takes 90% of a window;
 				// today arrives at 90% of that, so it is seen before the stage lets go
 				const lead = Math.max(0, top - bar);
 				const scrub = 0.9 * innerHeight;
