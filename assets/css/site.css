@@ -305,17 +305,18 @@ a:hover {
 	gap: 0 22px;
 }
 
-/* A tap target taller than the bar's text; the margins give the room back, so nothing moves */
+/* The link's box is the word, so its focus ring is the same as every other; the tap target
+   is larger, drawn around it */
 .bar-nav a {
-	padding: 12px 8px;
-	margin: -12px -8px;
+	position: relative;
 	text-decoration: none;
 	color: var(--muted);
 }
 
-/* The focus ring hugs the word with even room around it */
-.bar-nav a:focus-visible {
-	outline-offset: -5px;
+.bar-nav a::after {
+	content: "";
+	position: absolute;
+	inset: -12px -8px;
 }
 
 .bar-nav a:hover {
@@ -326,22 +327,23 @@ a:hover {
    --divide before the word */
 .bar-nav .bar-lang {
 	--divide: 22px;
-	position: relative;
-	margin-left: calc(var(--divide) - 8px);
+	margin-left: var(--divide);
 }
 
 .bar-lang::before {
 	content: "";
 	position: absolute;
 	top: calc(50% - 0.5em);
-	left: calc(8px - var(--divide));
+	left: calc(-1 * var(--divide));
 	width: 1px;
 	height: 1em;
 	background: var(--rule);
 }
 
-/* Theme switch: a half-filled disc, shown only when the script runs */
+/* Theme switch: a half-filled disc, shown only when the script runs (painted above the language
+   link's tap target, which would otherwise cover its edge on phones) */
 .bar-theme {
+	position: relative;
 	display: grid;
 	place-items: center;
 	width: 44px;
@@ -608,7 +610,7 @@ a:hover {
 
 	/* (nothing left of the language link to divide it from) */
 	.bar-nav .bar-lang {
-		margin-left: -8px;
+		margin-left: 0;
 	}
 
 	.bar-lang::before {
