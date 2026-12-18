@@ -456,9 +456,10 @@ a:hover {
 	margin-top: clamp(32px, 6vh, 64px);
 }
 
-/* On wide screens the first column is the chapters' title column (their 5fr 7fr split, see .chapter),
-   so the second starts on their content column; when the list is narrower than that grid needs
-   (a short window shrinks the headline) the two columns split it evenly */
+/* On wide screens the first column is at most the chapters' title column (their 5fr 7fr split, see
+   .chapter): where the headline fills the width (Italian from about 1440×900, both languages on very
+   wide windows) the second column starts on their content column; where the height caps the headline,
+   as on most laptops, the list is narrower than that grid and its two columns split it evenly */
 @media (min-width: 1025px) {
 	.hero-index {
 		grid-template-columns: minmax(0, min(calc((100cqi - var(--column-gap)) * 5 / 12), calc((100% - var(--column-gap)) / 2))) minmax(0, 1fr);
