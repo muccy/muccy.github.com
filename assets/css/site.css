@@ -450,18 +450,18 @@ a:hover {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 0 var(--column-gap);
-	/* Ends with the headline's last glyph, not its tracking */
-	max-width: max(880px, calc((var(--hero-fill) - 0.12) * var(--hero-size)));
+	/* Ends with the headline's last glyph, not its tracking (down to windows about 620px tall,
+	   where the floor keeps every label on one line) */
+	max-width: max(600px, calc((var(--hero-fill) - 0.12) * var(--hero-size)));
 	margin-top: clamp(32px, 6vh, 64px);
 }
 
-/* On wide screens the second column starts on the chapters' content column (their 5fr 7fr split,
-   see .chapter) while that keeps the two columns near even; past that they split evenly. The list
-   still ends on the headline's last glyph when a short window shrinks the headline */
+/* On wide screens the first column is the chapters' title column (their 5fr 7fr split, see .chapter),
+   so the second starts on their content column; when the list is narrower than that grid needs
+   (a short window shrinks the headline) the two columns split it evenly */
 @media (min-width: 1025px) {
 	.hero-index {
 		grid-template-columns: minmax(0, min(calc((100cqi - var(--column-gap)) * 5 / 12), calc((100% - var(--column-gap)) / 2))) minmax(0, 1fr);
-		max-width: max(600px, calc((var(--hero-fill) - 0.12) * var(--hero-size)));
 	}
 }
 
@@ -545,6 +545,11 @@ a:hover {
 }
 
 @media (max-width: 760px) {
+	/* (the condensed titles' word spaces would close up at phone size) */
+	.chapter-title {
+		word-spacing: 0.03em;
+	}
+
 	.hero {
 		--hero-fill: 5.24;
 	}
