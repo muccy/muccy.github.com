@@ -130,22 +130,22 @@
 			const lifted = stageHead.offsetHeight + chartHeight + 72 > room;
 			const fits = chartHeight + (lifted ? 88 : 72) <= room;
 			section.classList.toggle("stage-lifted", lifted);
-			// What stays pinned sits in the middle of the room left under the bar
+			// What stays pinned sits in the middle of the room left under the bar, but never lower
+			// than where the chapter opens (its head room), so pinning starts as the chapter arrives
 			const spare = (used) => Math.max(0, (room - used) / 2);
+			const headRoom = parseFloat(getComputedStyle(section).paddingTop) || 0;
 			// (when lifted, the title stays wholly above the window and the space goes over the chart)
-			const top = lifted ? -stageHead.offsetHeight : bar + spare(stage.offsetHeight);
+			const top = lifted ? -stageHead.offsetHeight : bar + Math.min(spare(stage.offsetHeight), headRoom);
 			section.style.setProperty("--stage-top", `${top}px`);
 			section.style.setProperty("--lift-gap", `${lifted ? spare(chartHeight + 88) : 0}px`);
 			if (wide.matches && !calm.matches && fits) {
 				head.hidden = false;
-				// Drawing starts when the stage's run reaches the bar, even if the centred stage
-				// pinned a little earlier (a chapter link lands at the pin, still at 2008), and takes 90% of a window;
-				// today arrives at 90% of that, so it is seen before the stage lets go
-				const lead = Math.max(0, top - bar);
+				// Drawing starts as the stage pins (a chapter link lands there, at 2008) and takes
+				// 90% of a window; today arrives at 90% of that, so it is seen before the stage lets go
 				const scrub = 0.9 * innerHeight;
-				start = top - lead;
+				start = top;
 				length = 0.9 * scrub;
-				run.style.height = `${stage.offsetHeight + scrub + lead}px`;
+				run.style.height = `${stage.offsetHeight + scrub}px`;
 				addEventListener("scroll", onScroll, { passive: true });
 				measure();
 				follow();
