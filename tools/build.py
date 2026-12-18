@@ -68,14 +68,16 @@ ATTRIBUTE_KEYS = {
 
 
 def typeset(text, lang):
-    """Escape for HTML, keep hyphenated words whole, and in Italian keep
-    one-letter words (i, e, a, è, o) off the end of a line."""
+    """Escape for HTML and keep lines from ending badly: hyphenated words and the
+    title "Tech Lead" stay whole, a figure stays with what it counts, and short
+    function words (EN "I", "the", "to"…; IT "il", "nel", one-letter words…) and a
+    sentence's short first word stay with the word after them."""
     text = html.escape(text)
     text = re.sub(r"(?<![\w-])(\w+(?:-\w+)+)(?![\w-])", r'<span class="nb">\1</span>', text)
     # A figure stays with the word it counts ("15 people", "20+ brands")
     text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w|<)","\\1\u00a0", text)
-    # Names and titles stay whole
-    text = re.sub(r"\b(Tech Lead|Zucchetti Group|Gruppo Zucchetti|Marco Muccinelli)\b",
+    # Names and titles stay whole (a company name may break like any phrase)
+    text = re.sub(r"\b(Tech Lead|Marco Muccinelli)\b",
                   lambda m: f'<span class="nb">{m.group(1)}</span>', text)
     # ...and a short function word stays with the word after it, so no line ends on "the" or "il"
     if lang == "en":
@@ -83,7 +85,9 @@ def typeset(text, lang):
         text = re.sub(r"(?<=\s)I (?=\w)", "I\u00a0", text)
         text = re.sub(r"(?<![^\s\u00a0])(the|to|in|a|of) (?=\w|<)", "\\1\u00a0", text)
     if lang == "it":
-        text = re.sub(r"(?<![^\s\u00a0])(il|nel|la|gli|le|lo|un|una|in) (?=\w|<)", "\\1\u00a0", text)
+        text = re.sub(r"(?<![^\s\u00a0])(il|nel|la|della|al|gli|le|lo|un|una|in) (?=\w|<)", "\\1\u00a0", text)
+        # ("di" and "su" only before a figure or a platform: "di 15 persone", "su iOS")
+        text = re.sub(r"(?<![^\s\u00a0])(di|su) (?=\d|iOS\b)", "\\1\u00a0", text)
         # (and a one-letter word always: a stranded "e" is worse than a short block)
         text = re.sub(r"(?<=\s)([ieaèo]) ", "\\1\u00a0", text)
     # A sentence never ends a line on its first short word ("…sostengono. Mi")
@@ -106,6 +110,11 @@ def render_timeline(timeline, copy, lang):
 
     def text(value):
         return typeset(pick(value, lang), lang)
+
+    def meta(row):
+        # Each comma-separated part (a title, a date) stays whole; lines break between parts
+        parts = f"{text(row['role'])}, {text(row['label'])}".split(", ")
+        return ", ".join(f'<span class="nb">{part}</span>' for part in parts)
 
     ticks = f'<span class="tick tick-start">{start}</span>'
     last = timeline["gridlines"][-1]
@@ -131,7 +140,7 @@ def render_timeline(timeline, copy, lang):
             f'<li class="row" data-start="{row["spans"][0][0]}">'
             f'<div class="row-text">'
             f'<h3 class="row-org">{text(row["org"])}</h3>'
-            f'<p class="row-meta">{text(row["role"])}, {text(row["label"])}</p>'
+            f'<p class="row-meta">{meta(row)}</p>'
             f"</div>"
             f'<div class="row-track" aria-hidden="true">{bars}</div>'
             f"</li>"

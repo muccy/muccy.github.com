@@ -619,6 +619,17 @@ a:hover {
 	word-spacing: 0.04em;
 }
 
+/* On wide screens the lead scales with its column, so it sets in the same lines at every width */
+@media (min-width: 1025px) {
+	.chapter-body {
+		container-type: inline-size;
+	}
+
+	.lead {
+		font-size: min(var(--t-lead), 6cqi);
+	}
+}
+
 .role {
 	margin-top: clamp(36px, 4vw, 56px);
 	padding-top: 24px;
@@ -834,15 +845,11 @@ a:hover {
 	min-height: 1.5em;
 }
 
-/* On a narrow chart the last year before today would crowd its label: the year and its
-   gridline both go */
+/* On a narrow chart the last year before today would crowd its label: the year goes, its
+   gridline stays */
 @container chart (max-width: 1100px) {
 	.tick-last {
 		display: none;
-	}
-
-	.row-track::before {
-		background: var(--gridlines-short);
 	}
 }
 
@@ -914,6 +921,10 @@ a:hover {
 	.playhead {
 		transition: top 200ms ease;
 	}
+
+	.tick-now {
+		transition: color 200ms ease;
+	}
 }
 
 .is-drawing .stage {
@@ -948,10 +959,15 @@ a:hover {
 	scroll-margin-top: min(0px, calc(var(--stage-top) - var(--bar-height) - var(--head-room)));
 }
 
-/* Tall windows: rows open up with the height so the chart, not the empty tint, fills the stage */
-@media (min-width: 1025px) and (min-height: 1200px) {
+/* Tall landscape windows: rows open up with the height, and the bars thicken with them, so the
+   chart, not the empty tint, fills the stage */
+@media (min-width: 1025px) and (min-height: 1200px) and (min-aspect-ratio: 4/3) {
 	.row {
-		padding-block: clamp(11px, 8vh - 79px, 40px);
+		padding-block: clamp(11px, 8vh - 79px, 30px);
+	}
+
+	.row-track {
+		height: clamp(14px, 2vh - 9px, 20px);
 	}
 }
 
@@ -1186,7 +1202,7 @@ a:hover {
 		border-top: 12px solid #000;
 	}
 
-	.contact-links,
+	#contact .chapter-body,
 	.chart,
 	.row,
 	.role,
