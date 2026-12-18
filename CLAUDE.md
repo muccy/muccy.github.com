@@ -24,7 +24,7 @@ Static personal portfolio for Marco Muccinelli (hands-on Tech Lead, iOS and Flut
 2. Run `python3 tools/build.py` and commit the generated files with the sources
 3. `python3 tools/build.py --check` fails when a committed page is stale
 
-The "today" end of the timeline (`now` in `src/timeline.json`, which also gives the axis label and the © year) and the sitemap `lastmod` are dated: update them with each content change, and move `range.to` past `now` when the year turns (the build refuses otherwise).
+The "today" end of the timeline (`now` in `src/timeline.json`, which also gives the axis label) and the sitemap `lastmod` are dated: update them with each content change, and move `range.to` past `now` when the year turns (the build refuses otherwise).
 
 Never edit `index.html`, `it/index.html` or `docs/redesign/claims.md` by hand. Never add a fact that is not in `src/sources.json`'s sources.
 

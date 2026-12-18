@@ -440,21 +440,26 @@ a:hover {
 .hero-index a {
 	display: flex;
 	justify-content: space-between;
+	position: relative;
 	gap: 8px;
-	padding: 10px 0 22px;
+	padding: 10px 1.2em 22px 0;
 	border-top: 2px solid var(--accent);
 	font-size: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
 	font-weight: 600;
 	font-stretch: 88%;
 	line-height: 1.1;
 	letter-spacing: -0.01em;
+	word-spacing: 0.06em;
 	text-decoration: none;
 	text-wrap: balance;
 	color: var(--ink);
 }
 
-/* Each card goes down the page to its chapter */
+/* Each name goes down the page to its chapter (out of flow, so a focus underline stops at the name) */
 .hero-index a::after {
+	position: absolute;
+	top: 10px;
+	right: 0;
 	content: "↓";
 	content: "↓" / "";
 	color: var(--accent);
@@ -634,7 +639,7 @@ a:hover {
 	font-family: var(--sans);
 	font-size: var(--t-small);
 	font-weight: 600;
-	color: var(--accent);
+	color: var(--muted);
 }
 
 .good li {
@@ -856,6 +861,17 @@ a:hover {
 	white-space: nowrap;
 }
 
+/* At the end the line meets the axis's own "today": one label is enough */
+.playhead-end .playhead-year {
+	opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.playhead-year {
+		transition: opacity 200ms ease;
+	}
+}
+
 .is-drawing .stage {
 	position: sticky;
 	/* The script lifts the title above the bar when title and chart don't both fit */
@@ -1034,8 +1050,10 @@ a:hover {
 	}
 
 	.hero-index a:focus-visible {
+		color: LinkText;
+		box-shadow: none;
 		outline: 2px solid Highlight;
-		outline-offset: 3px;
+		outline-offset: -2px;
 	}
 
 	.bar-theme-icon {

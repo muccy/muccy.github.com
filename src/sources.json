@@ -52,7 +52,7 @@
     "contact_linkedin": "Profile.pdf Contact: www.linkedin.com/in/muccy",
     "contact_medium": "Profile.pdf Contact: medium.com/@muccy (Blog)",
     "contact_github": "Owner's GitHub account, already linked by the pre-redesign site (a link, not a claim)",
-    "footer": "Site facts: the year of timeline 'now' (filled in by the build); no cookies, trackers or third-party requests; one optional same-origin script, which stores only the visitor's theme choice",
+    "footer": "Site facts: no cookies, trackers or third-party requests; one optional same-origin script, which stores only the visitor's theme choice",
     "jsonld_description": "Same as meta_description",
     "theme_label": "ui",
     "copy_email": "ui",
