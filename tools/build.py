@@ -75,8 +75,9 @@ def typeset(text, lang):
     fits, the copy in src/ carries a hand-placed no-break space (U+00A0)."""
     text = html.escape(text)
     text = re.sub(r"(?<![\w-])(\w+(?:-\w+)+)(?![\w-])", r'<span class="nb">\1</span>', text)
-    # A year range never breaks at its dash ("2005–2009", "2021–today")
-    text = re.sub(r"\b(\d{4}–(?:\d{4}|today|oggi))\b", r'<span class="nb">\1</span>', text)
+    # A year range never breaks at its dash ("2005–2009"; a timeline row's "2021–today" is
+    # kept whole with the rest of its part by render_timeline)
+    text = re.sub(r"\b(\d{4}–\d{4})\b", r'<span class="nb">\1</span>', text)
     # A figure stays with the word it counts ("15 people", "20+ brands")
     text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w|<)","\\1\u00a0", text)
     # Names and titles stay whole (a company name may break like any phrase)
@@ -119,7 +120,9 @@ def render_timeline(timeline, copy, lang):
     def meta(row):
         # Each comma-separated part (a title, a date) stays whole; lines break between parts
         parts = f"{text(row['role'])}, {text(row['label'])}".split(", ")
-        return ", ".join(f'<span class="nb">{part}</span>' for part in parts)
+        # (a part the typesetting already kept whole is not wrapped twice)
+        whole = re.compile(r'<span class="nb">[^<]*</span>')
+        return ", ".join(part if whole.fullmatch(part) else f'<span class="nb">{part}</span>' for part in parts)
 
     ticks = f'<span class="tick tick-start">{start}</span>'
     last = timeline["gridlines"][-1]
