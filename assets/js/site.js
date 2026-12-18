@@ -135,8 +135,7 @@
 			// (when lifted, the title stays wholly above the window and the space goes over the chart)
 			const top = lifted ? -stageHead.offsetHeight : bar + spare(stage.offsetHeight);
 			section.style.setProperty("--stage-top", `${top}px`);
-			// (capped, so arriving on the section shows no empty band above the chart)
-			section.style.setProperty("--lift-gap", `${lifted ? Math.min(spare(chartHeight + 88), 24) : 0}px`);
+			section.style.setProperty("--lift-gap", `${lifted ? spare(chartHeight + 88) : 0}px`);
 			if (wide.matches && !calm.matches && fits) {
 				head.hidden = false;
 				// Drawing starts when the section reaches the bar (where the chapter link lands),

@@ -169,9 +169,8 @@ def render_jsonld(copy):
 
 
 def render(lang, template, copy, timeline):
-    year = str(int(timeline["now"]))
     values = {
-        k: (html.escape(v) if k in ATTRIBUTE_KEYS else typeset(v, lang)).replace("{year}", year)
+        k: html.escape(v) if k in ATTRIBUTE_KEYS else typeset(v, lang)
         for k, v in copy.items()
     }
     values["timeline"] = render_timeline(timeline, copy, lang)
@@ -208,7 +207,7 @@ def render_claims(copies, timeline, sources):
         require(key in copies["en"], f"source for unknown key {key}")
         if source == "ui":
             source = "Interface text"
-        en, it = (copies[lang][key].replace("{year}", str(int(timeline["now"]))) for lang in ("en", "it"))
+        en, it = (copies[lang][key] for lang in ("en", "it"))
         lines.append(f"| `{key}` | {cell(en)} | {cell(it)} | {cell(source)} |")
     lines += ["", "## Timeline", "", "| Row | English | Italiano | Source |", "| --- | --- | --- | --- |"]
     for row in timeline["rows"]:

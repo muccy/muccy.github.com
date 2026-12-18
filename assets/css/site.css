@@ -660,6 +660,11 @@ a:hover {
 	.good li {
 		text-wrap: balance;
 	}
+
+	/* A no-wrap hyphenated word throws balance off at this size */
+	.good li .nb {
+		white-space: normal;
+	}
 }
 
 .good li:first-child {
@@ -1042,10 +1047,13 @@ a:hover {
 	}
 
 	.hero-index a,
-	.hero-index a:hover,
-	.hero-index a::after {
+	.hero-index a:hover {
 		border-top-color: CanvasText;
 		background: Canvas;
+		color: LinkText;
+	}
+
+	.hero-index a::after {
 		color: LinkText;
 	}
 
