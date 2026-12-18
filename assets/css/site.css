@@ -294,6 +294,7 @@ a:hover {
 }
 
 .bar-name {
+	position: relative;
 	font-weight: 600;
 	text-decoration: none;
 }
@@ -306,13 +307,14 @@ a:hover {
 }
 
 /* The link's box is the word, so its focus ring is the same as every other; the tap target
-   is larger, drawn around it */
+   is larger, drawn around it (the name's too) */
 .bar-nav a {
 	position: relative;
 	text-decoration: none;
 	color: var(--muted);
 }
 
+.bar-name::after,
 .bar-nav a::after {
 	content: "";
 	position: absolute;
@@ -338,6 +340,8 @@ a:hover {
 	width: 1px;
 	height: 1em;
 	background: var(--rule);
+	/* (decoration, not part of the link's target) */
+	pointer-events: none;
 }
 
 /* Theme switch: a half-filled disc, shown only when the script runs (painted above the language
@@ -363,6 +367,11 @@ a:hover {
 
 .bar-theme:hover {
 	color: var(--ink);
+}
+
+/* The ring hugs the disc, as the other rings hug their words, clear of the language link */
+.bar-theme:focus-visible {
+	outline-offset: -8px;
 }
 
 .bar-theme-icon {
