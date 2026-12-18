@@ -305,20 +305,39 @@ a:hover {
 	gap: 0 22px;
 }
 
+/* A tap target taller than the bar's text; the margins give the room back, so nothing moves */
 .bar-nav a {
-	padding-block: 12px;
-	margin-block: -12px;
+	padding: 12px 8px;
+	margin: -12px -8px;
 	text-decoration: none;
 	color: var(--muted);
+}
+
+/* The focus ring hugs the word with even room around it */
+.bar-nav a:focus-visible {
+	outline-offset: -5px;
 }
 
 .bar-nav a:hover {
 	color: var(--ink);
 }
 
-.bar-lang {
-	padding-left: 22px;
-	background: linear-gradient(var(--rule), var(--rule)) 0 50% / 1px 1em no-repeat;
+/* The rule dividing the language from the sections sits outside the link, out of its focus ring,
+   --divide before the word */
+.bar-nav .bar-lang {
+	--divide: 22px;
+	position: relative;
+	margin-left: calc(var(--divide) - 8px);
+}
+
+.bar-lang::before {
+	content: "";
+	position: absolute;
+	top: calc(50% - 0.5em);
+	left: calc(8px - var(--divide));
+	width: 1px;
+	height: 1em;
+	background: var(--rule);
 }
 
 /* Theme switch: a half-filled disc, shown only when the script runs */
@@ -577,8 +596,8 @@ a:hover {
 		column-gap: 14px;
 	}
 
-	.bar-lang {
-		padding-left: 14px;
+	.bar-nav .bar-lang {
+		--divide: 14px;
 	}
 }
 
@@ -588,9 +607,12 @@ a:hover {
 	}
 
 	/* (nothing left of the language link to divide it from) */
-	.bar-lang {
-		padding-left: 0;
-		background: none;
+	.bar-nav .bar-lang {
+		margin-left: -8px;
+	}
+
+	.bar-lang::before {
+		display: none;
 	}
 }
 
@@ -1231,6 +1253,11 @@ a:hover {
 		background: Canvas;
 		-webkit-backdrop-filter: none;
 		backdrop-filter: none;
+	}
+
+	.bar-lang::before {
+		forced-color-adjust: none;
+		background: GrayText;
 	}
 
 	.span,
