@@ -79,12 +79,12 @@
 			const late = Math.floor(year) >= Math.floor(now);
 			const x = box.left + (at / 100) * box.width;
 			head.style.left = `${x}px`;
-			const text = String(Math.floor(year));
-			if (!late && label.textContent !== text) label.textContent = text;
-			const shown = label.textContent;
-			if (!widths.has(shown)) widths.set(shown, label.offsetWidth);
+			// (a jump straight into the current year leaves the last year before it on the fading flag)
+			const text = String(Math.min(Math.floor(year), Math.floor(now) - 1));
+			if (label.textContent !== text) label.textContent = text;
+			if (!widths.has(text)) widths.set(text, label.offsetWidth);
 			// The label slides to stay inside the chart's right edge rather than jumping
-			const half = widths.get(shown) / 2;
+			const half = widths.get(text) / 2;
 			const shift = Math.min(-half, box.left + box.width - x - 2 * half + 1);
 			label.style.setProperty("--label-shift", `${shift}px`);
 			head.classList.toggle("playhead-late", late);
