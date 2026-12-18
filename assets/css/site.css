@@ -762,10 +762,18 @@ a:hover {
 	border-top: 0;
 }
 
+/* One label column per list, as wide as its longest label (13em at most), so the values get the rest */
+.facts {
+	display: grid;
+	grid-template-columns: fit-content(13em) minmax(0, 1fr);
+	column-gap: 20px;
+}
+
 .facts > div {
 	display: grid;
-	grid-template-columns: minmax(0, 13em) minmax(0, 1fr);
-	gap: 4px 20px;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+	row-gap: 4px;
 	padding: 14px 0;
 	border-top: 1.5px solid color-mix(in srgb, var(--accent) 35%, transparent);
 }
@@ -789,7 +797,7 @@ a:hover {
 		grid-template-columns: minmax(0, 1fr);
 	}
 
-	.facts > div {
+	.facts {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
