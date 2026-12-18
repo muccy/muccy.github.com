@@ -695,6 +695,13 @@ a:hover {
 	word-spacing: 0.04em;
 }
 
+/* The Today lead sets one clause per line from small tablets and landscape phones up */
+@media (min-width: 481px) {
+	#about .lead {
+		text-wrap: balance;
+	}
+}
+
 /* Display-sized sentences split at a phrase on wider screens (on phones balance would split short pairs) */
 @media (min-width: 761px) {
 	.lead,
@@ -860,12 +867,14 @@ a:hover {
 
 /* Where the chart is read by scrolling past it (not pinned), its scale stays at the foot of the
    window while the rows go by */
-@media screen {
+@media screen and (min-height: 30em) {
 	#timeline:not(.is-drawing) .chart-axis {
 		position: sticky;
 		bottom: 0;
 		z-index: 1;
 		padding-bottom: 10px;
+		/* The rows' own rule, so what passes under it is cut on a line */
+		border-top: 1.5px solid color-mix(in srgb, var(--accent) 22%, transparent);
 		background: var(--tint);
 	}
 }
@@ -1137,6 +1146,13 @@ a:hover {
 /* High contrast: marks in system colours */
 
 @media (forced-colors: active) {
+	/* No text shows through the header in a mode chosen for contrast */
+	.bar {
+		background: Canvas;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+
 	.span,
 	.playhead,
 	.hero-index a {

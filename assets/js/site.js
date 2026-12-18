@@ -165,9 +165,14 @@
 		document.fonts?.ready.then(() => { widths.clear(); setup(); });
 	}
 
-	// Language: the other page has the same chapters, so the switch keeps the visitor's place
+	// Language: the other page has the same chapters, so the switch opens the one being read
+	// (the last whose top has passed the upper third of the window, or the last at the page's end;
+	// none on the hero)
+	const chapters = [...document.querySelectorAll("main > section[id]")];
 	document.querySelector(".bar-lang")?.addEventListener("click", (event) => {
-		if (location.hash) event.currentTarget.hash = location.hash;
+		const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+		const here = atEnd ? chapters.at(-1) : chapters.filter((chapter) => chapter.getBoundingClientRect().top <= innerHeight / 3).pop();
+		event.currentTarget.hash = here ? here.id : "";
 	});
 
 	// Contact: copy the address in one click
