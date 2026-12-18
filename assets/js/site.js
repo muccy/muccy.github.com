@@ -122,20 +122,20 @@
 			const bar = parseFloat(getComputedStyle(root).getPropertyValue("--bar-height")) || 0;
 			section.classList.add("is-drawing");
 			const room = innerHeight - bar;
-			// Room above the chart for the playhead's label (48px, or 64px under the bar when
-			// lifted) and the stage's bottom padding (24px)
 			const chartHeight = chart.offsetHeight;
 			// A pinned chart taller than the window would draw its oldest rows off screen;
 			// when the title doesn't fit too, it slides out above the window and the chart stays
 			const lifted = stageHead.offsetHeight + chartHeight + 72 > room;
-			// On a window far taller than the chart (a rotated monitor), the static chart reads better
+			// The chart needs room for the playhead's label (48px, or 64px under the bar when lifted)
+			// and the stage's bottom padding (24px). On a window far taller than the chart (a rotated
+			// monitor), the static chart reads better
 			const fits = chartHeight + (lifted ? 88 : 72) <= room && chartHeight + 72 >= 0.45 * room;
 			section.classList.toggle("stage-lifted", lifted);
 			// What stays pinned sits in the middle of the room left under the bar, but never lower
 			// than where the chapter opens (its head room), so pinning starts as the chapter arrives
 			const spare = (used) => Math.max(0, (room - used) / 2);
 			const headRoom = parseFloat(getComputedStyle(section).paddingTop) || 0;
-			// (when lifted, the title stays wholly above the window and the space goes over the chart)
+			// When lifted, the title stays wholly above the window and the space goes over the chart
 			const top = lifted ? -stageHead.offsetHeight : bar + Math.min(spare(stage.offsetHeight), headRoom);
 			section.style.setProperty("--stage-top", `${top}px`);
 			section.style.setProperty("--lift-gap", `${lifted ? spare(chartHeight + 88) : 0}px`);
@@ -164,6 +164,11 @@
 		// Measured again once the face has arrived: the fallback sets the rows shorter
 		document.fonts?.ready.then(() => { widths.clear(); setup(); });
 	}
+
+	// Language: the other page has the same chapters, so the switch keeps the visitor's place
+	document.querySelector(".bar-lang")?.addEventListener("click", (event) => {
+		if (location.hash) event.currentTarget.hash = location.hash;
+	});
 
 	// Contact: copy the address in one click
 	const copy = document.querySelector(".contact-copy");

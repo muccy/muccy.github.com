@@ -56,7 +56,7 @@ Where each visible fact comes from. Order of authority: CONTEXT.md and ADR-0001,
 | `place_label` | Where I work | Dove lavoro | Interface text |
 | `place` | Milan, remote-friendly | Milano, anche da remoto | Profile.pdf Summary: 'Milan • Remote-friendly' |
 | `contact_heading` | Write to me | Scrivimi | Interface text |
-| `contact_body` | Email is the quickest way to reach me. | L’email è il modo più rapido per raggiungermi. | Interface text |
+| `contact_body` | Email is the quickest way to reach me. | L’email è il modo più rapido per raggiungermi. | Interface text |
 | `contact_linkedin` | LinkedIn | LinkedIn | Profile.pdf Contact: www.linkedin.com/in/muccy |
 | `contact_medium` | Articles on Medium | Articoli su Medium | Profile.pdf Contact: medium.com/@muccy (Blog) |
 | `contact_github` | GitHub | GitHub | Owner's GitHub account, already linked by the pre-redesign site (a link, not a claim) |
