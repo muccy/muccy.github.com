@@ -14,7 +14,7 @@ Where each visible fact comes from. Order of authority: CONTEXT.md and ADR-0001,
 | `other_lang_path` | /it/ | / | Interface text |
 | `other_lang_label` | Italiano | English | Interface text |
 | `other_lang_code` | it | en | Interface text |
-| `title` | Marco Muccinelli, hands-on Tech Lead for iOS and Flutter | Marco Muccinelli, Tech Lead hands-on per iOS e Flutter | Profile.pdf headline: 'Hands-on Tech Lead ... across iOS, Flutter' |
+| `title` | Marco Muccinelli, hands-on Tech Lead across iOS, Flutter, web and backend | Marco Muccinelli, Tech Lead hands-on su iOS, Flutter, web e backend | Profile.pdf headline: 'Hands-on Tech Lead ... across iOS, Flutter, web & backend' |
 | `meta_description` | Marco Muccinelli, hands-on Tech Lead building products from spec to production across iOS, Flutter, web and backend. Leads a cross-functional team of 15 shipping for 20+ QSR brands. | Marco Muccinelli, Tech Lead hands-on: porta i prodotti dalla specifica alla produzione su iOS, Flutter, web e backend. Guida un team cross-funzionale di 15 persone che sviluppa per oltre 20 marchi QSR. | Profile.pdf headline and Summary: 'spec to production across iOS, Flutter, web & backend', 'team of 15', '20+ QSR brands' |
 | `skip` | Skip to content | Vai al contenuto | Interface text |
 | `nav_label` | Sections | Sezioni | Interface text |
