@@ -96,6 +96,8 @@
 
 	--bar-height: 60px;
 	--gutter: clamp(16px, 5vw, 72px);
+	/* Side padding that keeps a 1600px column centred on very wide windows */
+	--edge: max(var(--gutter), calc((100% - 1600px) / 2));
 	--column-gap: clamp(28px, 4vw, 64px);
 	--sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	--display: "Instrument Sans Display", var(--sans);
@@ -274,8 +276,8 @@ a:hover {
 	gap: 8px 24px;
 	min-height: var(--bar-height);
 	padding: 10px var(--gutter);
-	/* Ends where the chapters end on very wide windows */
-	padding-right: max(var(--gutter), calc(100% - 1600px - var(--gutter)));
+	/* Past 1600px the content stays centred, in line with the chapters */
+	padding-inline: var(--edge);
 	font-size: var(--t-small);
 	background: color-mix(in srgb, var(--paper) 86%, transparent);
 	-webkit-backdrop-filter: saturate(1.4) blur(14px);
@@ -363,7 +365,7 @@ a:hover {
 	/* Sized so the longer line fills the width (about 5em in English, 5.55em in Italian, a little more
 	   where the tracking opens on phones), capped by height so the introduction stays on the first screen.
 	   Resolved by each child against the hero's width. */
-	--hero-cap: max(calc((86svh - 28rem) / 2), 22svh);
+	--hero-cap: max(calc((86svh - 28rem) / 2), min(22svh, calc(42svh - 9.5rem)));
 	--hero-fill: 5.06;
 	--hero-size: min(calc(100cqi / var(--hero-fill)), var(--hero-cap));
 	container-type: inline-size;
@@ -372,8 +374,7 @@ a:hover {
 	justify-content: center;
 	min-height: calc(92svh - var(--bar-height));
 	padding: clamp(32px, 6vh, 96px) var(--gutter) clamp(48px, 9vh, 112px);
-	/* Past 1600px it stops widening, in line with the header and the chapters */
-	padding-right: max(var(--gutter), calc(100% - 1600px - var(--gutter)));
+	padding-inline: var(--edge);
 }
 
 .hero-title {
@@ -465,6 +466,11 @@ a:hover {
 
 .hero-index a:hover {
 	color: var(--accent);
+}
+
+/* The ring stays inside the link, clear of the next link's rule */
+.hero-index a:focus-visible {
+	outline-offset: -2px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -561,8 +567,7 @@ a:hover {
 	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
 	gap: 32px var(--column-gap);
 	padding: clamp(64px, 9vw, 136px) var(--gutter);
-	/* Past 1600px the grid stops widening, in line with the chart */
-	padding-right: max(var(--gutter), calc(100% - 1600px - var(--gutter)));
+	padding-inline: var(--edge);
 	background: var(--tint);
 }
 
@@ -604,7 +609,7 @@ a:hover {
 }
 
 .role p {
-	max-width: 62ch;
+	max-width: 54ch;
 	color: var(--muted);
 }
 
@@ -689,6 +694,7 @@ a:hover {
 .stage,
 .notes {
 	max-width: calc(1600px + 2 * var(--gutter));
+	margin-inline: auto;
 }
 
 .stage-head {
@@ -974,7 +980,7 @@ a:hover {
 }
 
 .foot {
-	padding: 28px var(--gutter) 40px;
+	padding: 28px var(--edge) 40px;
 	border-top: 1px solid var(--rule);
 	color: var(--muted);
 	font-size: var(--t-small);
@@ -1006,10 +1012,15 @@ a:hover {
 	}
 
 	.hero-index a,
-	.hero-index a:hover {
+	.hero-index a:hover,
+	.hero-index a::after {
 		border-top-color: CanvasText;
 		background: Canvas;
 		color: LinkText;
+	}
+
+	.hero-index a:focus-visible {
+		outline-color: Highlight;
 	}
 
 	.bar-theme-icon {
@@ -1088,6 +1099,15 @@ a:hover {
 
 	.stage-head {
 		break-inside: avoid;
+	}
+
+	.chapter,
+	.stage-head {
+		padding-top: 32px;
+	}
+
+	.chapter {
+		padding-bottom: 32px;
 	}
 
 	.lead,
