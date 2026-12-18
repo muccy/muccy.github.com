@@ -74,16 +74,16 @@ def typeset(text, lang):
     text = re.sub(r"(?<![\w-])(\w+(?:-\w+)+)(?![\w-])", r'<span class="nb">\1</span>', text)
     # A figure stays with the word it counts ("15 people", "20+ brands")
     text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w|<)","\\1\u00a0", text)
-    # ...and a short word stays with the figure after it ("of 15."), unless that figure is
-    # already bound to its noun: three glued words make a lumpy rag on phones
-    text = re.sub(r"(?<![\w-])(\w{1,2}) (?=\d{1,3}\b(?!\+?\u00a0))", "\\1\u00a0", text)
+    # Names and titles stay whole
+    text = re.sub(r"\b(Tech Lead|Zucchetti Group|Gruppo Zucchetti|Marco Muccinelli)\b",
+                  lambda m: f'<span class="nb">{m.group(1)}</span>', text)
     # ...and a short function word stays with the word after it, so no line ends on "the" or "il"
     if lang == "en":
         # ("I" stays with the verb after it)
         text = re.sub(r"(?<=\s)I (?=\w)", "I\u00a0", text)
         text = re.sub(r"(?<![^\s\u00a0])(the|to|in|a|of) (?=\w|<)", "\\1\u00a0", text)
     if lang == "it":
-        text = re.sub(r"(?<![^\s\u00a0])(il|nel|la|di|gli|le|lo|un|una|in|per|al|su) (?=\w|<)", "\\1\u00a0", text)
+        text = re.sub(r"(?<![^\s\u00a0])(il|nel|la|gli|le|lo|un|una|in) (?=\w|<)", "\\1\u00a0", text)
         # (and a one-letter word always: a stranded "e" is worse than a short block)
         text = re.sub(r"(?<=\s)([ieaèo]) ", "\\1\u00a0", text)
     # A sentence never ends a line on its first short word ("…sostengono. Mi")

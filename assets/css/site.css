@@ -419,6 +419,7 @@ a:hover {
 
 .hero-lede {
 	max-width: 42ch;
+	text-wrap: balance;
 	/* Clear of the descenders at any headline size */
 	margin-top: max(clamp(24px, 4.5vh, 48px), calc(0.2 * var(--hero-size)));
 	font-size: var(--t-md);
@@ -862,6 +863,11 @@ a:hover {
 	color: var(--ink);
 }
 
+/* At the end the cursor hands its colour to the axis's "today" */
+.chart:has(.playhead-end) .tick-now {
+	color: var(--playhead);
+}
+
 /* The playhead and the pinned stage exist only with the script, on wide screens */
 .playhead {
 	position: absolute;
@@ -930,7 +936,7 @@ a:hover {
 }
 
 /* Without the pin (reduced motion, no script) a link lands with the title under the bar
-   and the axis on screen */
+   and, on windows tall enough, the axis on screen */
 @media (min-width: 1025px) {
 	#timeline:not(.is-drawing) {
 		scroll-margin-top: calc(-1 * var(--head-room));
@@ -942,11 +948,10 @@ a:hover {
 	scroll-margin-top: min(0px, calc(var(--stage-top) - var(--bar-height) - var(--head-room)));
 }
 
-/* Laptops with short windows: tighter rows so the chart still fits and can be drawn */
-/* Tall windows: rows open up so the chart, not the empty tint, fills the stage */
+/* Tall windows: rows open up with the height so the chart, not the empty tint, fills the stage */
 @media (min-width: 1025px) and (min-height: 1200px) {
 	.row {
-		padding-block: clamp(11px, 1.4vh, 22px);
+		padding-block: clamp(11px, 8vh - 79px, 40px);
 	}
 }
 
@@ -957,6 +962,7 @@ a:hover {
 	}
 }
 
+/* Laptops with short windows: tighter rows so the chart still fits and can be drawn */
 @media (min-width: 1025px) and (max-height: 820px) {
 	.row {
 		padding-block: 6px;
@@ -1211,6 +1217,10 @@ a:hover {
 	.lead,
 	.chapter-title {
 		letter-spacing: 0;
+	}
+
+	.contact-links {
+		display: block;
 	}
 
 	.contact-links a::after {
