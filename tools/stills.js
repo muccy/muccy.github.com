@@ -1,0 +1,48 @@
+// Draws the images of the page without scripts (assets/img/*.webp) with the show's own code.
+// Run it after changing an object in assets/js/things.js, then tools/build.py. See tools/browser.js for Playwright.
+const fs = require("node:fs"), path = require("node:path");
+const { ROOT, running, withSite } = require("./browser.js");
+
+/** In the page: each section's object, or the team, cut out of its background. */
+async function shoot() {
+	const { gl, canvas } = await import("/assets/js/gpu.js"), { compose } = await import("/assets/js/paint.js"), { sections } = await import("/assets/js/world.js");
+	const DENSITY = 2, MARGIN = 4, images = {};
+	for (const s of sections) {
+		// the card's canvas has no transparency: the same picture on black and on white tells how much shows through
+		const [w, h] = compose(s, DENSITY, true), [black, white] = [0, 1].map(shade => {
+			gl.clearColor(shade, shade, shade, 1);
+			gl.clear(gl.COLOR_BUFFER_BIT);
+			compose(s, DENSITY, true);
+			const pixels = new Uint8Array(w * h * 4);
+			gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+			return pixels;
+		});
+		const cutout = new ImageData(w, h);
+		let left = w, right = 0, top = h, bottom = 0;
+		for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+			const i = ((h - 1 - y) * w + x) * 4, o = (y * w + x) * 4, alpha = 255 - (white[i + 1] - black[i + 1]);
+			if (alpha < 3) continue;
+			for (let c = 0; c < 3; c++) cutout.data[o + c] = black[i + c] * 255 / alpha;
+			cutout.data[o + 3] = alpha;
+			left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+		}
+		const sheet = document.createElement("canvas");
+		sheet.width = right - left + 1 + 2 * MARGIN;
+		sheet.height = bottom - top + 1 + 2 * MARGIN;
+		sheet.getContext("2d").putImageData(cutout, MARGIN - left, MARGIN - top);
+		images[s.id] = sheet.toDataURL("image/webp", .86);
+	}
+	return images;
+}
+
+withSite(async (browser, origin) => {
+	const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+	page.on("pageerror", error => { throw error; });
+	await page.goto(origin);
+	await running(page);
+	for (const [id, url] of Object.entries(await page.evaluate(shoot))) {
+		const data = Buffer.from(url.split(",")[1], "base64");
+		fs.writeFileSync(path.join(ROOT, "assets/img", `${id}.webp`), data);
+		console.log(id, data.length);
+	}
+});
