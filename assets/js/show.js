@@ -1,0 +1,130 @@
+// One instant of the whole show: where the reader is, which look each section wears, what the team is doing.
+import { $, calm, clamp, ease, toward } from "./util.js";
+import { GLASS, arrivalYear } from "./looks.js";
+import { say } from "./say.js";
+import { TEAM, hand, hero, lettersOut, membersOut, missing, sections, team, world } from "./world.js";
+import { turn } from "./stage.js";
+import { moveLetter, shreds, strike } from "./letters.js";
+import { moveCube, spread } from "./cubes.js";
+import { act, summon } from "./crew.js";
+
+/** The physics goes in steps of at most this, however slow the screen is. */
+const STEP = .0085;
+/** From this width the two buttons fit beside the text (site.css); below it they show only to whoever scrolls back, or they would cover it. */
+const MARGINS = 1400;
+let scrolled = 0, back = false;
+const counter = $(".status"), dock = $(".dock");
+
+/** Everything the front passes between a and b rings and jumps. */
+function ring(s, a, b) {
+	const passed = x => x > a && x <= b;
+	for (const l of s.letters) if (passed(l.X) && l.st === "set") strike(s, l, .8, true);
+	for (const m of team) if (m.sec === s && passed(m.x) && m.y === m.ground && m.st !== "run" && m.st !== "climb") m.vy = -s.unit * 4.4;
+}
+
+/** Which look a section should have reached: the first when it arrives, the others once its object is built. Scrolling back undoes it. */
+function choose(s, top, dt) {
+	const n = s.looks.length;
+	let want = top < .7 ? 1 : 0;
+	if (want && s.built) s.ready = true;
+	if (want && s.ready) for (let k = 2; k <= n; k++) if (top < .44 - .2 * (k - 1) / (n - 1)) want = k;
+	s.since += dt;
+	if (want > s.shown && s.since > (s.shown ? 1.5 : 0) || want < s.shown && s.since > .3) {
+		s.shown += Math.sign(want - s.shown);
+		s.since = 0;
+	}
+}
+/** The line that dates the look; a section that only knows today's needs none. */
+function date(s) {
+	const look = s.looks[s.shown - 1], silent = calm || !s.shown || s.looks[0] === GLASS;
+	s.caption.classList.toggle("on", !silent);
+	if (silent) return;
+	const line = s.shown === 1 ? say("era_first", Math.floor(s.from)) : look === GLASS ? say("era_last") : say("era_mid", arrivalYear(look));
+	if (s.caption.textContent !== line) s.caption.textContent = line;
+}
+/** Moves the front of each look, and works out how far each one covers the section. */
+function wipe(s, dt) {
+	let edge = 0;
+	s.edges = [0, 0, 0, 0];
+	for (let j = s.looks.length - 1; j >= 0; j--) {
+		const front = () => ease(s.wipe[j]) * s.w * 1.002, before = front();
+		s.wipe[j] = clamp(s.wipe[j] + (j < s.shown ? dt : -dt) / .85, 0, 1);
+		const now = front();
+		if (now > before && j && s === world.active) ring(s, before, now);
+		edge = Math.max(edge, now);
+		for (let look = 0; look < s.looks[j]; look++) s.edges[look] = Math.max(s.edges[look], edge);
+	}
+}
+
+/** What the hero is still waiting for, in words. */
+export function status() {
+	if (calm) return say("done_still");
+	const letters = lettersOut(hero), members = membersOut(hero);
+	return letters ? say("letters_to_inflate", letters) : members ? say("team_up", TEAM - members) : say("done");
+}
+
+function look(dt) {
+	let best = null, closest = Infinity;
+	for (const s of sections) {
+		s.rect = s.el.getBoundingClientRect();
+		s.visible = s.rect.bottom > 0 && s.rect.top < innerHeight;
+		const far = s.visible ? Math.abs(s.rect.top + s.floor - 80 - innerHeight * .5) : 1e9;
+		if (far < closest) { closest = far; best = s; }
+		if (s.hero) {
+			// the ribbon grows with the word
+			const share = calm ? 1 : 1 - lettersOut(s) / s.letters.length;
+			s.ribbon += clamp(share - s.ribbon, -dt * .9, dt * .5);
+			s.edges = [1e6, 1e6, 1e6, 1e6];
+		} else {
+			if (!calm) choose(s, s.rect.top / innerHeight, dt);
+			date(s);
+			wipe(s, dt);
+		}
+	}
+	world.active = best;
+}
+/** Shipped: one wave runs through the word, letters and team together. */
+function celebrate(s, dt) {
+	if (missing(s)) { s.built = false; return; }
+	if (!s.built) {
+		s.built = true;
+		s.wave = s.looks.length < 2 ? .001 : 0;
+		s.since = Math.max(s.since, .9);
+	}
+	if (!s.wave || calm) return;
+	const front = () => (s.wave - .35) / .9 * s.w, before = front();
+	s.wave += dt;
+	ring(s, before, front());
+	if (front() > s.w * 1.05) s.wave = 0;
+}
+
+/** The page last scrolled upwards. */
+function goingBack() {
+	const { top } = hero.rect;
+	if (Math.abs(top - scrolled) > 4) { back = top > scrolled; scrolled = top; }
+	return back;
+}
+
+export function step(dt) {
+	world.time += dt;
+	world.dt = dt;
+	look(dt);
+	const { active } = world, n = Math.ceil(dt / STEP), q = dt / n;
+	for (let i = 0; i < n; i++) {
+		summon(active);
+		for (const m of team) act(m, q);
+		for (const s of sections) if (s.visible || s === active) {
+			for (const l of s.letters) moveLetter(s, l, q);
+			for (const b of s.cubes) moveCube(s, b, q);
+			if (s.pause > 0) s.pause -= q;
+		}
+	}
+	for (const shred of shreds) shred.t += dt / .4;
+	while (shreds[0]?.t > 1) shreds.shift();
+	for (const s of sections) if (s.cubes.length) { s.yaw = turn(s); spread(s); }
+	celebrate(active, dt);
+	const text = status();
+	if (counter.textContent !== text) counter.textContent = text;
+	dock.classList.toggle("on", hero.rect.bottom < innerHeight * .4 && (innerWidth >= MARGINS || goingBack()));
+	world.sway += (clamp((hand.x / innerWidth - .5) * 2, -1, 1) - world.sway) * toward(4, dt);
+}

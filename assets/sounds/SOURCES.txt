@@ -1,0 +1,6 @@
+Real recordings, all CC0 (public domain, no credit due), trimmed, softened and reduced to 22 kHz mono.
+
+puff-*            BigSoundBank no. 1132, "Balloon, inflation"
+burst-1           OpenGameArt, "balloon sounds"
+hop-*, cube-3     OpenGameArt, "100 CC0 SFX #2"
+cube-1, cube-2    OpenGameArt, "75 CC0 breaking / falling / hit SFX"

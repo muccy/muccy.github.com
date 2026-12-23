@@ -1,0 +1,194 @@
+{
+  "now": 2026.97,
+  "jobs": [
+    {
+      "id": "imagonist",
+      "org": "Imagonist",
+      "lines": [
+        "Imagonist"
+      ],
+      "from": 2021,
+      "to": "now",
+      "role": {
+        "en": "Head of iOS Development, then Frontend Tech Leader, now Tech Lead",
+        "it": "Head of iOS Development, poi Frontend Tech Leader, ora Tech Lead"
+      },
+      "when": {
+        "en": "Zucchetti Group, 2021–today",
+        "it": "Gruppo Zucchetti, 2021–oggi"
+      },
+      "story": {
+        "en": [
+          "A cross-functional team of 15 shipping loyalty and ordering apps, plus the web and backend behind them. My job is architecture, code review and release coordination, with legacy code and greenfield builds running at the same time.",
+          "I began in 2021 with native iOS frameworks, Flutter apps and Flutter plugins, then led a team on Flutter apps for iOS, Android and Windows, mobile and kiosk. When Imagonist joined the Zucchetti Group I stayed on: same product, same people, new owners. I’m still hands-on across the stack, deepest in Flutter."
+        ],
+        "it": [
+          "Un team cross-funzionale di 15 persone che realizza app di loyalty e di ordinazione, oltre al web e al backend che le sostengono. Mi occupo di architettura, code review e coordinamento dei rilasci, mentre codice legacy e progetti nuovi vanno avanti insieme.",
+          "Ho iniziato nel 2021 con framework iOS nativi, app e plugin Flutter; poi ho guidato un team su app Flutter per iOS, Android e Windows, mobile e per chioschi. Quando Imagonist è entrata nel Gruppo Zucchetti sono rimasto: stesso prodotto, stesse persone, nuova proprietà. Ho ancora le mani nel codice su tutto lo stack, soprattutto in Flutter."
+        ]
+      }
+    },
+    {
+      "id": "tannico",
+      "org": "Tannico",
+      "lines": [
+        "Tannico"
+      ],
+      "from": 2021.33,
+      "to": "now",
+      "role": {
+        "en": "Mobile Apps Engineer",
+        "it": "Mobile Apps Engineer"
+      },
+      "when": {
+        "en": "2021–today",
+        "it": "2021–oggi"
+      },
+      "story": {
+        "en": [
+          "I look after the apps already in people’s hands: I supervise and maintain them, then design and build their enhancements.",
+          "I also streamline their whole lifecycle, especially with Flutter. It runs in parallel with my work at Imagonist, and has since May 2021."
+        ],
+        "it": [
+          "Seguo le app già in mano alle persone: le supervisiono e le mantengo, poi ne progetto e ne realizzo le evoluzioni.",
+          "Ne snellisco anche l’intero ciclo di vita, soprattutto con Flutter. È un lavoro che va avanti in parallelo a quello in Imagonist, da maggio 2021."
+        ]
+      }
+    },
+    {
+      "id": "fascino",
+      "org": "Fascino PGT",
+      "lines": [
+        "Fascino PGT"
+      ],
+      "lines_narrow": [
+        "Fascino",
+        "PGT"
+      ],
+      "from": 2015.17,
+      "to": 2021.25,
+      "role": {
+        "en": "WittyTV apps",
+        "it": "App di WittyTV"
+      },
+      "when": {
+        "en": "2015, 2017–2021",
+        "it": "2015, 2017–2021"
+      },
+      "story": {
+        "en": [
+          "I designed the WittyTV iOS app in the spring of 2015, as an iOS Developer.",
+          "In November 2017 I came back as Mobile Apps Engineer, to design and build WittyTV for both iOS and Android, and stayed until March 2021."
+        ],
+        "it": [
+          "Nella primavera del 2015 ho progettato l’app iOS di WittyTV, come iOS Developer.",
+          "A novembre 2017 sono tornato come Mobile Apps Engineer, per progettare e realizzare WittyTV sia su iOS sia su Android, e sono rimasto fino a marzo 2021."
+        ]
+      }
+    },
+    {
+      "id": "tmw",
+      "org": "TuttoMercatoWeb.com",
+      "lines": [
+        "TuttoMercato",
+        "Web.com"
+      ],
+      "from": 2010,
+      "to": 2021.08,
+      "role": {
+        "en": "Head of iOS Apps Line",
+        "it": "Head of iOS Apps Line"
+      },
+      "when": {
+        "en": "2010–2021",
+        "it": "2010–2021"
+      },
+      "story": {
+        "en": [
+          "For eleven years I designed, developed and managed the network’s sports apps for iPhone and iPad.",
+          "They reached millions of users, in the Objective-C era. Design, development, day-to-day management: the whole line was mine to run."
+        ],
+        "it": [
+          "Per undici anni ho progettato, sviluppato e gestito le app sportive del network per iPhone e iPad.",
+          "Le hanno usate milioni di persone, negli anni di Objective-C. Progetto, sviluppo, gestione quotidiana: l’intera linea era affidata a me."
+        ]
+      }
+    },
+    {
+      "id": "blogo",
+      "org": "Blogo.it",
+      "lines": [
+        "Blogo.it"
+      ],
+      "from": 2009.25,
+      "to": 2011.5,
+      "role": {
+        "en": "iPhone Developer",
+        "it": "iPhone Developer"
+      },
+      "when": {
+        "en": "2009–2011",
+        "it": "2009–2011"
+      },
+      "story": {
+        "en": [
+          "I joined in April 2009, right after my thesis internship, to build for the iPhone. From January 2010 until June 2011 it ran in parallel with TuttoMercatoWeb.com."
+        ],
+        "it": [
+          "Sono arrivato ad aprile 2009, subito dopo lo stage per la tesi, per sviluppare su iPhone. Da gennaio 2010 a giugno 2011 è andato avanti in parallelo a TuttoMercatoWeb.com."
+        ]
+      }
+    },
+    {
+      "id": "spk",
+      "org": "Stewed Pears Kingdom",
+      "lines": [
+        "Stewed Pears",
+        "Kingdom"
+      ],
+      "from": 2008.67,
+      "to": 2022,
+      "role": {
+        "en": "Individual iOS Apps Developer",
+        "it": "Individual iOS Apps Developer"
+      },
+      "when": {
+        "en": "2008–2021",
+        "it": "2008–2021"
+      },
+      "story": {
+        "en": [
+          "iOS apps developed on my own, from home. It began in September 2008, together with my thesis internship, and ran alongside every other job until December 2021."
+        ],
+        "it": [
+          "App iOS sviluppate per conto mio, da casa. È cominciato a settembre 2008, insieme allo stage per la tesi, ed è andato avanti accanto a tutti gli altri lavori fino a dicembre 2021."
+        ]
+      }
+    },
+    {
+      "id": "ds",
+      "org": "DS Group",
+      "lines": [
+        "DS Group"
+      ],
+      "from": 2008.67,
+      "to": 2009.25,
+      "role": {
+        "en": "iPhone Developer, thesis internship",
+        "it": "iPhone Developer, stage per la tesi"
+      },
+      "when": {
+        "en": "2008–2009",
+        "it": "2008–2009"
+      },
+      "story": {
+        "en": [
+          "Where it starts: an iPhone internship, from September 2008 to March 2009, to write my bachelor thesis in Computer Engineering at Politecnico di Milano."
+        ],
+        "it": [
+          "Comincia qui: uno stage da iPhone developer, da settembre 2008 a marzo 2009, per scrivere la tesi triennale in Ingegneria Informatica al Politecnico di Milano."
+        ]
+      }
+    }
+  ]
+}

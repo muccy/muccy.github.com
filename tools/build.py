@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""Render the static pages of www.muccy.it from src/.
+
+Run locally and commit the output: GitHub Pages serves the files as they are,
+with no build on the server. Usage: python3 tools/build.py [--check]
+--check exits non-zero when a committed file differs from a fresh render.
+"""
+import hashlib
+import html
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "src"
+OUTPUT = {"en": ROOT / "index.html", "it": ROOT / "it" / "index.html"}
+CLAIMS = ROOT / "docs" / "redesign" / "claims.md"
+# The year of the first app interface the show knows how to draw (assets/js/looks.js)
+FIRST_LOOK = 2008
+PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
+
+# The confidential end clients (CONTEXT.md) and the omitted title (ADR-0001), as the
+# first 16 hex digits of the SHA-256 of their lower-case words (tags and attributes
+# included, entities decoded): this file is served
+# publicly too, so it must not spell them out.
+FORBIDDEN_DIGESTS = {
+    "eefa3980fdf345e9", "c2843de2b71b80ef", "d1f03877336b009a",
+    "3799c47387895e74", "5dac3bca4d4803f4",
+    # the same names written without the space
+    "c0711608bf823626", "9bb47f594c5b5009", "7aa764d77ff4ffec",
+    # one brand's long form
+    "6e6abd00733d5b74",
+}
+# Social cards were removed on purpose (commit 6c85059).
+SOCIAL_META = re.compile(r"""(property|name)\s*=\s*["']?(og|twitter):""", re.I)
+
+
+def digest(text):
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def require(condition, message):
+    """A guard that holds under python -O too, unlike assert."""
+    if not condition:
+        sys.exit(message)
+
+
+def assert_publishable(name, page):
+    raw = html.unescape(page).lower()
+    # As written (attributes count), with tags as spaces and with tags removed (markup can
+    # split a name, even inside a word); runs of single letters are read as one word (initials)
+    for text in (raw, re.sub(r"<[^>]*>", " ", raw), re.sub(r"<[^>]*>", "", raw)):
+        words = re.findall(r"[a-z]+", text)
+        words += [re.sub(r"\W", "", run) for run in re.findall(r"\b[a-z](?:\W{1,2}[a-z]\b)+", text)]
+        for i, word in enumerate(words):
+            pair = words[i:i + 2]
+            for phrase in {word, " ".join(pair), "".join(pair)}:
+                for form in {phrase, phrase.removesuffix("s")}:
+                    require(digest(form) not in FORBIDDEN_DIGESTS, f"{name}: forbidden term at word {i}")
+    require(not SOCIAL_META.search(page), f"{name}: social-card meta")
+
+
+# Copy that lands in attributes stays plain text; everything else is typeset.
+ATTRIBUTE_KEYS = {
+    "lang", "path", "other_lang_path", "other_lang_code", "other_lang_name", "title",
+    "meta_description", "nav_label", "word_label", "word_hint", "sound_label",
+    "hero_line1", "hero_line2", "say_sound_off",
+}
+
+
+def typeset(text, lang):
+    """Escape for HTML and keep lines from ending badly: hyphenated words, year
+    ranges and the title "Tech Lead" stay whole, a figure stays with what it counts, and short
+    function words (EN "I", "the", "to"…; IT "il", "nel", one-letter words…) and a
+    sentence's short first word stay with the word after them. Where no rule
+    fits, the copy in src/ carries a hand-placed no-break space (U+00A0)."""
+    text = html.escape(text)
+    text = re.sub(r"(?<![\w-])(\w+(?:-\w+)+)(?![\w-])", r'<span class="nb">\1</span>', text)
+    # A year range never breaks at its dash ("2005–2009", "2021–today")
+    text = re.sub(r"\b(\d{4}–(?:\d{4}|today|oggi))\b", r'<span class="nb">\1</span>', text)
+    # A figure stays with the word it counts ("15 people", "20+ brands")
+    text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w|<)","\\1\u00a0", text)
+    # Names and titles stay whole (a company name may break like any phrase)
+    text = re.sub(r"\b(Tech Lead|Marco Muccinelli)\b",
+                  lambda m: f'<span class="nb">{m.group(1)}</span>', text)
+    # ...and a short function word stays with the word after it, so no line ends on "the" or "il"
+    if lang == "en":
+        # ("I" stays with the verb after it)
+        text = re.sub(r"(?<=\s)I (?=\w)", "I\u00a0", text)
+        text = re.sub(r"(?<![^\s\u00a0])(the|to|in|a|of) (?=\w|<)", "\\1\u00a0", text)
+    if lang == "it":
+        text = re.sub(r"(?<![^\s\u00a0])(il|nel|la|della|al|gli|le|lo|un|una|in) (?=\w|<)", "\\1\u00a0", text)
+        # ("di", "su" and "dal" only before a figure or a platform: "di 15 persone", "su iOS", "dal 2008")
+        text = re.sub(r"(?<![^\s\u00a0])(di|su|dal) (?=\d|iOS\b)", "\\1\u00a0", text)
+        # (and a one-letter word always: a stranded "e" is worse than a short block)
+        text = re.sub(r"(?<=\s)([ieaèo]) ", "\\1\u00a0", text)
+    # A sentence never ends a line on its first short word ("…sostengono. Mi")
+    text = re.sub(r"(?<=[.:;] )(\w{1,2}) ", "\\1\u00a0", text)
+    return text
+
+
+def pick(value, lang):
+    """A copy value is either shared by every language or a {lang: text} map."""
+    return value[lang] if isinstance(value, dict) else value
+
+
+def title_lines(lines):
+    """A display title: one block per line, with a space between two lines unless they are one word."""
+    return "".join(f"<span>{html.escape(line)}</span>" for line in lines)
+
+
+def spaced(name, lines):
+    """The lines as text that still reads as the name when the markup is stripped."""
+    require(name in ("".join(lines), " ".join(lines)), f"{name}: its lines say something else")
+    return lines if name == "".join(lines) else [line + " " for line in lines[:-1]] + lines[-1:]
+
+
+def heading(key, lines, narrow=None):
+    """An h2 that the show redraws; data-narrow is how it breaks on a phone, when that differs."""
+    attribute = f' data-narrow="{html.escape("|".join(narrow))}"' if narrow else ""
+    return f'<h2 data-t="{key}"{attribute}>{title_lines(lines)}</h2>'
+
+
+def render_jobs(work, lang):
+    now = work["now"]
+    sections = []
+    for job in work["jobs"]:
+        def text(value):
+            return typeset(pick(value, lang), lang)
+        name, end = job["org"], now if job["to"] == "now" else job["to"]
+        require(FIRST_LOOK <= job["from"] < end <= now, f"{job['id']}: {job['from']}..{end} outside {FIRST_LOOK}..now")
+        narrow = job.get("lines_narrow")
+        if narrow:
+            spaced(name, narrow)
+        story = "".join(f"<p>{typeset(p, lang)}</p>" for p in job["story"][lang])
+        sections.append(
+            f'<section class="job" id="{job["id"]}" data-from="{job["from"]}" data-to="{end}">\n'
+            f'{heading(job["id"], spaced(name, job["lines"]), narrow)}\n'
+            f"{still(job['id'])}\n"
+            f'<div class="body"><p class="role" data-t="{job["id"]}_role">{text(job["role"])} <small>{text(job["when"])}</small></p>\n'
+            f'<div class="story" data-t="{job["id"]}_story">{story}</div></div>\n</section>'
+        )
+    return "\n\n".join(sections)
+
+
+def still(name):
+    """The section's object as an image, for browsers that run no scripts or cannot draw the show."""
+    return f'<noscript><img class="still" src="/assets/img/{name}.webp" alt=""{image_size(ROOT / "assets/img" / (name + ".webp"))} loading="lazy"></noscript>'
+
+
+def image_size(path):
+    """Width and height of a WebP with transparency (VP8X), so the page never moves while it loads."""
+    head = path.read_bytes()[:30]
+    require(head[12:16] == b"VP8X", f"{path.name}: expected a WebP with transparency")
+    width, height = (int.from_bytes(head[i:i + 3], "little") + 1 for i in (24, 27))
+    return f' width="{width}" height="{height}"'
+
+
+def render_jsonld(copy):
+    person = {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Marco Muccinelli",
+        "jobTitle": "Tech Lead",
+        "description": copy["jsonld_description"],
+        "url": "https://www.muccy.it" + copy["path"],
+        "email": "muccymac@gmail.com",
+        "sameAs": [
+            "https://www.linkedin.com/in/muccy/",
+            "https://medium.com/@muccy",
+            "https://github.com/muccy",
+        ],
+        "knowsAbout": [
+            "Flutter", "Dart", "iOS Development", "Swift", "Objective-C",
+            "Mobile Architecture", "Technical Leadership", "REST APIs",
+            "Cross-platform Development",
+        ],
+        "knowsLanguage": ["it", "en", "fr"],
+        "alumniOf": {"@type": "EducationalOrganization", "name": "Politecnico di Milano"},
+    }
+    return json.dumps(person, ensure_ascii=False, indent=2).replace("</", "<\\/")
+
+
+def render(lang, template, copy, work):
+    values = {
+        k: html.escape(v) if k in ATTRIBUTE_KEYS else typeset(v, lang)
+        for k, v in copy.items()
+    }
+    for name in ("good", "background", "contact"):
+        lines = copy[f"{name}_title"].split("|")
+        narrow = copy.get(f"{name}_title_narrow")
+        values[f"{name}_title"] = heading(name, spaced(" ".join(lines), lines), narrow and narrow.split("|"))
+    for name in ("top", "good", "background", "contact"):
+        values[f"{name}_still"] = still(name)
+    values["jobs"] = render_jobs(work, lang)
+    # What the show says while it runs, for assets/js/say.js
+    values["say"] = json.dumps({k.removeprefix("say_"): v for k, v in copy.items() if k.startswith("say_")},
+                               ensure_ascii=False).replace("</", "<\\/")
+    values["modules"] = "\n\t".join(f'<link rel="modulepreload" href="/{path.relative_to(ROOT)}">'
+                                    for path in sorted((ROOT / "assets/js").glob("*.js")))
+    values["jsonld"] = render_jsonld(copy)
+    values["now"] = str(work["now"])
+    template = template.replace("{{buttons}}", (SRC / "buttons.html").read_text().rstrip())
+    missing = set(PLACEHOLDER.findall(template)) - values.keys()
+    require(not missing, f"{lang}: no copy for {sorted(missing)}")
+    return PLACEHOLDER.sub(lambda m: values[m.group(1)], template)
+
+
+def cell(text):
+    # (plain spaces: the copy's hand-placed no-break spaces would defeat a search of the map)
+    return text.replace("|", "\\|").replace("\n", " ").replace("\u00a0", " ")
+
+
+def render_claims(copies, work, sources):
+    missing = (copies["en"].keys() - sources["copy"].keys()) | (
+        {job["id"] for job in work["jobs"]} - sources["jobs"].keys()
+    )
+    require(not missing, f"no source for {sorted(missing)}")
+    lines = [
+        "# Claims",
+        "",
+        "Every sentence on www.muccy.it and its source. Generated by `tools/build.py` from",
+        "`src/copy.json`, `src/jobs.json` and `src/sources.json`: edit those, not this file.",
+        "",
+        sources["_legend"],
+        "",
+        "## Page copy",
+        "",
+        "| Key | English | Italiano | Source |",
+        "| --- | --- | --- | --- |",
+    ]
+    for key, source in sources["copy"].items():
+        require(key in copies["en"], f"source for unknown key {key}")
+        if source == "ui":
+            source = "Interface text"
+        en, it = (copies[lang][key] for lang in ("en", "it"))
+        lines.append(f"| `{key}` | {cell(en)} | {cell(it)} | {cell(source)} |")
+    lines += ["", "## Jobs", "", "| Job | English | Italiano | Source |", "| --- | --- | --- | --- |"]
+    for job in work["jobs"]:
+        def text(lang):
+            return " ".join([f"{job['org']}; {pick(job['role'], lang)}; {pick(job['when'], lang)}.", *job["story"][lang]])
+        lines.append(f"| `{job['id']}` | {cell(text('en'))} | {cell(text('it'))} | {cell(sources['jobs'][job['id']])} |")
+    lines += ["", "## Fixed in the template", "", "| Text | Source |", "| --- | --- |"]
+    lines += [f"| {cell(k)} | {cell(v)} |" for k, v in sources["template"].items()]
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    check = "--check" in sys.argv[1:]
+    template = (SRC / "page.html").read_text()
+    copies = json.loads((SRC / "copy.json").read_text())
+    work = json.loads((SRC / "jobs.json").read_text())
+    sources = json.loads((SRC / "sources.json").read_text())
+    require(copies["en"].keys() == copies["it"].keys(), "EN and IT copy keys differ")
+    files = {OUTPUT[lang]: render(lang, template, copies[lang], work) for lang in OUTPUT}
+    files[CLAIMS] = render_claims(copies, work, sources)
+    for out, text in files.items():
+        assert_publishable(out.name, text)
+    for name in ("humans.txt", "ai.txt", "robots.txt", "sitemap.xml",
+                 "src/copy.json", "src/jobs.json", "src/sources.json",
+                 "assets/css/site.css", *(f"assets/js/{path.name}" for path in (ROOT / "assets/js").glob("*.js"))):
+        assert_publishable(name, (ROOT / name).read_text())
+    # The dated files move together (CLAUDE.md: update them with each content change)
+    dates = {name: set(re.findall(r"\d{4}-\d{2}-\d{2}", (ROOT / name).read_text()))
+             for name in ("sitemap.xml", "humans.txt", "ai.txt")}
+    require(all(len(found) == 1 for found in dates.values()) and len(set().union(*dates.values())) == 1,
+            f"sitemap, humans.txt and ai.txt need one and the same date: {dates}")
+    stale = []
+    for out, text in files.items():
+        if check:
+            if not out.exists() or out.read_text() != text:
+                stale.append(str(out.relative_to(ROOT)))
+        else:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text)
+    if stale:
+        sys.exit(f"stale, run tools/build.py: {', '.join(stale)}")
+
+
+if __name__ == "__main__":
+    main()

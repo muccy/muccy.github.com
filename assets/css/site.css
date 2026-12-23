@@ -1,0 +1,172 @@
+/* www.muccy.it. Without the "js" class this is a complete page; with it, assets/js draws the titles and the objects. */
+
+/* Roboto Flex (OFL): the variable text face, and its black weight cut at five widths for the titles */
+@font-face { font-family: "Roboto Flex"; src: url("/assets/fonts/roboto-flex.woff2") format("woff2"); font-weight: 100 1000; font-display: swap; }
+@font-face { font-family: "Black 40"; src: url("/assets/fonts/roboto-flex-black-40.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Black 60"; src: url("/assets/fonts/roboto-flex-black-60.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Black 80"; src: url("/assets/fonts/roboto-flex-black-80.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Black 105"; src: url("/assets/fonts/roboto-flex-black-105.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Black 151"; src: url("/assets/fonts/roboto-flex-black-151.woff2") format("woff2"); font-display: swap; }
+
+:root {
+	color-scheme: light;
+	--ink: #22062e;
+	--paper: #eceaf3;
+	--card: #fff;
+	--gutter: max(clamp(18px, 3vw, 44px), (100% - 1280px) / 2);
+	--floor: clamp(92px, 14vh, 128px);
+}
+
+/* The colours of each section, read by assets/js/looks.js too: the sky behind the glass, the ground and
+   the letters of the bold years, the page of the glossy ones. The last look is the one that stays. */
+section { background: var(--sky, var(--bold, var(--gloss))); }
+#top { --sky: #dbccff; }
+#imagonist { --sky: #b3edc9; --bold: #ffc70d; --bold-letters: #009e80; }
+#tannico { --sky: #ffc7b3; --bold: #ff943d; --bold-letters: #990a47; }
+#fascino { --bold: #5cd4db; --bold-letters: #5c1acc; }
+#tmw { --bold: #40cc78; --bold-letters: #fff7cc; }
+#blogo { --gloss: #fff6b3; }
+#spk { --bold: #ff9db0; --bold-letters: #8c0a3a; }
+#ds { --gloss: #c0dcf7; }
+#good { --sky: #d1c2ff; }
+#background { --sky: #ffe48f; }
+#contact { --sky: #ffc4e0; }
+
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+	font: 500 clamp(17px, 1.25vw, 20px) / 1.45 "Roboto Flex", system-ui, sans-serif;
+	color: var(--ink);
+	overflow-x: hidden;
+	-webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1.5px; }
+:is(a, button, input):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 8px; }
+.nb { white-space: nowrap; }
+.skip { position: absolute; left: var(--gutter); top: -100px; z-index: 10; padding: .6em 1.2em; border-radius: 99px; background: var(--ink); color: #fff; }
+.skip:focus-visible { top: 14px; border-radius: 99px; }
+
+section { position: relative; min-height: 100svh; display: flex; flex-direction: column; overflow: hidden; }
+section > canvas { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: pointer; }
+section > * { position: relative; z-index: 1; }
+
+header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.6em; padding: 22px var(--gutter); font-weight: 650; }
+nav { display: flex; gap: 1.6em; }
+nav a { text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+
+h1, h2 {
+	padding: 0 var(--gutter);
+	margin-bottom: var(--floor);
+	font: 400 clamp(46px, 12vw, 200px) / .9 "Black 80", "Roboto Flex", sans-serif;
+	pointer-events: none;
+	user-select: none;
+}
+h1 span, h2 span { display: block; white-space: nowrap; }
+#top { min-height: max(100svh, 600px); }
+#top h1 { margin-top: clamp(4px, 2vh, 26px); }
+.job { min-height: 0; }
+.job h2 { margin-top: clamp(66px, 9vh, 92px); }
+
+.low { margin-top: auto; padding: 0 var(--gutter) clamp(22px, 4vh, 40px); display: flex; justify-content: space-between; align-items: flex-end; gap: 20px 48px; }
+.lede { max-width: 58ch; text-wrap: pretty; }
+.controls { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; font-weight: 650; }
+form { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 22px; border-radius: 99px; background: var(--card); box-shadow: inset 0 0 0 2px var(--ink); }
+input { width: 9.5em; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; font-size: 20px; outline-offset: 6px; }
+input::placeholder { color: color-mix(in srgb, var(--ink) 62%, transparent); opacity: 1; font-weight: 600; }
+button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font: inherit; white-space: nowrap; cursor: pointer; }
+.buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; }
+.status { min-height: 1.45em; margin-right: 6px; text-align: right; font-variant-numeric: tabular-nums; }
+.round { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border-radius: 99px; background: var(--card); color: var(--ink); transition: background .15s, color .15s; }
+.round:focus-visible { border-radius: 99px; }
+.round:hover, .round[aria-pressed=true] { background: var(--ink); color: #fff; }
+.round .waves, .round[aria-pressed=true] .cross { display: none; }
+.round[aria-pressed=true] .waves { display: inline; }
+/* The same two buttons, once the first page has scrolled away */
+.dock { position: fixed; right: var(--gutter); bottom: 18px; z-index: 9; display: flex; gap: 8px; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+.dock.on { opacity: 1; visibility: visible; }
+
+@media (min-width: 1400px) {
+	/* there is room for them beside the text instead of over it */
+	.dock { flex-direction: column; right: calc(var(--gutter) / 2 - 23px); }
+}
+
+.era { position: absolute; left: var(--gutter); top: clamp(26px, 5.5vh, 52px); font-weight: 650; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.era.on { opacity: 1; }
+.body { padding: 0 var(--gutter) clamp(44px, 7vh, 72px); display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px 24px; }
+.role { grid-column: 1 / 6; font-weight: 800; font-size: clamp(23px, 2.35vw, 38px); line-height: 1.12; letter-spacing: -.012em; text-wrap: balance; }
+.role small { display: block; margin-top: .5em; font-size: clamp(16px, 1.2vw, 19px); font-weight: 600; letter-spacing: 0; }
+.story { grid-column: 7 / 13; max-width: 58ch; text-wrap: pretty; }
+.story p + p { margin-top: .8em; }
+.points, .facts { grid-column: 1 / 13; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+.points { padding: 0; list-style: none; }
+.points li { font-weight: 700; font-size: clamp(20px, 1.65vw, 27px); line-height: 1.2; letter-spacing: -.008em; text-wrap: pretty; }
+.facts dt { font-weight: 800; }
+.facts dd { margin: .2em 0 0; text-wrap: pretty; }
+.points + .facts { margin-top: 14px; }
+#good .facts > div { grid-column: span 2; }
+#background .facts { font-size: clamp(17px, 1.4vw, 22px); }
+
+.mail { grid-column: 1 / 13; justify-self: start; font-weight: 800; font-size: clamp(29px, 7vw, 120px); line-height: 1; letter-spacing: -.03em; text-decoration-thickness: .045em; text-underline-offset: .13em; text-decoration-skip-ink: none; }
+.more { grid-column: 1 / 13; display: flex; flex-wrap: wrap; gap: 8px 28px; font-weight: 650; }
+.more span { font-weight: 500; }
+.colophon { grid-column: 1 / 13; margin-top: 14px; padding-right: 116px; }
+
+@media (max-width: 1100px) {
+	.status { flex: 1 0 100%; margin: 0; }
+	.points, .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	#good .facts > div { grid-column: auto; }
+}
+@media (max-width: 760px) {
+	:root { --floor: 84px; }
+	nav { gap: 1.1em; }
+	.role, .story { grid-column: 1 / 13; }
+	.points { grid-template-columns: 1fr; gap: 18px; }
+	.facts { grid-template-columns: 1fr; gap: 18px; }
+	#good .facts > div { grid-column: auto; }
+	.low { flex-direction: column; align-items: stretch; }
+	.controls { align-items: stretch; }
+	input { flex: 1; width: 0; min-width: 0; }
+	.buttons { justify-content: flex-start; }
+	.status { text-align: left; }
+	:is(#ds, #good, #background) .body { padding-bottom: 56px; }
+}
+
+/* While the show runs: the titles stay in the page, for readers and robots, under the ones it draws */
+.js .job { background: var(--paper); }
+.js :is(h1, h2) { overflow: hidden; }
+.js .drawn :is(h1, h2) { color: transparent; }
+.js section:not(.drawn) > canvas { display: none; }
+/* The first title waits for its pen instead of showing twice, but never for longer than this */
+.js #top:not(.drawn) h1 { color: transparent; animation: wait 0s 5s forwards; }
+@keyframes wait { to { color: var(--ink); } }
+
+/* The plain page: no scripts, or no way to draw. Each object is an image beside its title. */
+html:not(.js) :is(form, .status, .sound, .dock) { display: none; }
+html:not(.js) noscript { display: contents; }
+html:not(.js) :is(h1, h2) { margin-bottom: clamp(40px, 9vh, 90px); }
+html:not(.js) { --still: min(44svh, 26vw, 380px); }
+html:not(.js) .job { justify-content: flex-end; min-height: min(78svh, 720px); }
+html:not(.js) .job h2 { margin-top: auto; padding-top: max(66px, var(--still) + 80px - .9em - clamp(40px, 9vh, 90px)); font-size: clamp(46px, 9.4vw, 150px); }
+.still { position: absolute; z-index: 0; right: var(--gutter); top: 48px; width: auto; height: var(--still); }
+#top .still { inset: auto 0 clamp(120px, 20vh, 190px); margin: auto; height: min(33svh, 60vw, 360px); }
+html:not(.js) #top::before { content: ""; position: absolute; inset: auto 0 clamp(150px, 26vh, 250px); z-index: 0; height: min(26svh, 34vw, 270px); background: url("/assets/img/ribbon.svg") center / 100% 100%; }
+@media (max-width: 760px) {
+	html:not(.js) .job { min-height: 0; }
+	html:not(.js) .job h2 { padding-top: 48px; margin-bottom: 20px; }
+	.still { position: static; align-self: center; margin-bottom: 28px; height: min(34svh, 62vw); }
+	#top .still { position: relative; inset: auto; margin: 0 auto 28px; }
+	html:not(.js) #top::before { inset: auto 0 330px; }
+}
+
+@media print {
+	body { font-size: 10.5pt; }
+	section > canvas, .controls, .dock, .era, .still, nav, #top::before { display: none !important; }
+	section, #top { min-height: 0 !important; padding: 10px 0; break-inside: avoid; background: none !important; }
+	header, .low, .body { padding: 0 var(--gutter); }
+	:is(h1, h2) { height: auto !important; margin: 0 0 8px !important; padding-top: 0 !important; font-size: 22pt !important; color: var(--ink) !important; }
+	:is(h1, h2) span { display: inline; }
+	.role, .points li { font-size: 13pt; }
+	.points, .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; }
+	.mail { font-size: 18pt; }
+}
