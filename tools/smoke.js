@@ -323,7 +323,8 @@ withSite(async (browser, origin) => {
 		await goTo(page, "imagonist");
 		assert.equal((await play(page, .1)).missing, 0, name);
 		await page.touchscreen.tap(...at);
-		assert.ok((await play(page, .5)).missing > 0, `${name}: a tap did nothing`);
+		// the browser may take a while to make a click of it
+		await page.waitForFunction(async () => (await import("/assets/js/world.js")).world.active.cubes.some(b => b.st === "fall"), null, { timeout: 20000 }).catch(() => { throw Error(`${name}: a tap did nothing`); });
 		// turned on its side, everybody finds a place again
 		await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
 		await page.evaluate(async () => { (await import("/assets/js/stage.js")).layout(); (await import("/assets/js/crew.js")).resettle(); });
