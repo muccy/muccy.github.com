@@ -51,6 +51,7 @@
     "say_sound_off": "Turn sound on",
     "say_letters_to_inflate": "Letters to inflate: {n}",
     "say_team_up": "{n} of 15 up",
+    "say_word": "The title now says: {n}",
     "say_done": "Shipped. Go on, pop a letter.",
     "say_done_still": "Shipped."
   },
@@ -106,6 +107,7 @@
     "say_sound_off": "Accendi il suono",
     "say_letters_to_inflate": "Lettere da gonfiare: {n}",
     "say_team_up": "In piedi: {n} su 15",
+    "say_word": "Ora il titolo dice: {n}",
     "say_done": "In produzione. Tocca una lettera.",
     "say_done_still": "In produzione."
   }

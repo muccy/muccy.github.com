@@ -44,7 +44,9 @@ function worker(s, m, at) {
 	};
 }
 function cube([x, y, z], half, tint, matrix, { flash = 0, ghost = 0, front = z, order = 0 } = {}, at) {
-	const e = half * 1.75, box = around([at(x - e, y - e, z + half), at(x + e, y + e, z + half)], 2);
+	const e = half * 1.75, back = [y - half * 1.05, z - half * 1.45];
+	// seen from above, the far edge of its top is higher on the screen than the near one
+	const box = around([at(x - e, y - e, z + half), at(x + e, y + e, z + half), at(x - e, ...back), at(x + e, ...back)], 2);
 	return { z: front, order, draw: () => put(box, [x, y, z, 7], matrix, undefined, undefined, [0, ghost, flash, tint], [half, 0, 0, 0]) };
 }
 /** A soft round shadow on the floor, under something at this height. */
@@ -52,14 +54,17 @@ function shade(s, x, y, z, reach, size, at) {
 	put(around(SIDES.flatMap(i => SIDES.map(j => at(x + i * reach, s.floor, z + j * reach))), 2), [x, y, z, 5], UPRIGHT, [0, 0, 0, size]);
 }
 
+/** The cubes behind the gaps, where everything around them is in place. */
+const stuffed = s => s.stuffing.filter(({ next }) => next.every(b => b.st === "set"));
 const cells = new Uint8Array(GRID ** 3);
 /** Tells the graphics card which cells of the object are full, when that has changed. */
 function fill(s) {
+	const solid = s.cubes.filter(b => b.st === "set").concat(stuffed(s));
 	const state = s.cubes.map(b => b.st === "set" ? b.live ? `${b.live.map(v => Math.round(v * 4))}` : 1 : 0).join();
 	if (state === s.filled) return;
 	s.filled = state;
 	cells.fill(0);
-	for (const b of s.cubes) if (b.st === "set") {
+	for (const b of solid) {
 		const [x, y, z] = b.cell.map((v, i) => Math.round(v + (b.live?.[i] || 0)));
 		if (Math.abs(x) <= HALF && Math.abs(z) <= HALF && y >= 0 && y < GRID) cells[((z + HALF) * GRID + y) * GRID + x + HALF] = 255;
 	}
@@ -85,6 +90,7 @@ function thing(s, at, bare, eye) {
 		if (!bare && !home) shade(s, b.x, b.y + half, b.z, half * 1.35 * (1 + Math.max(0, s.floor - b.y - half) * .012), half * 3.6, at);
 		things.push(cube([b.x, b.y, b.z], half, b.dyed ?? b.tint, home ? matrix : euler(b.rx, b.ry, b.rz), { flash: b.flash, ...(home && depth(place)) }, at));
 	}
+	for (const b of stuffed(s)) { const place = seat(s, b); things.push(cube(place, half, b.dyed ?? b.tint, matrix, depth(place), at)); }
 	return things;
 }
 /** What is left of a burst letter: fourteen crumbs that fly outwards and fall. */

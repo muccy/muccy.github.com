@@ -81,18 +81,22 @@ function look(dt) {
 			wipe(s, dt);
 		}
 	}
+	if (best !== world.active) world.restless = true;
 	world.active = best;
 }
 /** Shipped: everybody cheers, and one wave runs through the word, letters and team together. */
-function celebrate(s, dt) {
-	s.party -= dt;
-	if (missing(s)) { s.built = false; return; }
-	if (!s.built) {
-		s.built = true;
+function finish(s) {
+	const done = !missing(s);
+	if (done && !s.built) {
 		s.wave = s.looks.length < 2 ? .001 : 0;
 		s.party = 1.3;
 		s.since = Math.max(s.since, .9);
 	}
+	s.built = done;
+}
+/** The party goes on to its end even where the reader has just left. */
+function celebrate(s, dt) {
+	s.party -= dt;
 	if (!s.wave || calm) return;
 	const front = () => (s.wave - .35) / .9 * s.w, before = front();
 	s.wave += dt;
@@ -136,10 +140,19 @@ export function step(dt) {
 	}
 	for (const shred of shreds) shred.t += dt / .4;
 	while (shreds[0]?.t > 1) shreds.shift();
-	for (const s of sections) if (s.cubes.length) { s.yaw = turn(s); moveObject(s, dt, s.yaw); spread(s); }
-	celebrate(active, dt);
+	for (const s of sections) if (s.cubes.length) { s.yaw = turn(s); moveObject(s, s.visible ? dt : 0, s.yaw); spread(s); }
+	finish(active);
+	for (const s of sections) celebrate(s, dt);
 	const text = status();
 	if (counter.textContent !== text) counter.textContent = text;
 	dock.classList.toggle("on", hero.rect.bottom < innerHeight * .4 && (innerWidth >= MARGINS || goingBack()));
 	if (!calm) world.sway += (clamp((hand.x / innerWidth - .5) * 2, -1, 1) - world.sway) * toward(4, dt);
+}
+
+/** With reduced motion everybody is found in place: what they do to get there happens at once, unseen. */
+export function settle() {
+	const { time } = world;
+	for (let i = 0; i < 180; i++) step(1 / 60);
+	world.time = time;
+	world.restless = false;
 }

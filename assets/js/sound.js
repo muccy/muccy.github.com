@@ -61,6 +61,8 @@ export function toggle() {
 	return on;
 }
 export const isOn = () => on;
+/** Nobody is listening for a while: the sound sleeps, and wakes only if it was on. */
+export function hush(quiet) { if (context && on) { if (quiet) context.suspend(); else context.resume(); } }
 
 function from(x, out) {
 	const pan = context.createStereoPanner();

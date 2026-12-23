@@ -13,6 +13,9 @@ import { topple } from "./crew.js";
 const onObject = (s, x, y) => s.cubes.some(b => b.st === "set" && b.seen && Math.abs(b.seen[0] - x) < s.cube * 1.4 && Math.abs(b.seen[1] - y) < s.cube * 1.6);
 const busy = target => target.closest?.("a, button, input");
 
+/** Whoever of the team is at a point of the section. */
+const someone = (s, X, Y) => team.find(m => m.sec === s && Math.abs(m.x - X) < s.unit * .55 && Math.abs(s.floor + m.y - s.unit * .4 - Y) < s.unit * .8);
+
 /** The section at a point of the window, the point in it, and the letter there. */
 function under(x, y) {
 	const s = sections.find(({ visible, rect }) => visible && y >= rect.top && y <= rect.bottom);
@@ -37,6 +40,7 @@ function move(e) {
 	const there = e.pointerType === "mouse" && !busy(e.target) && under(hand.x, hand.y), over = there && onObject(there.s, there.X, there.Y) ? there.s : null;
 	if (over && over !== hand.object) act(over);
 	hand.object = over;
+	if (e.pointerType === "mouse") document.documentElement.classList.toggle("over", !calm && !!there && !!(over || there.l || someone(there.s, there.X, there.Y)));
 }
 
 /** Where the pointer went down. */
@@ -51,11 +55,11 @@ function press({ clientX: x, clientY: y }) {
 function tap(e) {
 	const hit = !calm && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < STILL && !busy(e.target) && under(e.clientX, e.clientY);
 	if (!hit) return;
-	const { s, l, X, Y } = hit, S = s.unit, crew = team.filter(m => m.sec === s);
+	const { s, l, X, Y } = hit, m = someone(s, X, Y);
 	if (onObject(s, X, Y)) blast(s, X, Y);
-	else if (s.hero && crew.some(m => m.st === "on" && Math.abs(m.x - X) < S * .6 && Math.abs(s.floor + m.y - S * .4 - Y) < S * .8)) topple(s, X);
+	else if (s.hero && m?.st === "on") topple(s, X);
 	else if (l) hurt(s, l, l.x - X);
-	else if (Y > s.floor - S * 1.2 && Y < s.floor + 60) for (const m of crew) if (Math.abs(m.x - X) < S * .5) m.vy = -S * 6;
+	else if (m) m.vy = -s.unit * 6;
 }
 
 const PLAINER = { Ł: "L", ł: "l", Đ: "D", đ: "d", ı: "i", Œ: "OE", œ: "oe" };
@@ -69,7 +73,9 @@ function ask(field) {
 		crewOf(hero).forEach(release);
 		hero.formation++;
 	}
-	setWord(clean(field.value) || null);
+	const word = clean(field.value) || null;
+	setWord(word);
+	$(".told").textContent = say("word", word || $("h1").textContent.trim());
 	field.blur();
 }
 

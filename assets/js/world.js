@@ -20,6 +20,8 @@ export const world = {
 	quality: 1,
 	/** the browser has taken the graphics card away */
 	paused: false,
+	/** somebody has to go somewhere else than where they stand */
+	restless: true,
 };
 /** The visitor's hand, in window coordinates (where it is supposed to be until it is seen), the letter it is on, and the section whose object it is on. */
 export const hand = { x: innerWidth * .35, y: innerHeight * .25, seen: false, letter: null, object: null };
@@ -27,6 +29,7 @@ export const hand = { x: innerWidth * .35, y: innerHeight * .25, seen: false, le
 /**
  * A section. Lengths are CSS pixels from its top left corner; z comes towards the reader.
  * letters and cubes have a state "st": letters spec, grow, rise, set, fall, carried, fly; cubes spec, carried, fly, set, fall.
+ * stuffing: cubes seen only through the gaps between the others; nobody carries them, they are there when their neighbours are.
  * "spec" is what has been asked for and is not there yet, "set" is what is in its place.
  */
 export const sections = [...document.querySelectorAll("section")].map((el, n) => {
@@ -37,9 +40,9 @@ export const sections = [...document.querySelectorAll("section")].map((el, n) =>
 		/** how many of its looks have arrived, how long ago the last did, and how far each has wiped across (0 to 1) */
 		shown: 0, since: 0, wipe: [], edges: [0, 0, 0, 0],
 		/** size: of the title's letters; no other title is bigger than the first page's on a phone */
-		letters: [], cubes: [], size: 0,
-		/** the object: where it stands, how far into its act it is, how long until the next and how many it has done, which cells the light knows of */
-		pose: null, act: null, rest: 0, acts: 0, grid: null, filled: "",
+		letters: [], cubes: [], stuffing: [], size: 0,
+		/** the object: where it stands, how far into its act it is, how long until the next and how many it has done, how much of its leap there is room for, which cells the light knows of */
+		pose: null, act: null, rest: 0, acts: 0, leap: 1, grid: null, filled: "",
 		/** which formation the team makes; how much of the studio's light is on */
 		formation: 0, dawn: hero && !calm ? 0 : 1,
 		/** seconds of cheering left; seconds before the team stands up again after a fall */

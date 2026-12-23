@@ -11,11 +11,15 @@ const carve = (x0, x1, y0, y1, z0, z1, colour) => range(y0, y1).flatMap(y => ran
 	const c = colour(x, y, z);
 	return c ? [[x, y, z, c]] : [];
 })));
-const SIDES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-/** Leaves out the cubes that have a neighbour on every side: nobody would ever see them. */
+export const AROUND = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const EDGES = [-1, 1].flatMap(a => [-1, 1].flatMap(b => [[a, b, 0], [a, 0, b], [0, a, b]]));
+/**
+ * Leaves out the cubes that have a neighbour on every side and along every edge: nobody would ever see them.
+ * Those that show only through the gap along an edge get a fifth value, true: they are there, but nobody has to bring them.
+ */
 const shell = cells => {
-	const full = new Set(cells.map(cell => cell.slice(0, 3).join()));
-	return cells.filter(([x, y, z]) => !SIDES.every(([a, b, c]) => full.has([x + a, y + b, z + c].join())));
+	const full = new Set(cells.map(cell => cell.slice(0, 3).join())), shut = (cell, places) => places.every(place => full.has(place.map((v, i) => v + cell[i]).join()));
+	return cells.filter(cell => !shut(cell, AROUND) || !shut(cell, EDGES)).map(cell => shut(cell, AROUND) ? [...cell, true] : cell);
 };
 const column = (x, from, to, z, c) => range(from, to).map(y => [x, y, z, c]);
 /** A round body: one radius per level, from the floor up; colour(x, y, z) dyes it. */

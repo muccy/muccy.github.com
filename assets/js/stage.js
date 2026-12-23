@@ -2,7 +2,7 @@
 import { $, calm, clamp, narrow, wide } from "./util.js";
 import { ZERO, gl } from "./gpu.js";
 import { balance, fit, typeset } from "./glyphs.js";
-import { COLOURS, HALF, THINGS, TURNED, range } from "./things.js";
+import { AROUND, COLOURS, HALF, THINGS, TURNED, range } from "./things.js";
 import { DISTANCE, EYE, TEAM, crewOf, hero, release, sections, team, world } from "./world.js";
 import { moveObject } from "./acts.js";
 
@@ -111,7 +111,7 @@ export const turn = s => TURNED[s.id] + (calm ? 0 : .16 * Math.sin(world.time * 
 function setThing(s) {
 	const { stage } = s, cells = THINGS[s.id](), was = s.cubes, most = i => Math.max(...cells.map(cell => Math.abs(cell[i]))) + .5;
 	const X = most(0), Z = most(2), high = Math.max(...cells.map(cell => cell[1])) + 1, c = Math.cos(TURNED[s.id]), n = Math.abs(Math.sin(TURNED[s.id]));
-	const wide = 2 * (X * c + Z * n), deep = X * n + Z * c, unit = Math.min((stage.x1 - stage.x0) / wide, stage.height / (high + deep * (narrow() ? .8 : .4)), innerHeight * .05);
+	const wide = 2 * (X * c + Z * n), deep = X * n + Z * c, unit = Math.min((stage.x1 - stage.x0) / wide, stage.height * (stage.beside ? .93 : 1) / (high + deep * (narrow() ? .8 : .4)), innerHeight * .05);
 	const middle = (stage.x0 + stage.x1) / 2;
 	stage.cx = stage.beside ? Math.min(stage.x1 - wide * unit / 2, middle + wide * unit * .1) : middle;
 	stage.radius = deep * unit;
@@ -120,9 +120,10 @@ function setThing(s) {
 	stage.z = s.unit * .45 - stage.radius;
 	s.cube = unit * .485;
 	const full = new Set(cells.map(cell => cell.slice(0, 3).join())), taken = (...cell) => full.has(cell.join());
-	s.cubes = cells.map(([x, y, z, colour]) => ({
-		st: "spec", by: null, cell: [x, y, z, colour], X: x * unit, Y: -unit * (y + .5), Z: z * unit, level: y,
-		x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0, flash: 0, rest: 0, tint: COLOURS.indexOf(colour), live: null,
+	const placed = ([x, y, z, colour]) => ({ cell: [x, y, z, colour], X: x * unit, Y: -unit * (y + .5), Z: z * unit, tint: COLOURS.indexOf(colour), live: null });
+	s.cubes = cells.filter(cell => !cell[4]).map(([x, y, z, colour]) => ({
+		...placed([x, y, z, colour]), st: "spec", by: null, level: y,
+		x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0, flash: 0, rest: 0,
 		/** only the cubes nearest to the reader are in the drawing */
 		inPlan: !range(z + 1, HALF).some(front => taken(x, y, front)),
 	})).sort((a, b) => a.level - b.level || a.Z - b.Z);
@@ -130,10 +131,19 @@ function setThing(s) {
 		for (const [i, b] of was.entries()) { const { X, Y, Z } = s.cubes[i]; Object.assign(b, { X, Y, Z }); }
 		s.cubes = was;
 	} else if (calm) for (const b of s.cubes) b.st = "set";
+	const at = new Map(s.cubes.map(b => [b.cell.slice(0, 3).join(), b]));
+	s.stuffing = cells.filter(cell => cell[4]).map(cell => ({ ...placed(cell), next: AROUND.map(side => at.get(side.map((v, i) => v + cell[i]).join())).filter(Boolean) }));
 	moveObject(s, 0, turn(s));
 }
 
 /* ---------- the whole page ---------- */
+
+/** Runs something that changes how high the page is, and leaves whoever is reading at the same words. */
+export function inPlace(change) {
+	const text = $(".low, .body", (world.active || hero).el), before = text.getBoundingClientRect().top;
+	change();
+	if (scrollY > 0) scrollBy({ top: text.getBoundingClientRect().top - before, behavior: "instant" });
+}
 
 /** After a change of size, whoever stands in the formation is moved to where that place is now. */
 function regroup() {

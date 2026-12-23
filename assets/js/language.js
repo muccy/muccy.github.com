@@ -2,7 +2,7 @@
 import { calm } from "./util.js";
 import { learn } from "./say.js";
 import { hero, world } from "./world.js";
-import { layout } from "./stage.js";
+import { inPlace, layout } from "./stage.js";
 import { pop } from "./letters.js";
 import { resettle } from "./crew.js";
 import { labelSound } from "./hands.js";
@@ -24,6 +24,11 @@ function translate(page) {
 	}
 }
 
+/** The titles are laid out again; the visitor's word is nobody's translation, and stays. */
+function relay() {
+	if (!calm && world.word === null) { hero.built = false; for (const l of hero.letters) pop(hero, l); }
+	layout();
+}
 /** Swaps the words for those at this address; if they cannot be fetched, the browser simply goes there. */
 async function read(path) {
 	here = path;
@@ -33,16 +38,12 @@ async function read(path) {
 		if (!answer.ok) throw Error(answer.status);
 		const page = new DOMParser().parseFromString(await answer.text(), "text/html");
 		if (here !== path) return false;
-		translate(page);
+		inPlace(() => { translate(page); learn(); relay(); });
 	} catch {
 		location.assign(path);
 		return false;
 	}
-	learn();
 	labelSound();
-	// the visitor's word is nobody's translation: it stays
-	if (!calm && world.word === null) { hero.built = false; for (const l of hero.letters) pop(hero, l); }
-	layout();
 	resettle();
 	return true;
 }

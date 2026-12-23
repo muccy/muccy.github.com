@@ -2,6 +2,7 @@
 // An act gives, for a moment t (in seconds), the pose of the whole object and where each cube has gone. Lengths are cubes, y up.
 import { calm, clamp, ease, euler } from "./util.js";
 import { noise } from "./sound.js";
+import { DISTANCE, EYE, world } from "./world.js";
 import { BARS, COLOURS, SCREEN } from "./things.js";
 
 const dye = letter => COLOURS.indexOf(letter);
@@ -18,15 +19,15 @@ const PROGRAMMES = [
 	["TTTTTTTTT", "TTWWTWWTT", "TWWWWWWWT", "TWWWWWWWT", "TTWWWWWTT", "TTTTWTTTT"],
 ];
 
-/** lasts: seconds; pose(t): up, roll, pitch, yaw, around the height "pivot"; cube([x, y, z, colour], t): [dx, dy, dz, dye]; lands: when it touches the floor; peak: how high it leaps, kept lower where there is less room, under a title or the edge of the section. */
+/** lasts: seconds; pose(t): up, roll, pitch, yaw, around the height "pivot"; cube([x, y, z, colour], t): [dx, dy, dz, dye]; lands: when it touches the floor; peak: how high it leaps, kept lower where there is less room, under a title or the edge of the section; tilt: how much higher than that a corner gets while it turns. */
 const ACTS = {
 	// the layers spring apart, and drop back one after the other
-	imagonist: { lasts: 1.9, lands: [1.0, 1.15, 1.3, 1.45], cube: ([, y], t) => {
+	imagonist: { lasts: 1.9, peak: 3.1, lands: [1.0, 1.15, 1.3, 1.45], cube: ([, y], t) => {
 		const layer = Math.min(y, 5);
 		return [0, layer * .62 * ease(t / .35) * (1 - clamp((t - .55 - layer * .09) / .42, 0, 1) ** 2), 0];
 	} },
 	// the cork pops, and the glass fills again from the bottom
-	tannico: { lasts: 3.4, lands: [1.15], cube: ([x, y, , c], t) => {
+	tannico: { lasts: 3.4, peak: 4.2, lands: [1.15], cube: ([x, y, , c], t) => {
 		if (x === -3 && y === 10) return [0, bounce(t, .15, 4.2, 1), 0];
 		const wine = x > 0 && c === "V" && y > 2;
 		return [0, 0, 0, wine && t > .3 && t < 1.4 + (y - 3) * .55 ? dye("W") : undefined];
@@ -44,7 +45,7 @@ const ACTS = {
 	// three dots: somebody is typing
 	blogo: { lasts: 3.6, lands: [], cube: ([x, , z, c], t) => c === "W" && z === 0 ? [0, 0, .9 * Math.max(0, Math.sin(t * 5.2 - (x + 3) * .3)) * hold(t, 0, 3.2, .3)] : null },
 	// the crown never sits quite still
-	spk: { lasts: 2.3, lands: [1.05, 1.6], pose: t => ({ roll: .10 * Math.sin(t * 7) * Math.exp(-t * 1.4) }), cube: ([, , , c], t) => c !== "L" ? [0, bounce(t, .1, 2.6, .9), 0] : null },
+	spk: { lasts: 2.3, peak: 2.6, lands: [1.05, 1.6], pose: t => ({ roll: .10 * Math.sin(t * 7) * Math.exp(-t * 1.4) }), cube: ([, , , c], t) => c !== "L" ? [0, bounce(t, .1, 2.6, .9), 0] : null },
 	// thrown in the air, as on the day
 	ds: { lasts: 2.4, peak: 7, pivot: 2, lands: [1.5, 2.1], pose: t => ({ up: bounce(t, .15, 7, 1.3), yaw: Math.PI * 2 * ease((t - .15) / 1.3), pitch: .5 * leap(t, .15, 1.45) }) },
 	// lift-off, a while in the air, and back on its own flame
@@ -53,21 +54,37 @@ const ACTS = {
 		return { roll: shake, up: 8 * ease((t - .8) / 1.6) * (1 - ease((t - 3.1) / 1.8)) + .3 * Math.sin(t * 5) * hold(t, 1.6, 3.4, .5) };
 	}, cube: ([x, y, z], t) => y < 3 && Math.abs(x) < 3 && Math.abs(z) < 3 ? [0, t > .2 && t < 4.9 ? -.8 * Math.abs(Math.sin(t * 31 + x * 2 + z)) * (2 - y) * hold(t, .9, 4.4, .4) : 0, 0, t > .2 && t < 4.9 ? dye(["Y", "O", "R"][Math.abs(Math.floor(t * 14) + x + z + y) % 3]) : undefined] : null },
 	// the apple is what one learns from
-	background: { lasts: 2.0, lands: [.95, 1.35], cube: ([, y], t) => [0, y > 5 ? bounce(t, .1, 3.4, .85) : 0, 0] },
+	background: { lasts: 2.0, peak: 3.4, lands: [.95, 1.35], cube: ([, y], t) => [0, y > 5 ? bounce(t, .1, 3.4, .85) : 0, 0] },
 	// it hops as if it could not wait to be sent, and the seal beats
-	contact: { lasts: 2.4, pivot: 5, lands: [.62], pose: t => ({ up: 1.8 * leap(t, .1, .62), roll: .10 * leap(t, .1, .62) }), cube: ([, , , c], t) => c === "R" ? [0, 0, .75 * (leap(t, .8, 1.05) + leap(t, 1.15, 1.45) + leap(t, 1.8, 2.05))] : null },
+	contact: { lasts: 2.4, peak: 1.8, tilt: .5, pivot: 5, lands: [.62], pose: t => ({ up: 1.8 * leap(t, .1, .62), roll: .10 * leap(t, .1, .62) }), cube: ([, , , c], t) => c === "R" ? [0, 0, .75 * (leap(t, .8, 1.05) + leap(t, 1.15, 1.45) + leap(t, 1.8, 2.05))] : null },
 };
 /** Seconds from the end of an act to the next, and how many acts an object does by itself: then it leaves the reader in peace, unless somebody asks. */
 const REST = 9, ENCORES = 2;
 
 /** Starts the object's act, unless it is already on or the object is not whole. */
-export function act(s) { if (!calm && s.built && s.act === null && s.cubes.length) s.act = 0; }
+export function act(s) {
+	if (calm || !s.built || s.act !== null || !s.cubes.length) return;
+	s.act = 0;
+	s.leap = headroom(s, ACTS[s.id], s.cube / .485);
+}
 
+/** The least distance of an act from the upper edge of its section, in pixels. */
+const MARGIN = 12;
+/** How much of its leap an object can do, from where its cubes are at rest: seen from above, what is far back is higher on the screen. */
+function headroom(s, { peak, tilt = 0 }, size) {
+	if (!peak) return 1;
+	const { beside } = s.stage, top = beside ? MARGIN : s.base;
+	const room = Math.min(...s.cubes.map(b => {
+		const [, y, z] = seat(s, b);
+		return y - s.cube - (s.floor - EYE) - (top - s.floor + EYE) * (DISTANCE - z + s.cube) / DISTANCE;
+	}));
+	return clamp((room / size - tilt) / peak, beside ? 0 : .3, 1);
+}
 const STILL = { up: 0, roll: 0, pitch: 0, yaw: 0 };
 /** Moves the act on and works out where the object stands: its rotation, and the point of the floor its cubes are counted from. */
 export function moveObject(s, dt, turn) {
 	const script = ACTS[s.id], size = s.cube / .485;
-	if (!s.built) { s.act = null; s.rest = 1.6; s.acts = 0; } else if (s.act === null && s.acts < ENCORES && (s.rest -= dt) < 0) act(s);
+	if (!s.built) { s.act = null; s.rest = 1.6; s.acts = 0; } else if (s.act === null && s === world.active && s.acts < ENCORES && (s.rest -= dt) < 0) act(s);
 	if (s.act !== null) {
 		const before = s.act;
 		s.act += dt;
@@ -76,13 +93,12 @@ export function moveObject(s, dt, turn) {
 	}
 	const on = s.act !== null, { up = 0, roll = 0, pitch = 0, yaw = 0 } = on && script.pose?.(s.act) || STILL;
 	const matrix = euler(pitch, turn + yaw, roll), pivot = (script.pivot || 0) * size;
-	const { beside, high } = s.stage, room = s.floor - (beside ? 0 : s.base) - high * 1.12;
-	const low = script.peak ? clamp(room / size / script.peak, .3, 1) : 1;
 	// it turns around its pivot, which is that high above the floor
-	const origin = [s.stage.cx + matrix[1][0] * pivot, s.floor - pivot + matrix[1][1] * pivot - up * size * low, s.stage.z + matrix[1][2] * pivot];
+	const origin = [s.stage.cx + matrix[1][0] * pivot, s.floor - pivot + matrix[1][1] * pivot - up * size * s.leap, s.stage.z + matrix[1][2] * pivot];
 	s.pose = { matrix, origin };
-	for (const b of s.cubes) {
+	for (const b of s.cubes.concat(s.stuffing)) {
 		const moved = on && script.cube?.(b.cell, s.act) || null;
+		if (moved?.[1] > 0) moved[1] *= s.leap;
 		b.live = moved && (moved[0] || moved[1] || moved[2]) ? moved : null;
 		b.dyed = moved?.[3];
 	}

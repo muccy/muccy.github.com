@@ -157,6 +157,21 @@ withSite(async (browser, origin) => {
 		await sharp(page, "imagonist");
 		assert.equal((await play(page, .1)).missing, 0, name);
 		await shot(page, `${name}-imagonist`);
+		// the real loop, after a jump: everybody is found in place, nobody frozen on the way there
+		await page.evaluate(async () => {
+			const { world } = await import("/assets/js/world.js");
+			world.paused = false;
+			location.hash = "good";
+			while (world.active.id !== "good" || world.restless) await new Promise(done => setTimeout(done, 30));
+			world.paused = true;
+		});
+		const restless = await page.evaluate(async () => {
+			const { crewOf, world } = await import("/assets/js/world.js"), s = world.active;
+			return crewOf(s).filter(m => m.x > 0 && m.x < s.w && (!m.mark || m.arms > .05 || Math.abs(m.y - m.ground) > 1)).length;
+		});
+		assert.equal(restless, 0, `${name}: somebody is frozen half-way`);
+		await page.waitForTimeout(500);
+		await shot(page, `${name}-good`);
 		assert.deepEqual(wrong, [], name);
 		await close();
 		console.log("ok", name);
@@ -186,6 +201,85 @@ withSite(async (browser, origin) => {
 		assert.deepEqual(wrong, [], name);
 		await close();
 		console.log("ok", name);
+	});
+
+	/** How far the last line to read is from the top of the window. */
+	const reading = page => page.evaluate(() => document.querySelector("#contact .body").getBoundingClientRect().top);
+	await run("place", async name => {
+		for (const viewport of [DESKTOP, PHONE]) {
+			const { page, wrong, close } = await visit("/", { viewport });
+			await running(page);
+			await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+			await page.waitForFunction(async () => (await import("/assets/js/world.js")).world.active.id === "contact");
+			const before = await reading(page), same = async what => { const now = await reading(page); assert.ok(Math.abs(now - before) < 40, `${name} ${viewport.width}: ${what} moved the text from ${before} to ${now}`); };
+			// on a phone the buttons are there only for whoever scrolls back
+			await page.locator(".dock .language").evaluate(link => link.click());
+			await page.waitForFunction(() => document.documentElement.lang === "it");
+			await same("another language");
+			await page.goBack();
+			await page.waitForFunction(() => document.documentElement.lang === "en");
+			await same("the first language again");
+			// the graphics card goes and never comes back: the plain page, at the same place
+			await page.evaluate(async () => { (await import("/assets/js/gpu.js")).gl.getExtension("WEBGL_lose_context").loseContext(); });
+			await page.waitForFunction(() => document.documentElement.className === "");
+			assert.equal(await page.locator("canvas, .era").count(), 0, `${name}: leftovers`);
+			assert.equal(await page.locator("img.still").count(), await page.locator("section").count(), name);
+			await same("the plain page");
+			assert.deepEqual(wrong, [], name);
+			await close();
+		}
+		console.log("ok", name);
+	});
+
+	await run("pace", async name => {
+		const { page, close } = await visit("/");
+		await running(page);
+		const seen = await page.evaluate(async () => {
+			const { world } = await import("/assets/js/world.js"), { forget, govern } = await import("/assets/js/pace.js");
+			world.paused = true;
+			/** The quality after this many seconds of pictures that take ms(quality), or "hopeless". */
+			const after = (seconds, ms) => {
+				forget();
+				for (let t = 0; t < seconds * 1000; t += ms(world.quality)) if (govern(ms(world.quality))) return "hopeless";
+				return world.quality;
+			};
+			return [after(10, () => 16), after(30, q => 40 * q * q), after(30, () => 33), after(60, () => 400), after(60, () => 3000)];
+		});
+		const [fast, slower, saving, ...hopeless] = seen;
+		assert.equal(fast, 1, name);
+		assert.ok(slower < 1, `${name}: a machine that coarser pictures help stays at ${slower}`);
+		assert.equal(saving, 1, `${name}: coarser pictures that do not help`);
+		assert.deepEqual(hopeless, ["hopeless", "hopeless"], name);
+		await close();
+		console.log("ok", name);
+	});
+
+	/** An act stays inside its section: no cube is ever cut by the upper edge. */
+	await run("acts", async name => {
+		for (const viewport of [DESKTOP, { width: 1280, height: 720 }, { width: 1024, height: 768 }]) {
+			const { page, close } = await visit("/", { viewport });
+			await running(page);
+			const highest = await page.evaluate(async () => {
+				const { projection, sections, world } = await import("/assets/js/world.js"), { act, moveObject, seat } = await import("/assets/js/acts.js"), { turn } = await import("/assets/js/stage.js");
+				world.paused = true;
+				return Object.fromEntries(sections.filter(s => s.cubes.length).map(s => {
+					let top = Infinity;
+					for (const b of s.cubes) b.st = "set";
+					s.built = true;
+					moveObject(s, 0, turn(s));
+					act(s);
+					const { at } = projection(s);
+					while (s.act !== null) {
+						moveObject(s, .02, turn(s));
+						for (const b of s.cubes) { const [x, y, z] = seat(s, b); top = Math.min(top, at(x, y - s.cube, z - s.cube)[1]); }
+					}
+					return [s.id, [Math.round(top), +s.leap.toFixed(2)]];
+				}));
+			});
+			for (const [id, [top]] of Object.entries(highest)) assert.ok(top >= 0, `${name} ${viewport.width}: ${id} leaves its section by ${-top} ${JSON.stringify(highest)}`);
+			await close();
+			console.log("ok", name, viewport.width, JSON.stringify(highest));
+		}
 	});
 
 	await run("word", async name => {

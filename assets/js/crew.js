@@ -147,11 +147,11 @@ const SCENES = {
 	tmw: { sit: [.58], stand: [.62] },
 	blogo: { sit: [.60, .97], stand: [.42, .54] },
 	// a job done alone
-	spk: { sit: [], stand: [] },
+	spk: { sit: [], stand: [], alone: true },
 	ds: { sit: [.72, .97], stand: [.30] },
 	good: { sit: [.04, .97], stand: [.70, .82] },
 	background: { sit: [.38, .52], stand: [] },
-	contact: { sit: [.06, .55, .97], stand: [.30] },
+	contact: { sit: [.06, .55], stand: [.30] },
 };
 /** The nearest x in front of the title where nobody covers the tail of a letter. */
 function clearOf(s, x) {
@@ -163,7 +163,9 @@ function clearOf(s, x) {
 function markOf(s, { i, lead }) {
 	const { stage } = s, S = s.unit, slot = (i + s.n * 4) % TEAM;
 	const post = Math.max(stage.cx - stage.half - S * .55, S * .7);
-	if (lead) return { x: post, z: S * 1.35, watch: stage.cx };
+	// never in front of the last letter
+	if (lead) return { x: stage.beside ? Math.max(post, s.titleRight + S * .45) : post, z: S * 1.35, watch: stage.cx };
+	if (SCENES[s.id].alone) return null;
 	if (narrow()) {
 		// two of them on the other side of the object, talking
 		const far = Math.min(stage.cx + stage.half + S * 1.9, s.w - S * .68), close = far - S * 1.07;
@@ -177,7 +179,7 @@ function markOf(s, { i, lead }) {
 const topOf = l => l.Y - l.hy + l.pad;
 /** free → climb (onto a letter) → sit, or just a walk to one's own mark. */
 function rest(m, s, S, dt) {
-	if (m.st === "free" && s.party > 0) {
+	if (m.st === "free" && s.party > 0 && !calm) {
 		if (m.y >= 0 && m.wait < 0 && Math.random() < dt * 7) m.vy = -S * random(3, 5);
 		return stay(m);
 	}
@@ -278,6 +280,7 @@ function build(m, s, S, dt) {
 
 /** The page has another size: whoever sits stays on its letter, everybody else looks for a new place. */
 export function resettle() {
+	world.restless = true;
 	for (const m of team) if (m.mark) {
 		const { stage } = m.sec;
 		if (!m.seat) m.mark = null;
@@ -378,7 +381,7 @@ function face(m, s, moving, dt) {
 	m.up += ((moving ? 0 : clamp(high / 240, -1, 1)) - m.up) * toward(9, dt);
 	m.smile += ((idle(m) && !moving || m.arms > .5 ? 1 : .2) - m.smile) * toward(6, dt);
 	m.seated += ((m.st === "sit" ? 1 : 0) - m.seated) * toward(12, dt);
-	m.blink -= dt;
+	if (!calm) m.blink -= dt;
 	if (m.blink < -.12) m.blink = random(1.6, 6);
 	const lid = m.blink < 0 ? 1 : m.st === "blow" && m.blow > .5 ? .55 : m.arms > .5 ? 0 : .16;
 	m.lid += (lid - m.lid) * toward(38, dt);
