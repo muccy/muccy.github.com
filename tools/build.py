@@ -182,6 +182,8 @@ def render_jsonld(copy):
         "description": copy["jsonld_description"],
         "url": "https://www.muccy.it" + copy["path"],
         "email": "muccymac@gmail.com",
+        "worksFor": {"@type": "Organization", "name": "Imagonist"},
+        "address": {"@type": "PostalAddress", "addressLocality": copy["place"].split(",")[0], "addressCountry": "IT"},
         "sameAs": [
             "https://www.linkedin.com/in/muccy/",
             "https://medium.com/@muccy",

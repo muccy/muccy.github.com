@@ -1,5 +1,5 @@
 // Where everything goes: title, room for the team, the object and its cubes. Runs again whenever the size, the language or the word changes.
-import { $, calm, clamp, narrow } from "./util.js";
+import { $, calm, clamp, narrow, wide } from "./util.js";
 import { ZERO, gl } from "./gpu.js";
 import { balance, fit, typeset } from "./glyphs.js";
 import { COLOURS, HALF, THINGS, TURNED, range } from "./things.js";
@@ -31,26 +31,26 @@ function pitch(s, i, n) {
 const gutterOf = s => parseFloat(getComputedStyle(s.title).paddingLeft);
 /** Height the floor needs below the letters' feet for the team to walk on. */
 const depth = s => { const z = s.unit * 2.65; return EYE * z / (DISTANCE - z) + 10; };
-/** On a wide window the first page has its text on the left and the team on the right (site.css has the same width). */
-const spread = s => s.hero && innerWidth >= 1000;
+/** The first page has its text on the left and the team on the right. */
+const spread = s => s.hero && wide();
 
 /**
  * The stage is where the team works: on the right of the first page, beside a job's title on wide screens, under the title on narrow ones.
  * Returns the width left for the title.
  */
 function setStage(s, gutter) {
-	const small = narrow(), wide = s.w - 2 * gutter, beside = !s.hero && !small;
-	const width = spread(s) ? wide * .52 : beside ? wide * .37 : small ? wide : wide * .8;
+	const small = narrow(), room = s.w - 2 * gutter, beside = !s.hero && !small;
+	const width = spread(s) ? room * .52 : beside ? room * .37 : small ? room : room * .8;
 	const height = s.hero ? innerHeight * (small ? .23 : .32) : small ? innerHeight * .31 : Math.min(innerHeight * .45, width * 1.15);
 	const x1 = beside || spread(s) ? s.w - gutter : s.w / 2 + width / 2;
 	s.stage = { height, beside, x0: x1 - width, x1 };
 	if (!spread(s)) s.unit = s.hero ? clamp(Math.min(height / 4.7, width / 5.6), 28, 96) : clamp(innerHeight * .084, 42, 78);
-	return beside ? wide * .60 : wide;
+	return beside ? room * .60 : room;
 }
 /** Height left for the hero's word once the team and the text have theirs. */
 function roomForWord(top) {
 	const text = $(".low").offsetHeight;
-	return spread(hero) ? clamp(innerHeight - top - text - 150, 120, innerHeight * .40)
+	return spread(hero) ? clamp(innerHeight - top - text - 150, Math.min(120, innerHeight * .28), innerHeight * .40)
 		: clamp(innerHeight - top - depth(hero) - text - 24 - hero.stage.height, 110, innerHeight * (narrow() ? .38 : .47));
 }
 
@@ -68,7 +68,7 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 		s.base = bottom;
 		// the tallest formation is five workers high, arms up, and needs its floor
 		const { clientHeight } = s.el;
-		s.unit = clamp(Math.min((clientHeight - bottom - 24) / 6.2, (stage.x1 - stage.x0) / 7.2), 40, 112);
+		s.unit = clamp(Math.min((clientHeight - bottom - 24) / 6.2, (stage.x1 - stage.x0) / 7.2), 30, 112);
 		s.floor = clientHeight - depth(s);
 	} else if (!typed) {
 		s.floor = (stage.beside ? Math.max(bottom, top + stage.height) : bottom + 14 + stage.height) + 2;

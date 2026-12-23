@@ -85,7 +85,7 @@ vec3 glass(vec3 n,vec3 rd,vec2 p,vec3 col,float rim){float f=max(dot(n,-rd),0.);
  return mix(q,deep*.75,rim*.5);}
 
 vec4 letter(vec2 p,int e){
- TT=e==0?g.z*.5:e==2?max(g.z*.10,1.2):e==3?g.z*.85:g.z;rr=e==1||e==4?TT*.97:min(1.2,TT*.5);
+ TT=e==0?g.z*.5:e==2?max(g.z*.10,1.2):e==3?g.z*.5:g.z;rr=e==1||e==4?TT*.97:min(1.2,TT*.5);
  mat3 I=transpose(M);vec3 rw=normalize(vec3(p,0)-eye),ro=I*(eye-c.xyz),rd=I*rw;vec3 b=vec3(g.xy*(1.+abs(s.y))+vec2(abs(s.x),0),TT+1.5),iv=1./rd,t0=(-b-ro)*iv,t1=(b-ro)*iv,lo=min(t0,t1),hi=max(t0,t1);
  float a=max(max(lo.x,lo.y),lo.z),z=min(min(hi.x,hi.y),hi.z);if(a>z)discard;float m=1e5,tm=a;
  for(int i=0;i<44;i++){float f=lmap(ro+rd*a);if(f<m){m=f;tm=a;}if(f<.12)break;a+=max(f*.82,.35);if(a>z)break;}
@@ -97,7 +97,7 @@ vec4 letter(vec2 p,int e){
  if(e==1)k=gel(n,rw,vec3(.52,0.,.10),vec3(.93,.02,.16),vec3(1.,.42,.36),rim*step(.3,fz));
  else if(e==4)k=glass(n,rw,p,tint(p.x),rim);
  else if(e==2)k=vec3(.23,.02,.62);
- else if(e==3)k=fz>.6?Bl:mix(Bl*.50,Bl*.78,clamp(.5-n.y*.5,0.,1.));
+ else if(e==3)k=fz>.6?Bl:mix(Bl,Bg,mix(.30,.48,clamp(.5-n.y*.5,0.,1.)));
  else{k=fz>.6?vec3(1):vec3(.86,.84,.92);k=mix(k,ink,max(aa(abs(v.x)-1.)*step(.6,fz),aa(abs(abs(u.z)-TT)-.8)*step(fz,.6)));}
  return vec4(mix(k,vec3(1),s.z*.45),1)*cov;}
 

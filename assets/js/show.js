@@ -13,7 +13,7 @@ import { moveObject } from "./acts.js";
 const STEP = .0085;
 /** From this width the two buttons fit beside the text (site.css); below it they show only to whoever scrolls back, or they would cover it. */
 const MARGINS = 1400;
-let scrolled = 0, back = false;
+let scrolled = 0, back = false, moved = 0;
 const counter = $(".status"), dock = $(".dock");
 
 /** Everything the front passes between a and b rings and jumps. */
@@ -100,11 +100,13 @@ function celebrate(s, dt) {
 	if (front() > s.w * 1.05) s.wave = 0;
 }
 
-/** The page last scrolled upwards. */
+/** Seconds the two buttons stay over the text after that. */
+const LINGER = 3;
+/** The page has just scrolled upwards. */
 function goingBack() {
 	const { top } = hero.rect;
-	if (Math.abs(top - scrolled) > 4) { back = top > scrolled; scrolled = top; }
-	return back;
+	if (Math.abs(top - scrolled) > 4) { back = top > scrolled; scrolled = top; moved = world.time; }
+	return back && world.time - moved < LINGER;
 }
 
 /** Nothing on the screen moves but the breath of the team: half the pictures are enough. */
@@ -139,5 +141,5 @@ export function step(dt) {
 	const text = status();
 	if (counter.textContent !== text) counter.textContent = text;
 	dock.classList.toggle("on", hero.rect.bottom < innerHeight * .4 && (innerWidth >= MARGINS || goingBack()));
-	world.sway += (clamp((hand.x / innerWidth - .5) * 2, -1, 1) - world.sway) * toward(4, dt);
+	if (!calm) world.sway += (clamp((hand.x / innerWidth - .5) * 2, -1, 1) - world.sway) * toward(4, dt);
 }

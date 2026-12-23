@@ -15,6 +15,10 @@ export const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const small = matchMedia("(max-width: 760px), (max-width: 900px) and (orientation: portrait)");
 export const narrow = () => small.matches;
 
+/** Wide enough for the first page to have its text on the left and the team on the right: the same condition as in site.css. */
+const broad = matchMedia("(min-width: 1000px), (min-width: 700px) and (max-height: 520px)");
+export const wide = () => broad.matches;
+
 /** Rotation matrix (columns) for angles around x, y and z. */
 export function euler(rx, ry, rz) {
 	const a = Math.cos(rx), b = Math.sin(rx), c = Math.cos(ry), d = Math.sin(ry), e = Math.cos(rz), f = Math.sin(rz);

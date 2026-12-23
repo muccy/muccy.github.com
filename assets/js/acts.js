@@ -18,7 +18,7 @@ const PROGRAMMES = [
 	["TTTTTTTTT", "TTWWTWWTT", "TWWWWWWWT", "TWWWWWWWT", "TTWWWWWTT", "TTTTWTTTT"],
 ];
 
-/** lasts: seconds; pose(t): up, roll, pitch, yaw, around the height "pivot"; cube([x, y, z, colour], t): [dx, dy, dz, dye]; lands: when it touches the floor; peak: how high it leaps, kept lower where a title is above. */
+/** lasts: seconds; pose(t): up, roll, pitch, yaw, around the height "pivot"; cube([x, y, z, colour], t): [dx, dy, dz, dye]; lands: when it touches the floor; peak: how high it leaps, kept lower where there is less room, under a title or the edge of the section. */
 const ACTS = {
 	// the layers spring apart, and drop back one after the other
 	imagonist: { lasts: 1.9, lands: [1.0, 1.15, 1.3, 1.45], cube: ([, y], t) => {
@@ -47,18 +47,18 @@ const ACTS = {
 	spk: { lasts: 2.3, lands: [1.05, 1.6], pose: t => ({ roll: .10 * Math.sin(t * 7) * Math.exp(-t * 1.4) }), cube: ([, , , c], t) => c !== "L" ? [0, bounce(t, .1, 2.6, .9), 0] : null },
 	// thrown in the air, as on the day
 	ds: { lasts: 2.4, peak: 7, pivot: 2, lands: [1.5, 2.1], pose: t => ({ up: bounce(t, .15, 7, 1.3), yaw: Math.PI * 2 * ease((t - .15) / 1.3), pitch: .5 * leap(t, .15, 1.45) }) },
-	// lift-off, and back on its own flame
-	good: { lasts: 5.6, lands: [4.9], pose: t => {
+	// lift-off, a while in the air, and back on its own flame
+	good: { lasts: 5.6, peak: 8, lands: [4.9], pose: t => {
 		const shake = hold(t, .1, 1.0, .2) * .03 * Math.sin(t * 70);
-		return { roll: shake, up: t < 2.6 ? 34 * clamp((t - .8) / 1.8, 0, 1) ** 2.4 : 34 * (1 - clamp((t - 2.7) / 2.2, 0, 1)) ** 2.2 };
+		return { roll: shake, up: 8 * ease((t - .8) / 1.6) * (1 - ease((t - 3.1) / 1.8)) + .3 * Math.sin(t * 5) * hold(t, 1.6, 3.4, .5) };
 	}, cube: ([x, y, z], t) => y < 3 && Math.abs(x) < 3 && Math.abs(z) < 3 ? [0, t > .2 && t < 4.9 ? -.8 * Math.abs(Math.sin(t * 31 + x * 2 + z)) * (2 - y) * hold(t, .9, 4.4, .4) : 0, 0, t > .2 && t < 4.9 ? dye(["Y", "O", "R"][Math.abs(Math.floor(t * 14) + x + z + y) % 3]) : undefined] : null },
 	// the apple is what one learns from
 	background: { lasts: 2.0, lands: [.95, 1.35], cube: ([, y], t) => [0, y > 5 ? bounce(t, .1, 3.4, .85) : 0, 0] },
 	// it hops as if it could not wait to be sent, and the seal beats
 	contact: { lasts: 2.4, pivot: 5, lands: [.62], pose: t => ({ up: 1.8 * leap(t, .1, .62), roll: .10 * leap(t, .1, .62) }), cube: ([, , , c], t) => c === "R" ? [0, 0, .75 * (leap(t, .8, 1.05) + leap(t, 1.15, 1.45) + leap(t, 1.8, 2.05))] : null },
 };
-/** Seconds from the end of an act to the next. */
-const REST = 9;
+/** Seconds from the end of an act to the next, and how many acts an object does by itself: then it leaves the reader in peace, unless somebody asks. */
+const REST = 9, ENCORES = 2;
 
 /** Starts the object's act, unless it is already on or the object is not whole. */
 export function act(s) { if (!calm && s.built && s.act === null && s.cubes.length) s.act = 0; }
@@ -67,16 +67,17 @@ const STILL = { up: 0, roll: 0, pitch: 0, yaw: 0 };
 /** Moves the act on and works out where the object stands: its rotation, and the point of the floor its cubes are counted from. */
 export function moveObject(s, dt, turn) {
 	const script = ACTS[s.id], size = s.cube / .485;
-	if (!s.built) { s.act = null; s.rest = 1.6; } else if (s.act === null && (s.rest -= dt) < 0) act(s);
+	if (!s.built) { s.act = null; s.rest = 1.6; s.acts = 0; } else if (s.act === null && s.acts < ENCORES && (s.rest -= dt) < 0) act(s);
 	if (s.act !== null) {
 		const before = s.act;
 		s.act += dt;
 		for (const moment of script.lands) if (before < moment && s.act >= moment) noise("land", s.stage.cx);
-		if (s.act >= script.lasts) { s.act = null; s.rest = REST; }
+		if (s.act >= script.lasts) { s.act = null; s.rest = REST; s.acts++; }
 	}
 	const on = s.act !== null, { up = 0, roll = 0, pitch = 0, yaw = 0 } = on && script.pose?.(s.act) || STILL;
 	const matrix = euler(pitch, turn + yaw, roll), pivot = (script.pivot || 0) * size;
-	const { beside, high } = s.stage, low = script.peak && !beside ? clamp((s.floor - s.base - high) / size / script.peak, .3, 1) : 1;
+	const { beside, high } = s.stage, room = s.floor - (beside ? 0 : s.base) - high * 1.12;
+	const low = script.peak ? clamp(room / size / script.peak, .3, 1) : 1;
 	// it turns around its pivot, which is that high above the floor
 	const origin = [s.stage.cx + matrix[1][0] * pivot, s.floor - pivot + matrix[1][1] * pivot - up * size * low, s.stage.z + matrix[1][2] * pivot];
 	s.pose = { matrix, origin };

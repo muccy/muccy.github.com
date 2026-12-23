@@ -19,6 +19,8 @@ let stopped = false;
 /** The page as it is without scripts: everything the show has put or hidden goes. */
 function stop() {
 	world.paused = stopped = true;
+	// whoever is reading finds the same words in the same place
+	const text = $(".low, .body", (world.active || hero).el), before = text.getBoundingClientRect().top;
 	for (const { el, title, canvas, caption } of sections) {
 		canvas?.remove();
 		caption?.remove();
@@ -26,6 +28,7 @@ function stop() {
 		title.removeAttribute("style");
 	}
 	still();
+	if (scrollY > 0) scrollBy(0, text.getBoundingClientRect().top - before);
 }
 function giveUp(error) { stop(); throw error; }
 
@@ -48,16 +51,14 @@ async function prepare() {
  * Where even that is a slide show, usually for want of a graphics card, the plain page is better. Times are milliseconds per picture.
  */
 const SLOW = 24, HOPELESS = 110, COARSEST = .5;
-const SAMPLE = { pictures: 45, time: 1800 };
+const SAMPLE = { pictures: 45, time: 1800, least: 4 };
 let sample = [], sum = 0, before = 0, kept = 1, settled = false;
 /** Starts measuring again: what was slow before may not be any more, and the other way round. */
 function forget() { sample = []; sum = before = 0; settled = false; }
 function govern(ms) {
-	// longer than this the visitor was somewhere else
-	if (ms > 2000) return;
 	sample.push(ms);
 	sum += ms;
-	if (sample.length < SAMPLE.pictures && sum < SAMPLE.time) return;
+	if (sample.length < SAMPLE.pictures && (sum < SAMPLE.time || sample.length < SAMPLE.least)) return;
 	// the middle one: a single long wait, for a font or another tab, says nothing about the machine
 	const usual = sample.sort((a, b) => a - b)[sample.length >> 1], useless = before && usual > before * .92;
 	sample = [];

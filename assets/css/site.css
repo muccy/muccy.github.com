@@ -46,11 +46,11 @@ a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1.5p
 .skip { position: absolute; left: var(--gutter); top: -100px; z-index: 10; padding: .6em 1.2em; border-radius: 99px; background: var(--ink); color: #fff; }
 .skip:focus-visible { top: 14px; border-radius: 99px; }
 
-section { position: relative; min-height: 100svh; display: flex; flex-direction: column; overflow: hidden; }
-section > canvas { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: pointer; }
+section { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; overflow: hidden; }
+section > canvas { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 section > * { position: relative; z-index: 1; }
 
-header { display: flex; justify-content: space-between; gap: .8em; padding: 22px var(--gutter); font-weight: 650; white-space: nowrap; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2em .8em; padding: 22px var(--gutter); font-weight: 650; white-space: nowrap; }
 nav { display: flex; gap: 1.6em; }
 nav a { text-decoration: none; }
 nav a:hover { text-decoration: underline; }
@@ -58,7 +58,7 @@ nav a:hover { text-decoration: underline; }
 h1, h2 {
 	padding: 0 var(--gutter);
 	margin-bottom: var(--floor);
-	font: 400 clamp(46px, 12vw, 200px) / .9 "Black 80", "Roboto Flex", sans-serif;
+	font: 400 clamp(34px, 11.4vw, 200px) / .9 "Black 80", "Roboto Flex", sans-serif;
 	pointer-events: none;
 	user-select: none;
 }
@@ -84,17 +84,29 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 .round[aria-pressed=true] .waves { display: inline; }
 /* The same two buttons, once the first page has scrolled away */
 .dock { position: fixed; right: var(--gutter); bottom: 18px; z-index: 9; display: flex; gap: 8px; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
-.dock.on { opacity: 1; visibility: visible; }
+.dock:is(.on, :hover, :focus-within) { opacity: 1; visibility: visible; }
 
-@media (min-width: 1000px) {
-	/* the team works on the right (stage.js knows this width too), the text stands on the left between the title and the floor */
+@media (min-width: 1000px), (min-width: 700px) and (max-height: 520px) {
+	/* the team works on the right (util.js has the same condition), the text stands on the left between the title and the floor */
 	.js #top { min-height: max(100svh, 640px); }
 	.js #top h1 { margin-bottom: 0; }
 	.js .low { flex-direction: column; align-items: flex-start; gap: clamp(16px, 2.6vh, 28px); width: calc(var(--gutter) + (100% - 2 * var(--gutter)) * .46); margin: clamp(18px, 4.4vh, 48px) 0 0; padding-right: 0; }
 	.js .lede { max-width: 34em; font-size: clamp(18px, 1.5vw, 23px); line-height: 1.38; }
 	.js .controls { align-items: flex-start; }
-	.js .buttons { flex-direction: row-reverse; justify-content: flex-end; }
-	.js .status { margin: 0 0 0 6px; text-align: left; }
+	.js form { min-width: 17em; }
+	.js .buttons { justify-content: flex-start; }
+	.js .status { order: 1; flex: none; margin: 0 0 0 6px; text-align: left; }
+}
+@media (min-width: 700px) and (max-height: 520px) {
+	/* a phone on its side: text, controls and team all in one screen */
+	header { padding-block: 12px; }
+	.js #top { min-height: 100vh; min-height: 100svh; }
+	.js .lede { max-width: none; font-size: 16px; }
+	.js .low { gap: 12px; margin-top: 12px; padding-bottom: 14px; width: calc(var(--gutter) + (100% - 2 * var(--gutter)) * .54); }
+	.js .controls { flex-flow: row wrap; align-items: center; }
+	.js form { min-width: 0; }
+	.js input { flex: none; width: 9.5em; }
+	.js .status { min-height: 0; }
 }
 @media (min-width: 1400px) {
 	/* there is room for them beside the text instead of over it */
@@ -118,7 +130,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 #good .facts > div { grid-column: span 2; }
 #background .facts { font-size: clamp(17px, 1.4vw, 22px); }
 
-.mail { grid-column: 1 / 13; justify-self: start; font-weight: 800; font-size: clamp(29px, 7vw, 120px); line-height: 1; letter-spacing: -.03em; text-decoration-thickness: .045em; text-underline-offset: .13em; text-decoration-skip-ink: none; }
+.mail { grid-column: 1 / 13; justify-self: start; font-weight: 800; font-size: clamp(22px, 7.4vw, 120px); line-height: 1; letter-spacing: -.03em; text-decoration-thickness: .045em; text-underline-offset: .13em; text-decoration-skip-ink: none; }
 .more { grid-column: 1 / 13; display: flex; flex-wrap: wrap; gap: 8px 28px; font-weight: 650; }
 .more span { font-weight: 500; }
 .colophon { grid-column: 1 / 13; margin-top: 14px; padding-right: 116px; }
@@ -144,6 +156,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	.role, .story { grid-column: 1 / 13; }
 	/* on a short line "pretty" leaves gaps worse than what it mends */
 	:is(.lede, .story, .points li, .facts dd) { text-wrap: wrap; }
+	.more span { flex-basis: 100%; }
 	.points { grid-template-columns: 1fr; gap: 18px; }
 	.facts { grid-template-columns: 1fr; gap: 18px; }
 	#good .facts > div { grid-column: auto; }
@@ -164,24 +177,29 @@ html:not(.js) :is(form, .status, .sound, .dock) { display: none; }
 html:not(.js) noscript { display: contents; }
 html:not(.js) :is(h1, h2) { margin-bottom: clamp(40px, 9vh, 90px); }
 /* the studio and the coloured glass, as far as a stylesheet goes */
-html:not(.js) section { background: radial-gradient(110% 90% at 32% 100%, color-mix(in srgb, var(--sky, transparent), #fff 62%), transparent), var(--sky, var(--bold, var(--gloss))); }
+html:not(.js) section { background: var(--sky, var(--bold, var(--gloss))); }
+@supports (color: color-mix(in srgb, red, red)) {
+	html:not(.js) section { background: radial-gradient(110% 90% at 32% 100%, color-mix(in srgb, var(--sky, transparent), #fff 62%), transparent), var(--sky, var(--bold, var(--gloss))); }
+}
 html:not(.js) :is(h1, h2) span { width: fit-content; padding-bottom: .12em; margin-bottom: -.12em; color: var(--bold-letters, #b0062a); }
 html:not(.js) section:is(#top, #imagonist, #tannico, #good, #background, #contact) :is(h1, h2) span { background: linear-gradient(90deg, var(--glass), var(--glass-end)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-html:not(.js) { --still: min(44svh, 26vw, 380px); }
+html:not(.js) { --still: min(44vh, 26vw, 380px); }
 html:not(.js) h1 { line-height: 1; }
-html:not(.js) .job { justify-content: flex-end; min-height: min(78svh, 720px); }
-html:not(.js) .job h2 { margin-top: auto; padding-top: max(66px, var(--still) + 80px - .9em - clamp(40px, 9vh, 90px)); font-size: clamp(46px, 9.4vw, 150px); }
+html:not(.js) .job { justify-content: flex-end; min-height: min(78vh, 720px); }
+html:not(.js) .job h2 { margin-top: auto; padding-top: max(66px, var(--still) + 80px - .9em - clamp(40px, 9vh, 90px)); font-size: clamp(34px, 9.4vw, 150px); }
 .still { position: absolute; z-index: 0; right: var(--gutter); top: 48px; width: auto; height: var(--still); }
-/* the text on the left, the team on the right, as in the show */
-html:not(.js) .low { flex-direction: column; align-items: flex-start; }
+/* the text on the left under the title, the team on the right, as in the show */
+html:not(.js) #top h1 { margin-bottom: 0; }
+html:not(.js) .low { margin-top: clamp(24px, 5vh, 56px); flex-direction: column; align-items: flex-start; }
 html:not(.js) .lede { max-width: min(34em, 46%); }
-#top .still { inset: auto var(--gutter) clamp(30px, 6vh, 60px) auto; height: min(46svh, 36vw, 460px); }
+#top .still { inset: auto var(--gutter) clamp(30px, 6vh, 60px) auto; height: min(41vh, 34vw, 420px); }
 @media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
 	html:not(.js) .lede { max-width: 58ch; }
 	html:not(.js) .job { min-height: 0; }
-	html:not(.js) .job h2 { padding-top: 48px; margin-bottom: 20px; }
-	.still { position: static; align-self: center; margin-bottom: 28px; height: min(34svh, 62vw); }
-	#top .still { position: relative; inset: auto; margin: 0 auto 28px; }
+	html:not(.js) #top { min-height: 0; }
+	html:not(.js) .job h2 { padding-top: 48px; margin-bottom: 20px; font-size: clamp(34px, 11.4vw, 90px); }
+	.still { position: static; align-self: center; margin-bottom: 28px; height: min(34vh, 62vw); }
+	#top .still { position: relative; inset: auto; margin: 28px auto 0; height: min(38vh, 66vw); }
 }
 
 @media (forced-colors: active) { :is(h1, h2) span { background: none !important; } }

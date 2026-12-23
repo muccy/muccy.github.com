@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict"), path = require("node:path");
 const { running, withSite } = require("./browser.js");
 
-const DESKTOP = { width: 1440, height: 900 }, TABLET = { width: 700, height: 900 }, PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1440, height: 900 }, TABLET = { width: 700, height: 900 }, PHONE = { width: 390, height: 844 }, SMALL = { width: 320, height: 568 };
 const { SHOTS } = process.env;
 
 withSite(async (browser, origin) => {
@@ -21,7 +21,7 @@ withSite(async (browser, origin) => {
 	}
 	const shot = (page, name) => SHOTS && page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
 	const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth
-		&& [...document.querySelectorAll("main :is(p, li, dt, dd, a, small, .nb), html:not(.js) :is(h1, h2) span")].every(el => el.getBoundingClientRect().right <= innerWidth + 1));
+		&& [...document.querySelectorAll("main :is(p, li, dt, dd, a, small, .nb, nav, .name), html:not(.js) :is(h1, h2) span")].every(el => el.getBoundingClientRect().right <= innerWidth + 1));
 	const heading = (page, selector) => page.locator(selector).evaluate(el => el.innerText.replace(/\s+/g, " ").trim());
 
 	/** Stops the clock and plays this many seconds at once; says what is still missing in the section in view. */
@@ -99,6 +99,31 @@ withSite(async (browser, origin) => {
 	for (const [lang, address] of [["en", "/"], ["it", "/it/"]]) for (const [size, viewport] of [["desktop", DESKTOP], ["phone", PHONE]])
 		await run(`plain-${lang}-${size}`, async name => assert.deepEqual(await plainNoScript(name, address, viewport), []));
 
+	for (const [lang, address] of [["en", "/"], ["it", "/it/"]]) {
+		await run(`small-${lang}-plain`, async name => assert.deepEqual(await plainNoScript(name, address, SMALL), []));
+		await run(`small-${lang}`, async name => {
+			const { page, wrong, close } = await visit(address, { viewport: SMALL });
+			await running(page);
+			await shot(page, name);
+			assert.ok(await fits(page), `${name}: wider than the window`);
+			assert.deepEqual(wrong, [], name);
+			await close();
+			console.log("ok", name);
+		});
+	}
+	// a browser from before some of the stylesheet's words: what it does not know must not matter
+	await run("plain-old-css", async name => {
+		const { page, close } = await visit("/", { javaScriptEnabled: false }, page => page.route("**/site.css", async route => {
+			const answer = await route.fetch();
+			await route.fulfill({ response: answer, body: (await answer.text()).replace(/svh/g, "xyz").replace(/color-mix/g, "colour-mix") });
+		}));
+		const sizes = await page.locator("img.still").evaluateAll(all => all.map(img => img.getBoundingClientRect().height));
+		assert.ok(sizes.every(height => height < DESKTOP.height * .5), `${name}: ${sizes}`);
+		if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
+		await close();
+		console.log("ok", name);
+	});
+
 	/** Without scripts nothing can be waited for: the page simply has to be there. */
 	async function plainNoScript(name, address, viewport) {
 		const { page, wrong, close } = await visit(address, { viewport, javaScriptEnabled: false });
@@ -167,7 +192,7 @@ withSite(async (browser, origin) => {
 		const { page, wrong, close } = await visit("/it/");
 		await running(page);
 		await play(page, 24);
-		for (const [typed, letters] of [["Perché no?", "Perchéno?"], ["<b>💥 'Così'", "b’Così’"], ["wwwwwwwwwwwwwwwwwwwwww", "wwwwwwwwwwwwwwwwwwwwww"], ["", null], ["", null]]) {
+		for (const [typed, letters] of [["Perché no?", "Perchéno?"], ["Łukasz Žižek ٣", "LukaszZizek"], ["<b>💥 'Così'", "b’Così’"], ["wwwwwwwwwwwwwwwwwwwwww", "wwwwwwwwwwwwwwwwwwwwww"], ["", null], ["", null]]) {
 			await page.locator("input").fill(typed);
 			await page.locator("form button").click();
 			await sharp(page, "top");

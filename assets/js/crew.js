@@ -6,6 +6,8 @@ import { formationOf, leadPlace, placeOf } from "./stage.js";
 import { seat } from "./acts.js";
 
 const stay = m => [null, m.z, 1];
+/** The way out: always on the side of the object where that stands beside the title, so nobody carries cubes across the letters. */
+const exit = (s, m, far) => s.hero || s.stage.beside || m.x > s.w * .5 ? s.w + far : -far;
 
 /* ---------- letters: the team never leaves one out of its word ---------- */
 
@@ -181,7 +183,7 @@ function rest(m, s, S, dt) {
 	}
 	m.mark ??= markOf(s, m) || { off: true };
 	const { mark } = m, { letter } = mark;
-	if (mark.off) return [m.x > s.w * .5 ? s.w + 90 : -90, m.z, 1.1];
+	if (mark.off) return [exit(s, m, 90), m.z, 1.1];
 	if (letter && letter.st !== "set") { release(m); m.mark = { off: true }; return stay(m); }
 	if (m.st === "free") {
 		if (!letter || Math.abs(m.x - mark.x) > 6 || Math.abs(m.z - mark.z) > 8) return [mark.x, mark.z, .85];
@@ -200,8 +202,30 @@ function rest(m, s, S, dt) {
 	}
 	return stay(m);
 }
+/** Cubes per second that come when the lead calls them. */
+const CALLED = 44;
+/** The job done alone: the lead stands there with its arms up, and the cubes come by themselves. */
+function conduct(m, s, S, dt) {
+	const missing = m.lead ? s.cubes.filter(b => ready(b, "fall") || ready(b, "spec")) : [];
+	if (!missing.length) {
+		if (m.st === "conduct") m.st = "free";
+		return rest(m, s, S, dt);
+	}
+	m.mark = markOf(s, m);
+	if (m.st !== "conduct") {
+		if (Math.abs(m.x - m.mark.x) > 10) return [m.mark.x, m.mark.z, 1.7];
+		m.st = "conduct";
+		m.called = 0;
+	}
+	for (m.called += dt * CALLED; m.called >= 1 && missing.length; m.called--) {
+		const b = missing.shift(), from = b.st === "fall" ? [b.x, b.y, b.z] : [s.w + 60, s.floor - S * random(.4, 3.6), S * random(0, 1.5)];
+		Object.assign(b, { st: "fly", t: 0, start: from, duration: random(.6, .85) });
+	}
+	return stay(m);
+}
 /** free → (load | gather) → haul ⇄ throw → free. */
 function build(m, s, S, dt) {
+	if (s.id === "spk") return conduct(m, s, S, dt);
 	if (m.seat) {
 		if (!s.cubes.some(b => ready(b, "fall") || ready(b, "spec"))) return rest(m, s, S, dt);
 		release(m);
@@ -215,7 +239,7 @@ function build(m, s, S, dt) {
 		m.st = found.loose ? "gather" : "load";
 	}
 	if (m.st === "load") {
-		if (m.x >= -50 && m.x <= s.w + 50) return [m.x < s.w * .5 ? -60 : s.w + 60, S * 1.9, 1.7];
+		if (m.x >= -50 && m.x <= s.w + 50) return [exit(s, m, 60), S * 1.9, 1.7];
 		for (const b of m.take) Object.assign(b, { st: "carried", x: m.x, y: s.floor - S * 1.2, z: m.z, rx: 0, ry: 0, rz: 0 });
 		m.has = m.take;
 		m.take = [];
@@ -320,15 +344,15 @@ export function topple(s, x) {
 
 /* ---------- one worker, one instant ---------- */
 
-const armsUp = (m, S) => m.has.length || ["carry", "toss", "lift", "climb", "tumble"].includes(m.st) || m.y < m.ground - S * .12 || m.st === "on" && m.level >= 4 || m.st === "free" && m.sec.party > 0;
+const armsUp = (m, S) => m.has.length || ["carry", "toss", "lift", "climb", "tumble", "conduct"].includes(m.st) || m.y < m.ground - S * .12 || m.st === "on" && m.level >= 4 || m.st === "free" && m.sec.party > 0;
 
 /** Out of a section that is no longer read, and into the one that is. */
 function leave(m, s) {
 	if (m.st !== "leave") { release(m); m.st = "leave"; m.wait = 1.1; }
-	const x = s.hero || m.x > s.w * .5 ? s.w + 90 : -90;
+	const x = exit(s, m, 90);
 	if (m.x < -60 || m.x > s.w + 60 || m.wait < 0) {
 		const { active } = world;
-		const right = active.hero || m.i % 2, queue = 70 + m.i * clamp(active.w * .02, 12, 30);
+		const right = active.hero || active.stage.beside || m.i % 2, queue = 70 + m.i * clamp(active.w * .02, 12, 30);
 		Object.assign(m, { sec: active, z: near(active, m), x: right ? active.w + queue : -queue, st: "free", wait: m.i * .03 });
 	}
 	return [x, m.z, 1.7];

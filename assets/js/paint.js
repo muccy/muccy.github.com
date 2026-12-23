@@ -10,8 +10,8 @@ import { shreds } from "./letters.js";
 const TILT = .30;
 /** How far behind a letter the wall is: closer for a small one, or its shadow would be as big as itself (shaders.js gets it with each letter). */
 const wallOf = l => Math.min(46, l.size * .24);
-/** A letter higher than this above the floor leaves no shadow on it, nor does one that has another line under it: it would look like a word nobody can read. */
-const HIGH = 330;
+/** A letter higher than this above the floor, in letter sizes, leaves no shadow on it, nor does one that has another line under it: it would look like a word nobody can read. */
+const HIGH = 1.2;
 /** Where a shadow falls on the floor for each pixel of height, as in shaders.js. */
 const FALL = { x: .30, z: -.42 };
 /** How many pixels per CSS pixel: as many as the screen has, and a few more on a coarse one, up to what a graphics card draws comfortably. */
@@ -31,7 +31,7 @@ function letter(s, l, at) {
 	const state = [l.shear, l.squash, l.flash, wallOf(l)];
 	const shadow = (kind, box) => put(box, [l.x, l.y, l.z, kind], matrix, half, l.atlas, state);
 	shadow(4, around(corners.map(([x, y, z]) => { const k = z + wallOf(l); return at(x + .16 * k, y + .36 * k, -wallOf(l)); }), 20));
-	if (s.floor - l.y - l.hy < HIGH && !(l.st === "set" && l.row < s.letters[s.letters.length - 1].row)) shadow(3, around(corners.map(([x, y, z]) => { const k = Math.max(0, s.floor - y); return at(x + FALL.x * k, s.floor, z + FALL.z * k); }), 70));
+	if (s.floor - l.y - l.hy < HIGH * l.size && !(l.st === "set" && l.row < s.letters[s.letters.length - 1].row)) shadow(3, around(corners.map(([x, y, z]) => { const k = Math.max(0, s.floor - y); return at(x + FALL.x * k, s.floor, z + FALL.z * k); }), 70));
 	const box = around(corners.flatMap(p => SIDES.map(q => at(...p.map((v, i) => v + matrix[2][i] * q * half[2] * 1.4)))), 3);
 	return { z: l.st === "carried" ? l.z - .5 : l.z, order: 0, draw: () => put(box, [l.x, l.y, l.z, 1], matrix, half, l.atlas, state) };
 }

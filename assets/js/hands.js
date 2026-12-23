@@ -58,8 +58,9 @@ function tap(e) {
 	else if (Y > s.floor - S * 1.2 && Y < s.floor + 60) for (const m of crew) if (Math.abs(m.x - X) < S * .5) m.vy = -S * 6;
 }
 
-/** Only what the display face can draw: letters, digits and a little punctuation. */
-const clean = text => text.normalize("NFC").replace(/[^\p{Script=Latin}\p{Nd}.,'’!?&\- ]/gu, "").replace(/'/g, "’").replace(/\s+/g, " ").trim();
+const PLAINER = { Ł: "L", ł: "l", Đ: "D", đ: "d", ı: "i", Œ: "OE", œ: "oe" };
+/** Only what the display face can draw: the letters of western Europe, digits and a little punctuation; other letters lose their accent. */
+const clean = text => text.normalize("NFC").replace(/[^\0-ÿ’]/g, c => PLAINER[c] || c.normalize("NFD")).replace(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9.,'’!?&\- ]/g, "").replace(/'/g, "’").replace(/\s+/g, " ").trim();
 function ask(field) {
 	hero.built = false;
 	if (!calm) {

@@ -38,8 +38,8 @@ export const sections = [...document.querySelectorAll("section")].map((el, n) =>
 		shown: 0, since: 0, wipe: [], edges: [0, 0, 0, 0],
 		/** size: of the title's letters; no other title is bigger than the first page's on a phone */
 		letters: [], cubes: [], size: 0,
-		/** the object: where it stands, how far into its act it is and how long until the next, which cells the light knows of */
-		pose: null, act: null, rest: 0, grid: null, filled: "",
+		/** the object: where it stands, how far into its act it is, how long until the next and how many it has done, which cells the light knows of */
+		pose: null, act: null, rest: 0, acts: 0, grid: null, filled: "",
 		/** which formation the team makes; how much of the studio's light is on */
 		formation: 0, dawn: hero && !calm ? 0 : 1,
 		/** seconds of cheering left; seconds before the team stands up again after a fall */
