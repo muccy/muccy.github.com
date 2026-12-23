@@ -72,8 +72,12 @@
       "from": 2015.17,
       "to": 2021.25,
       "role": {
-        "en": "WittyTV apps",
-        "it": "App di WittyTV"
+        "en": "Mobile Apps Engineer",
+        "it": "Mobile Apps Engineer"
+      },
+      "earlier": {
+        "en": "Earlier: iOS Developer",
+        "it": "Prima: iOS Developer"
       },
       "when": {
         "en": "2015, 2017–2021",

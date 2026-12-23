@@ -26,6 +26,9 @@ PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 # first 16 hex digits of the SHA-256 of their lower-case words. Names can be guessed from their
 # digests, so the list stays out of the repository, in the git directory that all worktrees share.
 FORBIDDEN_TERMS = "info/forbidden-terms"
+# These two say which title is omitted, and why.
+ABOUT_THE_TITLE = ("CONTEXT.md", "docs/adr/0001-")
+TITLE = {"5dac3bca4d4803f4", "7aa764d77ff4ffec"}
 # Social cards were removed on purpose (commit 6c85059).
 SOCIAL_META = re.compile(r"""(property|name)\s*=\s*["']?(og|twitter):""", re.I)
 
@@ -51,6 +54,7 @@ def forbidden_digests():
 
 
 def assert_publishable(name, page):
+    allowed = TITLE if name.startswith(ABOUT_THE_TITLE) else set()
     raw = html.unescape(page).lower()
     # As written (attributes count), with tags as spaces and with tags removed (markup can
     # split a name, even inside a word); runs of single letters are read as one word (initials)
@@ -61,7 +65,7 @@ def assert_publishable(name, page):
             pair = words[i:i + 2]
             for phrase in {word, " ".join(pair), "".join(pair)}:
                 for form in {phrase, phrase.removesuffix("s")}:
-                    require(digest(form) not in forbidden_digests(), f"{name}: forbidden term at word {i}")
+                    require(digest(form) not in forbidden_digests() - allowed, f"{name}: forbidden term at word {i}")
     require(not SOCIAL_META.search(page), f"{name}: social-card meta")
 
 
@@ -92,7 +96,7 @@ def typeset(text, lang):
     if lang == "en":
         # ("I" stays with the verb after it)
         text = re.sub(r"(?<=\s)I (?=\w)", "I\u00a0", text)
-        text = re.sub(r"(?<![^\s\u00a0])(the|to|in|a|of) (?=\w|<)", "\\1\u00a0", text)
+        text = re.sub(r"(?<![^\s\u00a0])(the|to|in|as|an|a|of) (?=\w|<)", "\\1\u00a0", text)
     if lang == "it":
         text = re.sub(r"(?<![^\s\u00a0])(il|nel|la|della|al|gli|le|lo|un|una|in) (?=\w|<)", "\\1\u00a0", text)
         # ("di", "su" and "dal" only before a figure or a platform: "di 15 persone", "su iOS", "dal 2008")
@@ -217,6 +221,9 @@ def render(lang, template, copy, work):
                                ensure_ascii=False).replace("</", "<\\/")
     values["modules"] = "\n\t".join(f'<link rel="modulepreload" href="/{path.relative_to(ROOT)}">'
                                     for path in sorted((ROOT / "assets/js").glob("*.js")))
+    # The first page of the show waits for every width of the titles; the plain page needs only the one the template asks for
+    values["title_fonts"] = "\n\t".join(f'<link rel="preload" href="/{path.relative_to(ROOT)}" as="font" type="font/woff2" crossorigin>'
+                                        for path in sorted((ROOT / "assets/fonts").glob("roboto-flex-black-*.woff2")) if path.stem != "roboto-flex-black-80")
     values["jsonld"] = render_jsonld(copy)
     values["now"] = str(work["now"])
     template = template.replace("{{buttons}}", (SRC / "buttons.html").read_text().rstrip())
@@ -276,10 +283,14 @@ def main():
     files[CLAIMS] = render_claims(copies, work, sources)
     for out, text in files.items():
         assert_publishable(out.name, text)
-    for name in ("humans.txt", "ai.txt", "robots.txt", "sitemap.xml",
-                 "src/copy.json", "src/jobs.json", "src/sources.json",
-                 "assets/css/site.css", *(f"assets/js/{path.name}" for path in (ROOT / "assets/js").glob("*.js"))):
-        assert_publishable(name, (ROOT / name).read_text())
+    # GitHub Pages serves the whole repository, notes and tools included
+    generated = {str(out.relative_to(ROOT)) for out in files}
+    listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                            cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
+    for name in filter(None, listed):
+        path = ROOT / name
+        if name not in generated and path.is_file() and b"\0" not in (data := path.read_bytes()):
+            assert_publishable(name, data.decode())
     # The dated files move together (CLAUDE.md: update them with each content change)
     dates = {name: set(re.findall(r"\d{4}-\d{2}-\d{2}", (ROOT / name).read_text()))
              for name in ("sitemap.xml", "humans.txt", "ai.txt")}

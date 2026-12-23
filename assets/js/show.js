@@ -1,5 +1,5 @@
 // One instant of the whole show: where the reader is, which look each section wears, what the team is doing.
-import { $, calm, clamp, ease, toward } from "./util.js";
+import { $, calm, clamp, ease, toward, wide } from "./util.js";
 import { GLASS, arrivalYear } from "./looks.js";
 import { say } from "./say.js";
 import { TEAM, hand, hero, lettersOut, membersOut, missing, sections, team, world } from "./world.js";
@@ -11,8 +11,6 @@ import { moveObject } from "./acts.js";
 
 /** The physics goes in steps of at most this, however slow the screen is. */
 const STEP = .0085;
-/** From this width the two buttons fit beside the text (site.css); below it they show only to whoever scrolls back, or they would cover it. */
-const MARGINS = 1400;
 let scrolled = 0, back = false, moved = 0;
 const counter = $(".status"), dock = $(".dock");
 
@@ -104,7 +102,7 @@ function celebrate(s, dt) {
 	if (front() > s.w * 1.05) s.wave = 0;
 }
 
-/** Seconds the two buttons stay over the text after that. */
+/** Seconds the two buttons stay after that, where they have no strip of their own. */
 const LINGER = 3;
 /** The page has just scrolled upwards. */
 function goingBack() {
@@ -112,6 +110,17 @@ function goingBack() {
 	if (Math.abs(top - scrolled) > 4) { back = top > scrolled; scrolled = top; moved = world.time; }
 	return back && world.time - moved < LINGER;
 }
+
+/** Whether the two buttons would stand over words. */
+function covering() {
+	const a = dock.getBoundingClientRect();
+	return sections.some(s => s.visible && [...s.el.querySelectorAll(".body :is(p, li, dt, dd, .mail)")].some(text => {
+		const b = text.getBoundingClientRect();
+		return b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top;
+	}));
+}
+/** Beside the text they are always there (site.css); on narrower screens they show to whoever scrolls back, where they cover nothing. */
+const docked = () => hero.rect.bottom < innerHeight * .4 && (wide() || goingBack() && !covering());
 
 /** Nothing on the screen moves but the breath of the team: half the pictures are enough. */
 export const quiet = () => sections.every(s => !s.visible || (s.built || s !== world.active) && s.act === null && s.party <= 0 && !s.wave && s.dawn === 1 && s.wipe.every(k => k === 0 || k === 1))
@@ -145,7 +154,7 @@ export function step(dt) {
 	for (const s of sections) celebrate(s, dt);
 	const text = status();
 	if (counter.textContent !== text) counter.textContent = text;
-	dock.classList.toggle("on", hero.rect.bottom < innerHeight * .4 && (innerWidth >= MARGINS || goingBack()));
+	dock.classList.toggle("on", docked());
 	if (!calm) world.sway += (clamp((hand.x / innerWidth - .5) * 2, -1, 1) - world.sway) * toward(4, dt);
 }
 

@@ -36,12 +36,12 @@ const spread = s => s.hero && wide();
 
 /**
  * The stage is where the team works: on the right of the first page, beside a job's title on wide screens, under the title on narrow ones.
- * Returns the width left for the title.
+ * Beside a title of one line it is lower, or the title would stand under a large empty space. Returns the width left for the title.
  */
-function setStage(s, gutter) {
+function setStage(s, gutter, lines) {
 	const small = narrow(), room = s.w - 2 * gutter, beside = !s.hero && !small;
 	const width = spread(s) ? room * .52 : beside ? room * .37 : small ? room : room * .8;
-	const height = s.hero ? innerHeight * (small ? .23 : .32) : small ? innerHeight * .31 : Math.min(innerHeight * .45, width * 1.15);
+	const height = s.hero ? innerHeight * (small ? .23 : .32) : small ? innerHeight * .31 : Math.min(innerHeight * (lines > 1 ? .45 : .38), width * 1.15);
 	const x1 = beside || spread(s) ? s.w - gutter : s.w / 2 + width / 2;
 	s.stage = { height, beside, x0: x1 - width, x1 };
 	if (!spread(s)) s.unit = s.hero ? clamp(Math.min(height / 4.7, width / 5.6), 28, 96) : clamp(innerHeight * .084, 42, 78);
@@ -59,7 +59,7 @@ function roomForWord(top) {
  * typed: the visitor's word, which goes where the title has already made room. measure: only make room.
  */
 function setTitle(s, lines, { typed = false, measure = false } = {}) {
-	const gutter = gutterOf(s), width = setStage(s, gutter), { stage } = s, top = s.title.offsetTop;
+	const gutter = gutterOf(s), width = setStage(s, gutter, lines.length), { stage } = s, top = s.title.offsetTop;
 	const { letters, bottom } = typeset(lines, width, s.hero ? roomForWord(top) : innerHeight * (narrow() ? .30 : .42), gutter, top, narrow() && !s.hero ? hero.size : Infinity);
 	if (s.hero && !typed) s.size = letters[0].size;
 	if (!typed && spread(s)) {
@@ -111,7 +111,10 @@ export const turn = s => TURNED[s.id] + (calm ? 0 : .16 * Math.sin(world.time * 
 function setThing(s) {
 	const { stage } = s, cells = THINGS[s.id](), was = s.cubes, most = i => Math.max(...cells.map(cell => Math.abs(cell[i]))) + .5;
 	const X = most(0), Z = most(2), high = Math.max(...cells.map(cell => cell[1])) + 1, c = Math.cos(TURNED[s.id]), n = Math.abs(Math.sin(TURNED[s.id]));
-	const wide = 2 * (X * c + Z * n), deep = X * n + Z * c, unit = Math.min((stage.x1 - stage.x0) / wide, stage.height * (stage.beside ? .93 : 1) / (high + deep * (narrow() ? .8 : .4)), innerHeight * .05);
+	const wide = 2 * (X * c + Z * n), deep = X * n + Z * c;
+	// seen from above, what is deep is tall as well: a flat object that is very deep would leave no room for its leap
+	const tall = narrow() ? high + deep * .8 : Math.max(high + deep * .52, (high + deep * 1.1) / 1.35);
+	const unit = Math.min((stage.x1 - stage.x0) / wide, stage.height * (stage.beside ? .93 : 1) / tall, innerHeight * .05);
 	const middle = (stage.x0 + stage.x1) / 2;
 	stage.cx = stage.beside ? Math.min(stage.x1 - wide * unit / 2, middle + wide * unit * .1) : middle;
 	stage.radius = deep * unit;

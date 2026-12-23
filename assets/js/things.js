@@ -70,7 +70,7 @@ export const THINGS = {
 	],
 	/** A pear, with a crown. */
 	spk: () => shell([
-		...turned([2.3, 3.3, 3.7, 3.7, 3.3, 2.9, 2.3, 2.3, 1.5], () => "L"),
+		...turned([2.3, 3.3, 3.7, 3.7, 3.3, 2.9, 2.3, 1.5, 1.5], () => "L"),
 		...turned([2.3], () => "Y", 0, 9), ...[[2, 0], [-2, 0], [0, 2], [0, -2]].flatMap(([x, z]) => [[x, 10, z, "Y"], [x, 11, z, "Y"]]), ...column(0, 10, 12, 0, "M"),
 		[1, 13, 0, "G"], [2, 13, 0, "G"], [2, 14, 0, "G"], [3, 14, 0, "G"],
 	]),
@@ -103,4 +103,4 @@ export const THINGS = {
 	],
 };
 /** How far each object is turned, so its solid sides show. */
-export const TURNED = { imagonist: -.4, tannico: -.3, fascino: -.42, tmw: -.3, blogo: -.34, spk: -.4, ds: -.78, good: -.4, background: -.5, contact: -.36 };
+export const TURNED = { imagonist: -.4, tannico: -.3, fascino: -.42, tmw: -.3, blogo: -.34, spk: -.6, ds: -.78, good: -.4, background: -.5, contact: -.36 };

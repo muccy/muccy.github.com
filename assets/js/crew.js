@@ -138,20 +138,22 @@ const lane = (m, S) => S * (.15 + m.i * 7 % TEAM / TEAM * .85);
  * Who stays once a section is built, and where, as shares of the title's width: on its letters, or standing in front of it.
  * Everybody standing looks at the next one's place, or at the object. Whoever has no part here goes: a crowd with nothing to do
  * would only be in the way of reading.
+ * phone: who stands on the left of the object and on the right where that is under its title.
  */
+const LEAD = -1, PAIR = { left: LEAD, right: [0, 1] }, AUDIENCE = { ...PAIR, watching: true }, ONE = { left: LEAD, right: [0] }, OTHER_WAY = { left: 0, right: [LEAD] };
 const SCENES = {
-	imagonist: { sit: [.46, .97], stand: [.14, .26] },
-	tannico: { sit: [.52], stand: [.80, .92] },
+	imagonist: { sit: [.46, .97], stand: [.14, .26], phone: PAIR },
+	tannico: { sit: [.52], stand: [.80, .92], phone: OTHER_WAY },
 	// an audience for the television
-	fascino: { sit: [.62, .82, .98], stand: [] },
-	tmw: { sit: [.58], stand: [.62] },
-	blogo: { sit: [.60, .97], stand: [.42, .54] },
+	fascino: { sit: [.62, .82, .98], stand: [], phone: AUDIENCE },
+	tmw: { sit: [.58], stand: [.62], phone: ONE },
+	blogo: { sit: [.60, .97], stand: [.42, .54], phone: PAIR },
 	// a job done alone
-	spk: { sit: [], stand: [], alone: true },
-	ds: { sit: [.72, .97], stand: [.30] },
-	good: { sit: [.04, .97], stand: [.70, .82] },
-	background: { sit: [.38, .52], stand: [] },
-	contact: { sit: [.06, .55], stand: [.30] },
+	spk: { sit: [], stand: [], phone: { left: LEAD, right: [] }, alone: true },
+	ds: { sit: [.72, .97], stand: [.30], phone: OTHER_WAY },
+	good: { sit: [.04, .97], stand: [.70, .82], phone: AUDIENCE },
+	background: { sit: [.38, .52], stand: [], phone: ONE },
+	contact: { sit: [.55, .88], stand: [.30], phone: PAIR },
 };
 /** The nearest x in front of the title where nobody covers the tail of a letter. */
 function clearOf(s, x) {
@@ -167,14 +169,17 @@ const stemOf = l => (/[bhk]/.test(l.char) ? -1 : l.char === "d" ? 1 : 0) * (l.hx
 function markOf(s, { i, lead }) {
 	const { stage } = s, S = s.unit, slot = (i + s.n * 4) % TEAM;
 	const post = Math.max(stage.cx - stage.half - S * .55, S * .7);
+	if (narrow()) {
+		const { left, right, watching } = SCENES[s.id].phone, me = lead ? LEAD : slot, n = right.indexOf(me);
+		if (me === left) return { x: post, z: S * 1.35, watch: stage.cx };
+		if (n < 0) return null;
+		const far = Math.min(stage.cx + stage.half + S * 1.9, s.w - S * .68), close = far - S * 1.07, talking = right.length > 1 && !watching;
+		if (right.length < 2) return { x: far - S * .4, z: S * 1.5, watch: stage.cx };
+		return n ? { x: far, z: S * 1.45, watch: talking ? close : stage.cx } : { x: close, z: S * 1.7, watch: talking ? far + S : stage.cx };
+	}
 	// never in front of the last letter
 	if (lead) return { x: stage.beside ? Math.max(post, s.titleRight + S * .45) : post, z: S * 1.35, watch: stage.cx };
 	if (SCENES[s.id].alone) return null;
-	if (narrow()) {
-		// two of them on the other side of the object, talking
-		const far = Math.min(stage.cx + stage.half + S * 1.9, s.w - S * .68), close = far - S * 1.07;
-		return slot === 0 ? { x: close, z: S * 1.7, watch: far + S } : slot === 1 ? { x: far, z: S * 1.45, watch: close } : null;
-	}
 	const { sit, stand } = SCENES[s.id], at = share => s.titleLeft + (s.titleRight - s.titleLeft) * share, n = slot - sit.length;
 	if (n >= 0) return n < stand.length ? { x: Math.min(clearOf(s, at(stand[n])), post - S * (.2 + 1.1 * (stand.length - n))), z: S * (n % 2 ? 1.45 : 1.7), watch: stand.length > 1 ? at(stand[1 - n]) : stage.cx } : null;
 	const row = s.letters.filter(l => l.row === 0), wanted = Math.round((row.length - 1) * sit[slot]);

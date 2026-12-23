@@ -18,8 +18,11 @@
 	<script>
 		// "js" hides what the show is about to draw; still() gives the plain page back, with an image in place of each drawing
 		(root => {
+			let plain;
+			// this machine has already failed to keep up, on another page of this visit (main.js)
+			try { plain = sessionStorage.getItem("plain"); } catch { }
 			window.still = () => { root.className = ""; for (const n of document.querySelectorAll("noscript")) n.outerHTML = n.textContent; };
-			if ("noModule" in HTMLScriptElement.prototype && window.WebGL2RenderingContext && !matchMedia("(forced-colors: active)").matches) {
+			if (!plain && "noModule" in HTMLScriptElement.prototype && window.WebGL2RenderingContext && !matchMedia("(forced-colors: active)").matches) {
 				root.className = "js";
 				// until the show has loaded and answers for itself (main.js)
 				window.onerror = () => still();
@@ -31,6 +34,7 @@
 	<link rel="stylesheet" href="/assets/css/site.css">
 	{{modules}}
 	<script type="module" src="/assets/js/main.js" onerror="still()"></script>
+	{{title_fonts}}
 </head>
 <body>
 <a class="skip" href="#imagonist" data-t="skip">{{skip}}</a>

@@ -246,8 +246,10 @@ withSite(async (browser, origin) => {
 			const { page, wrong, close } = await visit(address, { viewport });
 			await running(page);
 			await page.evaluate(() => { document.querySelector("#blogo .body").scrollIntoView({ block: "center" }); });
-			await page.waitForTimeout(1500);
+			await page.waitForFunction(() => history.state?.reading?.id === "blogo");
 			const where = () => page.evaluate(() => document.querySelector("#blogo .body").getBoundingClientRect().top), before = await where();
+			// (this machine may be judged too slow for the show, which would then not start again)
+			await page.evaluate(() => sessionStorage.clear());
 			await page.reload();
 			await running(page);
 			await page.waitForTimeout(500);
@@ -356,8 +358,13 @@ withSite(async (browser, origin) => {
 		await goTo(page, "imagonist");
 		assert.equal((await play(page, .1)).missing, 0, name);
 		await page.touchscreen.tap(...at);
+		const fallen = async () => (await import("/assets/js/world.js")).world.active.cubes.some(b => b.st === "fall");
 		// the browser may take a while to make a click of it
-		await page.waitForFunction(async () => (await import("/assets/js/world.js")).world.active.cubes.some(b => b.st === "fall"), null, { timeout: 20000 }).catch(() => { throw Error(`${name}: a tap did nothing`); });
+		await page.waitForFunction(fallen, null, { timeout: 20000 }).catch(() => { throw Error(`${name}: a tap did nothing`); });
+		// Safari on a phone makes a click only where an element listens, not the window: one that does not bubble must do as well
+		assert.equal((await play(page, 34)).missing, 0, name);
+		await page.evaluate(async ([clientX, clientY]) => (await import("/assets/js/world.js")).world.active.canvas.dispatchEvent(new MouseEvent("click", { clientX, clientY })), at);
+		assert.ok(await page.evaluate(fallen), `${name}: the drawing does not listen to taps itself`);
 		// turned on its side, everybody finds a place again
 		await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
 		await page.evaluate(async () => { (await import("/assets/js/stage.js")).layout(); (await import("/assets/js/crew.js")).resettle(); });

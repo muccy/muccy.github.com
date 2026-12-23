@@ -51,9 +51,9 @@ function press({ clientX: x, clientY: y }) {
 	Object.assign(pressed, { x, y });
 	Object.assign(hand, { x, y, seen: true });
 }
-/** A click, so a finger that starts to scroll knocks nothing down. */
+/** A click on a drawing, so a finger that starts to scroll knocks nothing down. */
 function tap(e) {
-	const hit = !calm && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < STILL && !busy(e.target) && under(e.clientX, e.clientY);
+	const hit = !calm && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < STILL && under(e.clientX, e.clientY);
 	if (!hit) return;
 	const { s, l, X, Y } = hit, m = someone(s, X, Y);
 	if (onObject(s, X, Y)) blast(s, X, Y);
@@ -92,7 +92,8 @@ export function listen(started, signal) {
 	started.then(() => {
 		addEventListener("pointermove", move, { signal });
 		addEventListener("pointerdown", press, { signal });
-		addEventListener("click", tap, { signal });
+		// on the drawings themselves: Safari on a phone makes no click of a tap where only the window listens
+		for (const { canvas } of sections) canvas.addEventListener("click", tap, { signal });
 	});
 	$("form").addEventListener("submit", e => { e.preventDefault(); started.then(() => ask($("input", e.target))); });
 	for (const button of document.querySelectorAll(".sound")) button.addEventListener("click", () => { toggle(); labelSound(); });

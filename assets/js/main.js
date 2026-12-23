@@ -36,6 +36,11 @@ function stop() {
 	});
 }
 function giveUp(error) { stop(); throw error; }
+/** This machine cannot keep up: the next pages of this visit are plain from the beginning (src/page.html). */
+function resign() {
+	try { sessionStorage.setItem("plain", "1"); } catch { /* storage is off: the next page finds out by itself */ }
+	stop();
+}
 
 /** The first picture, ready to be shown at once. */
 async function prepare() {
@@ -73,7 +78,7 @@ function run() {
 			if (resting && now - then < REST) { requestAnimationFrame(loop); return; }
 			step(Math.min(.05, Math.max(.001, (now - then) / 1000)));
 			if (calm && world.restless) settle();
-			if (changed()) { paint(); if (!resting && govern(now - then)) { stop(); return; } }
+			if (changed()) { paint(); if (!resting && govern(now - then)) { resign(); return; } }
 		} catch (error) { giveUp(error); }
 		then = now;
 		requestAnimationFrame(loop);
@@ -89,13 +94,16 @@ function watch() {
 	const { signal } = ears;
 	let width = innerWidth;
 	addEventListener("resize", () => { if (innerWidth !== width || !touch.matches) resized = true; width = innerWidth; }, { signal });
-	document.addEventListener("visibilitychange", () => { forget(); hush(document.hidden); }, { signal });
+	let lost = false, patience;
+	/** A page in the background gets no graphics card: only the time in front of the reader counts. */
+	const wait = () => { clearTimeout(patience); if (lost && !document.hidden) patience = setTimeout(stop, PATIENCE); };
+	document.addEventListener("visibilitychange", () => { forget(); hush(document.hidden); wait(); }, { signal });
 	// everything stands differently with reduced motion
 	matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => location.reload(), { signal });
-	let lost;
-	canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); world.paused = true; lost = setTimeout(stop, PATIENCE); });
+	canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); world.paused = lost = true; wait(); });
 	canvas.addEventListener("webglcontextrestored", async () => {
-		clearTimeout(lost);
+		lost = false;
+		wait();
 		if (stopped) return;
 		await boot().catch(giveUp);
 		for (const s of sections) Object.assign(s, { atlas: null, sharp: false, grid: null, filled: "" });

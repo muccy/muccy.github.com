@@ -53,6 +53,8 @@ export function listenToLanguage() {
 		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();
 		const { pathname } = link;
+		// a second click before the first has its answer
+		if (pathname === here) return;
 		if (await read(pathname)) history.pushState(null, "", pathname);
 	});
 	addEventListener("popstate", () => { if (location.pathname !== here) read(location.pathname); });
