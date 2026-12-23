@@ -180,19 +180,23 @@ withSite(async (browser, origin) => {
 
 	await run("motion", async name => {
 		const { page, wrong, close } = await visit("/");
-		await running(page);
+		// one picture at a time: left to run, a slow machine would be given the plain page in the middle of the test
+		const still = async () => { await running(page); await play(page, 0); };
+		await still();
 		await goTo(page, "fascino");
 		// the place is kept once the page has been still for a while (main.js)
 		await page.waitForFunction(() => history.state?.reading);
 		const place = () => page.evaluate(() => document.querySelector("#fascino .body").getBoundingClientRect().top);
 		const calm = () => page.evaluate(async () => (await import("/assets/js/util.js")).calm);
-		const before = await place(), button = page.locator(".dock .motion");
+		const before = await place();
 		assert.equal(await calm(), false, name);
 		for (const stopped of [true, false]) {
-			await Promise.all([page.waitForEvent("load"), button.click()]);
-			await running(page);
+			await Promise.all([page.waitForEvent("load"), page.locator(".dock .motion").dispatchEvent("click")]);
+			await still();
 			assert.equal(await calm(), stopped, name);
 			assert.ok(Math.abs(await place() - before) < 4, `${name}: the reader has lost the place`);
+			await sharp(page, "fascino");
+			await play(page, stopped ? .1 : 14);
 			await shot(page, `${name}-${stopped ? "stopped" : "started"}`);
 		}
 		assert.deepEqual(wrong, [], name);
