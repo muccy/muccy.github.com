@@ -1,0 +1,113 @@
+// The graphics card: one hidden WebGL2 canvas for the whole page, from which each section copies its picture.
+import { nap, thread } from "./util.js";
+import { FRAGMENT, VERTEX } from "./shaders.js";
+
+const STRIDE = 36, MOST = 900;
+const ATTRIBUTES = { antialias: false, alpha: false, preserveDrawingBuffer: true };
+const UNIFORMS = ["R", "TY", "Lp", "D", "t", "F", "E", "eye", "Sky", "Bg", "Bl", "Rib", "Pad", "S"];
+export const canvas = document.createElement("canvas");
+export const gl = canvas.getContext("webgl2", ATTRIBUTES);
+export const ZERO = [0, 0, 0, 0], UPRIGHT = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+
+const instances = new Float32Array(STRIDE * MOST);
+let count = 0, uniforms, blank;
+
+/** Program, buffers and blending on any context: the page's and the rehearsal's have to be the same for the browser to reuse the work. */
+function rig(gl, stride, bytes, vertex, fragment) {
+	const program = gl.createProgram();
+	const parts = [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]].map(([type, source]) => {
+		const shader = gl.createShader(type);
+		gl.shaderSource(shader, source);
+		gl.compileShader(shader);
+		gl.attachShader(program, shader);
+		return shader;
+	});
+	gl.linkProgram(program);
+	gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+	gl.enableVertexAttribArray(0);
+	gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+	gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+	gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.DYNAMIC_DRAW);
+	for (let i = 0; i < stride / 4; i++) {
+		gl.enableVertexAttribArray(i + 1);
+		gl.vertexAttribPointer(i + 1, 4, gl.FLOAT, false, stride * 4, i * 16);
+		gl.vertexAttribDivisor(i + 1, 1);
+	}
+	gl.enable(gl.BLEND);
+	gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+	return { program, log: () => [gl.getProgramInfoLog(program), ...parts.map(part => gl.getShaderInfoLog(part))].join("\n") };
+}
+
+/**
+ * On a first visit the graphics card needs seconds to prepare, and whoever asks it anything meanwhile stands still.
+ * So a worker asks: it draws once off screen, and the page finds the work done. Where workers cannot draw, the page waits as usual.
+ */
+export const rehearse = () => new Promise(done => {
+	const worker = thread(`const rig = ${rig};
+		onmessage = ({ data: [attributes, ...rest] }) => {
+			const gl = new OffscreenCanvas(64, 64).getContext("webgl2", attributes);
+			gl.useProgram(rig(gl, ...rest).program);
+			gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
+			gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+			postMessage(0);
+		}`);
+	worker.onmessage = worker.onerror = () => { worker.terminate(); done(); };
+	worker.postMessage([ATTRIBUTES, STRIDE, instances.byteLength, VERTEX, FRAGMENT]);
+});
+
+/** Prepares the page's own context; again after the browser has taken it away. */
+export async function boot() {
+	const parallel = gl.getExtension("KHR_parallel_shader_compile");
+	const { program, log } = rig(gl, STRIDE, instances.byteLength, VERTEX, FRAGMENT);
+	while (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) await nap(8);
+	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(log());
+	gl.useProgram(program);
+	blank = texture(1, 1, new Float32Array([99, 0]));
+	uniforms = Object.fromEntries(UNIFORMS.map(name => [name, gl.getUniformLocation(program, name)]));
+}
+
+/** Resolves when everything asked so far has really been drawn. */
+export async function drawn() {
+	const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+	gl.flush();
+	while (!gl.isContextLost() && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) await nap(8);
+	gl.deleteSync(fence);
+}
+
+export function texture(width, height, data) {
+	const t = gl.createTexture();
+	gl.bindTexture(gl.TEXTURE_2D, t);
+	gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+	gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, width, height, 0, gl.RG, gl.FLOAT, data);
+	for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, side, gl.LINEAR);
+	for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+	return t;
+}
+
+/** Starts a new picture, at least this large. */
+export function begin(width, height) {
+	if (canvas.width < width || canvas.height < height) {
+		canvas.width = Math.max(canvas.width, width);
+		canvas.height = Math.max(canvas.height, Math.ceil(height / 512) * 512);
+	}
+	count = 0;
+}
+
+/** Adds one object; the numbers are described in shaders.js. */
+export function put(box, centre, matrix, half, atlas, state, w, body = ZERO) {
+	if (count === MOST) throw Error(`more than ${MOST} objects in a section`);
+	instances.set([...box, ...centre, ...matrix[0], w[0], ...matrix[1], w[1], ...matrix[2], w[2], ...half, ...atlas, ...state, ...body], STRIDE * count++);
+}
+
+/** Draws what has been put; the picture ends up in the bottom left corner of the canvas. */
+export function finish(width, height, letters, values) {
+	gl.viewport(0, 0, width, height);
+	gl.bindTexture(gl.TEXTURE_2D, letters || blank);
+	gl.bufferSubData(gl.ARRAY_BUFFER, 0, instances, 0, STRIDE * count);
+	for (const [name, value] of Object.entries(values)) {
+		if (Array.isArray(value)) gl[`uniform${value.length}f`](uniforms[name], ...value);
+		else gl.uniform1f(uniforms[name], value);
+	}
+	gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+}

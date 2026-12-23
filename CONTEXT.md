@@ -22,3 +22,22 @@ The current mobile stack and Marco's deepest area today.
 **iOS (Swift, Objective-C)**:
 Foundational/historical background (TuttoMercatoWeb era). Kept as identity and search keyword, not as the current stack.
 _Avoid_: presenting iOS as the current mobile stack
+
+## The show
+
+**Show**:
+What `assets/js` draws over the page: a team that builds each section's title and object. The page is complete without it.
+_Avoid_: animation, game, demo
+
+**Team**:
+The fifteen workers of the show, as many as the people Marco leads.
+
+**Object**:
+What the team builds in cubes beside a section's title, one per section (`things.js`).
+
+**Look**:
+How app interfaces looked in a period: blueprint, gloss, flat, bold, glass. A job goes only through the looks of its own years.
+_Avoid_: theme, skin, era
+
+**Still**:
+The image of an object, shown when the show cannot run.

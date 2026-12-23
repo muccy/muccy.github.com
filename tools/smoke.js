@@ -1,0 +1,199 @@
+// Goes through the site in a real browser and fails if anything is broken. See tools/browser.js for Playwright.
+// SHOTS=/some/directory keeps a picture of every state it looks at.
+const assert = require("node:assert/strict"), path = require("node:path");
+const { running, withSite } = require("./browser.js");
+
+const DESKTOP = { width: 1440, height: 900 }, TABLET = { width: 700, height: 900 }, PHONE = { width: 390, height: 844 };
+const { SHOTS } = process.env;
+
+withSite(async (browser, origin) => {
+	/** A page that fails the run on any error or any request to somewhere else. */
+	async function visit(address, options = {}, prepare = async () => {}) {
+		const context = await browser.newContext({ viewport: DESKTOP, ...options }), page = await context.newPage(), wrong = [];
+		page.on("pageerror", error => wrong.push(error.message));
+		context.on("request", request => { if (!/^(blob|data):/.test(request.url()) && !request.url().startsWith(origin)) wrong.push(`asks ${request.url()}`); });
+		context.on("response", response => { if (response.status() >= 400) wrong.push(`${response.status()} ${response.url()}`); });
+		await prepare(page);
+		await page.goto(origin + address);
+		return { page, wrong, close: () => context.close() };
+	}
+	const shot = (page, name) => SHOTS && page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+	const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth
+		&& [...document.querySelectorAll("main :is(p, li, dt, dd, a, small, .nb), html:not(.js) :is(h1, h2) span")].every(el => el.getBoundingClientRect().right <= innerWidth + 1));
+	const heading = (page, selector) => page.locator(selector).evaluate(el => el.innerText.replace(/\s+/g, " ").trim());
+
+	/** Stops the clock and plays this many seconds at once; says what is still missing in the section in view. */
+	const play = (page, seconds) => page.evaluate(async seconds => {
+		const { world, missing } = await import("/assets/js/world.js"), { step } = await import("/assets/js/show.js"), { paint } = await import("/assets/js/paint.js");
+		world.paused = true;
+		for (let i = 0; i < seconds * 60; i++) step(1 / 60);
+		paint();
+		return { section: world.active.id, missing: missing(world.active), shown: world.active.shown, looks: world.active.looks.length };
+	}, seconds);
+	const goTo = (page, id) => page.evaluate(id => {
+		const section = document.getElementById(id), title = section.querySelector("h1, h2");
+		scrollTo(0, section.offsetTop + title.offsetTop + title.offsetHeight / 2 - innerHeight * .42);
+	}, id);
+	/** Letters are cut by a worker: wait for them before looking. */
+	const sharp = (page, id) => page.evaluate(async id => {
+		const { sections } = await import("/assets/js/world.js"), { cut } = await import("/assets/js/glyphs.js"), s = sections.find(s => s.id === id);
+		while (!s.atlas || s.cutting) { cut(s); await new Promise(done => setTimeout(done, 30)); }
+	}, id);
+
+	async function show(name, address, viewport) {
+		const { page, wrong, close } = await visit(address, { viewport });
+		await running(page);
+		const ids = await page.evaluate(() => [...document.querySelectorAll("section")].map(s => s.id));
+		for (const id of ids) {
+			await goTo(page, id);
+			await sharp(page, id);
+			const built = await play(page, id === "top" ? 24 : 34);
+			assert.equal(built.section, id, name);
+			assert.equal(built.missing, 0, `${name} ${id}: still missing ${built.missing}`);
+			if (id !== "top") assert.equal(built.shown, built.looks, `${name} ${id}: stuck at look ${built.shown}`);
+			await shot(page, `${name}-${id}`);
+			// knocked down, it is built again
+			await page.evaluate(async () => {
+				const { world } = await import("/assets/js/world.js"), s = world.active;
+				const { blast } = await import("/assets/js/cubes.js"), { hurt } = await import("/assets/js/letters.js"), { topple } = await import("/assets/js/crew.js");
+				if (s.hero) topple(s, s.w / 2); else blast(s, ...s.cubes[0].seen);
+				for (const l of s.letters) hurt(s, l, 5);
+			});
+			const fallen = await play(page, 1);
+			assert.ok(fallen.missing > 0, `${name} ${id}: nothing fell`);
+			await shot(page, `${name}-${id}-down`);
+			assert.equal((await play(page, 50)).missing, 0, `${name} ${id}: not built again`);
+		}
+		assert.ok(await fits(page), `${name}: wider than the window`);
+		assert.deepEqual(wrong, [], name);
+		await close();
+		console.log("ok", name);
+	}
+
+	const plain = async (name, address, options, prepare) => {
+		const { page, wrong, close } = await visit(address, options, prepare);
+		await page.waitForFunction(() => document.documentElement.className === "" && document.querySelectorAll("img.still").length === document.querySelectorAll("section").length).catch(() => { throw Error(`${name}: no plain page`); });
+		assert.ok(await page.locator("h1").isVisible(), name);
+		assert.notEqual(await page.locator("h1").evaluate(el => getComputedStyle(el).color), "rgba(0, 0, 0, 0)", `${name}: invisible title`);
+		assert.equal(await page.locator("canvas, .era").count(), 0, `${name}: leftovers`);
+		assert.equal(await page.locator("form").isVisible(), false, `${name}: a form that does nothing`);
+		assert.ok(await fits(page), `${name}: wider than the window`);
+		if (SHOTS) {
+			await page.evaluate(() => { for (const img of document.images) img.loading = "eager"; });
+			await page.waitForTimeout(500);
+			await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
+		}
+		await close();
+		console.log("ok", name);
+		return wrong;
+	};
+
+	const only = process.argv[2];
+	const run = async (name, task) => { if (!only || name.includes(only)) await task(name); };
+
+	for (const [lang, address] of [["en", "/"], ["it", "/it/"]]) for (const [size, viewport] of [["desktop", DESKTOP], ["phone", PHONE], ["tablet", TABLET]])
+		await run(`show-${lang}-${size}`, name => show(name, address, viewport));
+
+	for (const [lang, address] of [["en", "/"], ["it", "/it/"]]) for (const [size, viewport] of [["desktop", DESKTOP], ["phone", PHONE]])
+		await run(`plain-${lang}-${size}`, async name => assert.deepEqual(await plainNoScript(name, address, viewport), []));
+
+	/** Without scripts nothing can be waited for: the page simply has to be there. */
+	async function plainNoScript(name, address, viewport) {
+		const { page, wrong, close } = await visit(address, { viewport, javaScriptEnabled: false });
+		assert.ok(await page.locator("h1").isVisible(), name);
+		assert.equal(await page.locator("img.still").count(), await page.locator("section").count(), name);
+		assert.equal(await page.locator("form").isVisible(), false, name);
+		assert.ok(await fits(page), `${name}: wider than the window`);
+		if (SHOTS) {
+			for (const image of await page.locator("img.still").all()) await image.scrollIntoViewIfNeeded();
+			await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
+		}
+		await close();
+		console.log("ok", name);
+		return wrong;
+	}
+
+	await run("fallback-no-module", name => plain(name, "/", {}, page => page.route("**/main.js", route => route.abort())));
+	await run("fallback-no-webgl", name => plain(name, "/", {}, page => page.addInitScript(() => {
+		const get = HTMLCanvasElement.prototype.getContext;
+		HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" ? null : get.call(this, kind, ...rest); };
+	})));
+	await run("fallback-no-font", name => plain(name, "/", {}, page => page.route("**/roboto-flex-black-60.woff2", route => route.abort())));
+
+	await run("calm", async name => {
+		const { page, wrong, close } = await visit("/", { reducedMotion: "reduce" });
+		await running(page);
+		assert.equal((await play(page, .1)).missing, 0, name);
+		await shot(page, name);
+		await goTo(page, "imagonist");
+		await sharp(page, "imagonist");
+		assert.equal((await play(page, .1)).missing, 0, name);
+		await shot(page, `${name}-imagonist`);
+		assert.deepEqual(wrong, [], name);
+		await close();
+		console.log("ok", name);
+	});
+
+	await run("language", async name => {
+		const { page, wrong, close } = await visit("/");
+		await running(page);
+		const english = await heading(page, "h1");
+		await page.locator(".buttons .sound").click();
+		await page.locator(".buttons .language").click();
+		await page.waitForURL("**/it/");
+		assert.equal(await page.evaluate(() => document.documentElement.lang), "it");
+		assert.notEqual(await heading(page, "h1"), english);
+		assert.equal(await page.title(), await page.evaluate(async () => new DOMParser().parseFromString(await (await fetch("/it/")).text(), "text/html").title));
+		assert.equal(await page.locator(".buttons .sound").getAttribute("aria-pressed"), "true", "the sound button forgot");
+		assert.equal(await page.locator(".dock .language").getAttribute("href"), "/");
+		await sharp(page, "top");
+		assert.equal((await play(page, 24)).missing, 0, name);
+		await shot(page, name);
+		await page.goBack();
+		await page.waitForFunction(() => document.documentElement.lang === "en");
+		assert.equal(await heading(page, "h1"), english);
+		await page.evaluate(() => { location.hash = "contact"; });
+		await page.waitForTimeout(300);
+		assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
+		assert.deepEqual(wrong, [], name);
+		await close();
+		console.log("ok", name);
+	});
+
+	await run("word", async name => {
+		const { page, wrong, close } = await visit("/it/");
+		await running(page);
+		await play(page, 24);
+		for (const [typed, letters] of [["Perché no?", "Perchéno?"], ["<b>💥 'Così'", "b’Così’"], ["wwwwwwwwwwwwwwwwwwwwww", "wwwwwwwwwwwwwwwwwwwwww"], ["", null]]) {
+			await page.locator("input").fill(typed);
+			await page.locator("form button").click();
+			await sharp(page, "top");
+			assert.equal((await play(page, 40)).missing, 0, `${name} ${typed}`);
+			const now = await page.evaluate(async () => (await import("/assets/js/world.js")).hero.letters.map(l => l.char).join(""));
+			assert.equal(now, letters ?? (await heading(page, "h1")).replaceAll(" ", ""));
+			await shot(page, `${name}-${letters ? letters.length : "none"}`);
+		}
+		assert.deepEqual(wrong, [], name);
+		await close();
+		console.log("ok", name);
+	});
+
+	await run("lost-card", async name => {
+		const { page, wrong, close } = await visit("/");
+		await running(page);
+		await page.evaluate(async () => {
+			const { gl } = await import("/assets/js/gpu.js"), { world } = await import("/assets/js/world.js"), card = gl.getExtension("WEBGL_lose_context");
+			const until = async test => { while (!test()) await new Promise(done => setTimeout(done, 50)); };
+			card.loseContext();
+			await until(() => world.paused);
+			card.restoreContext();
+			await until(() => !world.paused);
+		});
+		await sharp(page, "top");
+		assert.equal((await play(page, 24)).missing, 0, name);
+		await shot(page, name);
+		assert.deepEqual(wrong, [], name);
+		await close();
+		console.log("ok", name);
+	});
+});

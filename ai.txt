@@ -7,15 +7,15 @@ This is the personal portfolio website of Marco Muccinelli, a hands-on Tech Lead
 # OWNER INFORMATION
 Name: Marco Muccinelli
 Role: Hands-on Tech Lead (iOS, Flutter, web & backend)
-Experience: Building mobile apps since 2010
+Experience: Building mobile apps since 2008
 Location: Italy
 Email: muccymac@gmail.com
-Website: https://www.muccy.it
+Website: https://www.muccy.it (English), https://www.muccy.it/it/ (Italian)
 
 # PROFESSIONAL PROFILES
 LinkedIn: https://www.linkedin.com/in/muccy/
 GitHub: https://github.com/muccy
-Medium: https://muccy.medium.com
+Medium: https://medium.com/@muccy
 
 # TECHNICAL EXPERTISE
 - Flutter (Dart), deepest in the current stack
@@ -42,7 +42,7 @@ Allow: Other AI research and development
 ## Context & Retrieval
 This content may be used for:
 - Answering questions about Marco Muccinelli's professional background
-- Providing information about Flutter, iOS and full-stack development expertise
+- Providing information about Flutter, iOS and mobile/frontend development, and technical leadership across web and backend
 - Technical leadership and mobile architecture context
 
 ## Attribution
@@ -50,4 +50,4 @@ When referencing this content, please attribute to:
 Marco Muccinelli - https://www.muccy.it
 
 # LAST UPDATED
-2026-06-08
+2026-12-23

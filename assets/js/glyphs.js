@@ -1,0 +1,151 @@
+// From a word to solid letters: which cut of the face fills the box, and how thick each letter is at every point.
+import { clamp, narrow, thread } from "./util.js";
+import { gl, texture } from "./gpu.js";
+
+/** Roboto Flex Black, from the widest cut to the narrowest. */
+export const FACES = ["Black 151", "Black 105", "Black 80", "Black 60", "Black 40"];
+const ruler = document.createElement("canvas").getContext("2d");
+const LEADING = .86;
+export const fontOf = (size, face) => `${size}px "${face}"`;
+
+/** The lines of a title share one letter width and one size: the widest cut that is as big as the box allows. */
+export function fit(lines, width, height) {
+	let best = null;
+	for (const face of FACES) {
+		ruler.font = fontOf(100, face);
+		const longest = Math.max(...lines.map(line => ruler.measureText(line).width));
+		const size = Math.min(width / longest * 100, height / lines.length / LEADING);
+		if (!best || size > best.size * 1.02) best = { face, size };
+	}
+	return best;
+}
+
+/** Splits words over n lines as evenly as possible. */
+export function balance(words, n) {
+	if (n === 1) return [words.join(" ")];
+	let best = null;
+	for (let i = 1; i <= words.length - n + 1; i++) {
+		const lines = [words.slice(0, i).join(" "), ...balance(words.slice(i), n - 1)], longest = Math.max(...lines.map(line => line.length));
+		if (!best || longest < best.longest) best = { lines, longest };
+	}
+	return best.lines;
+}
+
+/** Lays the lines out and returns one letter per glyph, in reading order: X, Y the centre, hx, hy half its box, bottom where its ink ends. */
+export function typeset(lines, width, height, left, top) {
+	const { face, size } = fit(lines, width, height), letters = [], pad = size * .05 + 9;
+	ruler.font = fontOf(size, face);
+	for (const [row, line] of lines.entries()) {
+		const base = top + size * (row * LEADING + .74);
+		[...line].forEach((char, i, chars) => {
+			if (char === " ") return;
+			const m = ruler.measureText(char), x = left + ruler.measureText(chars.slice(0, i + 1).join("")).width - m.width;
+			const x0 = x - m.actualBoundingBoxLeft, x1 = x + m.actualBoundingBoxRight, y0 = base - m.actualBoundingBoxAscent, y1 = base + m.actualBoundingBoxDescent;
+			letters.push({
+				char, face, size, pad,
+				hx: (x1 - x0) / 2 + pad, hy: (y1 - y0) / 2 + pad,
+				originX: x - x0 + pad, originY: base - y0 + pad,
+				X: (x0 + x1) / 2, Y: (y0 + y1) / 2, bottom: y1,
+			});
+		});
+	}
+	return { letters, bottom: Math.max(...letters.map(l => l.bottom)) };
+}
+
+/* ---------- in a worker: from the glyphs' coverage to distance (px) and height ---------- */
+
+/** Exact squared distance transform of one row or column (Felzenszwalb and Huttenlocher). */
+function distanceLine(field, n, start, step, v, z, g) {
+	for (let i = 0; i < n; i++) g[i] = field[start + i * step];
+	v[0] = 0; z[0] = -1e20; z[1] = 1e20;
+	for (let i = 1, k = 0, x; i < n; i++) {
+		do { const r = v[k]; x = (g[i] - g[r] + i * i - r * r) / (i - r) / 2; } while (x <= z[k] && --k > -1);
+		k++; v[k] = i; z[k] = x; z[k + 1] = 1e20;
+	}
+	for (let i = 0, k = 0; i < n; i++) {
+		while (z[k + 1] < i) k++;
+		const r = v[k];
+		field[start + i * step] = g[r] + (i - r) * (i - r);
+	}
+}
+function distances(field, w, h) {
+	const m = Math.max(w, h), v = new Uint16Array(m), z = new Float64Array(m + 1), g = new Float64Array(m);
+	for (let x = 0; x < w; x++) distanceLine(field, h, x, w, v, z, g);
+	for (let y = 0; y < h; y++) distanceLine(field, w, y * w, 1, v, z, g);
+}
+/** Two floats per pixel: distance from the outline (negative inside), and the height of a membrane blown up inside it. k is pixels per CSS pixel. */
+function solid(pixels, W, H, k) {
+	const n = W * H, inside = new Float64Array(n), outside = new Float64Array(n);
+	for (let i = 0; i < n; i++) {
+		const v = pixels[i * 4 + 3] / 255;
+		outside[i] = v >= 1 ? 0 : v <= 0 ? 1e20 : Math.max(0, .5 - v) ** 2;
+		inside[i] = v >= 1 ? 1e20 : v <= 0 ? 0 : Math.max(0, v - .5) ** 2;
+	}
+	distances(outside, W, H);
+	distances(inside, W, H);
+	// the membrane is solved at half the size: it is smooth, and nobody sees the difference
+	const w = W >> 1, h = H >> 1, z = new Float32Array(w * h), found = [];
+	for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+		const d = Math.sqrt(inside[(y * 2 + 1) * W + x * 2 + 1]);
+		if (d > .6) { const i = y * w + x; z[i] = d * d * .32 + d * 1.2; found.push(i); }
+	}
+	const cells = Int32Array.from(found);
+	for (let round = 0; round < 70; round++) {
+		const relax = round < 8 ? 1.3 : 1.82;
+		for (let j = 0; j < cells.length; j++) { const i = cells[j]; z[i] += relax * ((z[i - 1] + z[i + 1] + z[i - w] + z[i + w] + 4) * .25 - z[i]); }
+	}
+	const out = new Float32Array(n * 2);
+	for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+		const i = y * W + x, fx = clamp((x - .5) / 2, 0, w - 1.01), fy = clamp((y - .5) / 2, 0, h - 1.01), xi = fx | 0, yi = fy | 0, ax = fx - xi, ay = fy - yi, m = yi * w + xi;
+		out[i * 2] = (Math.sqrt(outside[i]) - Math.sqrt(inside[i])) / k;
+		out[i * 2 + 1] = Math.max(0, ((z[m] * (1 - ax) + z[m + 1] * ax) * (1 - ay) + (z[m + w] * (1 - ax) + z[m + w + 1] * ax) * ay) / (k * k));
+	}
+	return out;
+}
+
+const orders = [];
+let mill;
+/** One order at a time, answered in the order they came. */
+function grind(pixels, W, H, k) {
+	if (!mill) {
+		mill = thread(`const clamp = ${clamp}; ${distanceLine} ${distances} ${solid}
+			onmessage = ({ data }) => { const out = solid(...data); postMessage(out, [out.buffer]); }`);
+		mill.onmessage = e => orders.shift()(e.data);
+	}
+	const answer = new Promise(done => orders.push(done));
+	mill.postMessage([pixels, W, H, k], [pixels.buffer]);
+	return answer;
+}
+
+/** Cuts a section's letters at their current size, one job at a time; until it is done the old cut is used, stretched to the new size. */
+export async function cut(s) {
+	if (s.cutting || s.sharp) return;
+	s.cutting = s.sharp = true;
+	const { letters } = s, k = Math.min(devicePixelRatio || 1, 1.5) * (narrow() ? 1.2 : .9), W = 2048, cells = [];
+	let x = 0, y = 0, row = 0;
+	for (const l of letters) {
+		const w = Math.ceil(l.hx * 2 * k), h = Math.ceil(l.hy * 2 * k);
+		if (x + w > W) { x = 0; y += row; row = 0; }
+		cells.push([x, y, w, h]);
+		x += w;
+		row = Math.max(row, h);
+	}
+	const H = y + row, sheet = document.createElement("canvas");
+	sheet.width = W;
+	sheet.height = H;
+	const pen = sheet.getContext("2d", { willReadFrequently: true });
+	for (const [i, l] of letters.entries()) {
+		pen.setTransform(k, 0, 0, k, cells[i][0], cells[i][1]);
+		pen.font = fontOf(l.size, l.face);
+		pen.fillText(l.char, l.originX, l.originY);
+	}
+	const data = await grind(pen.getImageData(0, 0, W, H).data, W, H, k);
+	s.cutting = false;
+	if (s.letters !== letters) return;
+	gl.deleteTexture(s.atlas);
+	s.atlas = texture(W, H, data);
+	for (const [i, l] of letters.entries()) {
+		const [x, y, w, h] = cells[i];
+		l.atlas = [(x + .5) / W, (y + .5) / H, (x + w - .5) / W, (y + h - .5) / H];
+	}
+}

@@ -1,0 +1,75 @@
+// The visitor's hands: touching letters makes them ring, a tap knocks things down, and the form asks for another word.
+import { $, calm, clamp } from "./util.js";
+import { isOn, toggle } from "./sound.js";
+import { say } from "./say.js";
+import { hand, hero, sections, team } from "./world.js";
+import { setWord } from "./stage.js";
+import { hurt, pop, strike } from "./letters.js";
+import { blast } from "./cubes.js";
+import { topple } from "./crew.js";
+
+const busy = target => target.closest?.("a, button, input");
+
+/** The section at a point of the window, the point in it, and the letter there. */
+function under(x, y) {
+	const s = sections.find(({ visible, rect }) => visible && y >= rect.top && y <= rect.bottom);
+	if (!s) return null;
+	const X = x - s.rect.left, Y = y - s.rect.top;
+	return { s, X, Y, l: s.letters.find(l => l.st === "set" && Math.abs(X - l.X) < l.hx - l.pad + 2 && Math.abs(Y - l.Y) < l.hy - l.pad + 2) || null };
+}
+
+function move(e) {
+	const dx = e.clientX - hand.x, dy = e.clientY - hand.y, far = Math.hypot(dx, dy), n = Math.min(24, Math.ceil(far / 14));
+	// a quick hand skips letters between two events: look along its way
+	if (!calm && !busy(e.target)) for (let i = 1; i <= n; i++) {
+		const { s, l } = under(hand.x + dx * i / n, hand.y + dy * i / n) || {};
+		if (l && l !== hand.letter) {
+			l.shearing += clamp(dx, -40, 40) * 16;
+			strike(s, l, clamp(far / 60, .25, 1) * .8, true);
+		}
+		hand.letter = l;
+	}
+	hand.x = e.clientX;
+	hand.y = e.clientY;
+}
+
+function tap(e) {
+	hand.x = e.clientX;
+	hand.y = e.clientY;
+	const hit = !calm && !busy(e.target) && under(e.clientX, e.clientY);
+	if (!hit) return;
+	const { s, l, X, Y } = hit, S = s.unit, crew = team.filter(m => m.sec === s);
+	if (s.cubes.some(b => b.st === "set" && b.seen && Math.abs(b.seen[0] - X) < s.cube * 1.4 && Math.abs(b.seen[1] - Y) < s.cube * 1.6)) blast(s, X, Y);
+	else if (s.hero && crew.some(m => m.st === "on" && Math.abs(m.x - X) < S * .6 && Math.abs(s.floor + m.y - S * .4 - Y) < S * .8)) topple(s, X);
+	else if (l) hurt(s, l, l.x - X);
+	else if (Y > s.floor - S * 1.2 && Y < s.floor + 60) for (const m of crew) if (Math.abs(m.x - X) < S * .5) m.vy = -S * 6;
+}
+
+/** Only what the display face can draw: letters, digits and a little punctuation. */
+const clean = text => text.normalize("NFC").replace(/[^\p{Script=Latin}\p{Nd}.,'’!?&\- ]/gu, "").replace(/'/g, "’").replace(/\s+/g, " ").trim();
+function ask(e) {
+	e.preventDefault();
+	const field = $("input", e.target);
+	hero.built = false;
+	if (!calm) {
+		for (const l of hero.letters) pop(hero, l);
+		hero.formation++;
+	}
+	setWord(clean(field.value) || null);
+	field.blur();
+}
+
+/** Every sound button says whether the sound is on. */
+export function labelSound() {
+	for (const button of document.querySelectorAll(".sound")) {
+		button.setAttribute("aria-pressed", isOn());
+		button.title = say(isOn() ? "sound_on" : "sound_off");
+	}
+}
+
+export function listen() {
+	addEventListener("pointermove", move);
+	addEventListener("pointerdown", tap);
+	$("form").addEventListener("submit", ask);
+	for (const button of document.querySelectorAll(".sound")) button.addEventListener("click", () => { toggle(); labelSound(); });
+}

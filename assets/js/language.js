@@ -1,0 +1,56 @@
+// The other language without leaving the page: its words are taken from its own page, and the team keeps working.
+import { calm } from "./util.js";
+import { learn } from "./say.js";
+import { hero, world } from "./world.js";
+import { layout } from "./stage.js";
+import { pop } from "./letters.js";
+import { labelSound } from "./hands.js";
+
+/** The page being read; an address that differs only in its # is the same page. */
+let here = location.pathname;
+/** What the show has written on an element stays. */
+const OURS = new Set(["style", "class", "aria-pressed"]);
+
+function translate(page) {
+	const root = document.documentElement;
+	root.lang = page.documentElement.lang;
+	const theirs = page.querySelectorAll("[data-t]");
+	for (const [i, element] of document.querySelectorAll("[data-t]").entries()) {
+		const other = theirs[i];
+		element.innerHTML = other.innerHTML;
+		for (const { name } of [...element.attributes]) if (!OURS.has(name) && !other.hasAttribute(name)) element.removeAttribute(name);
+		for (const { name, value } of other.attributes) if (!OURS.has(name)) element.setAttribute(name, value);
+	}
+}
+
+/** Swaps the words for those at this address; if they cannot be fetched, the browser simply goes there. */
+async function read(path) {
+	here = path;
+	try {
+		if (world.paused) throw Error("no show to go on with");
+		const answer = await fetch(path);
+		if (!answer.ok) throw Error(answer.status);
+		const page = new DOMParser().parseFromString(await answer.text(), "text/html");
+		if (here !== path) return false;
+		translate(page);
+	} catch {
+		location.assign(path);
+		return false;
+	}
+	learn();
+	labelSound();
+	// the visitor's word is nobody's translation: it stays
+	if (!calm && world.word === null) { hero.built = false; for (const l of hero.letters) pop(hero, l); }
+	layout();
+	return true;
+}
+
+export function listenToLanguage() {
+	for (const link of document.querySelectorAll(".language")) link.addEventListener("click", async e => {
+		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+		e.preventDefault();
+		const { pathname } = link;
+		if (await read(pathname)) history.pushState(null, "", pathname);
+	});
+	addEventListener("popstate", () => { if (location.pathname !== here) read(location.pathname); });
+}

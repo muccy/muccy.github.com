@@ -1,0 +1,283 @@
+// What the fifteen do. A worker is always in one state ("st"); each job below moves it on and says where to go: [x or null, z, haste].
+import { calm, clamp, ease, mix, random, toward } from "./util.js";
+import { noise } from "./sound.js";
+import { TEAM, crewOf, hand, inRoom, near, release, team, world } from "./world.js";
+import { formationOf, placeOf, seat } from "./stage.js";
+
+const stay = m => [null, m.z, 1];
+
+/* ---------- letters: the team never leaves one out of its word ---------- */
+
+const waiting = l => !l.by && (l.st === "spec" || l.st === "fall" && l.rest > .35);
+/** A free worker takes the nearest letter that is missing. */
+function claim(m, s) {
+	if (m.st !== "free" || m.wait >= 0) return false;
+	let nearest = null;
+	for (const l of s.letters) if (waiting(l) && (!nearest || Math.abs(l.x - m.x) < Math.abs(nearest.x - m.x))) nearest = l;
+	if (!nearest) return false;
+	nearest.by = m;
+	nearest.lane = s.unit * (1 + nearest.i % 2 * .85);
+	m.job = nearest;
+	m.st = nearest.air ? "walk" : "reach";
+	return true;
+}
+/** When everybody is standing in the formation, the topmost one jumps down for a missing letter. */
+export function summon(s) {
+	if (!s.hero || !s.letters.some(waiting)) return;
+	const crew = crewOf(s);
+	if (crew.some(m => m.st === "free")) return;
+	const top = crew.filter(m => m.st === "on").sort((a, b) => b.level - a.level)[0];
+	if (top) release(top);
+}
+
+const BREATH = .52, BREATHS = 3, INHALE = .42;
+/** walk → blow (three breaths: the worker swells, then the letter does) → free. The letter then floats up into the word. */
+function blowUp(m, s, S, dt) {
+	const l = m.job, half = l.hx - l.pad;
+	if (m.st === "walk") {
+		l.side = l.X - half - S < 0 ? -1 : 1;
+		const x = l.X - l.side * (S * .40 + half);
+		if (Math.abs(m.x - x) > 8 || Math.abs(m.z - l.lane) > 10) return [x, l.lane, 1.5];
+		m.st = "blow";
+		m.t = 0;
+		Object.assign(l, { st: "grow", k: .03, to: .05, swelling: 0, rx: 0, ry: 0, rz: 0, by: m, age: 0 });
+	}
+	const before = m.t % 1;
+	m.t += dt / BREATH;
+	const breath = Math.floor(m.t), now = m.t - breath, out = clamp((now - INHALE) / (1 - INHALE), 0, 1);
+	if (m.t >= BREATHS) {
+		Object.assign(l, { st: "rise", t: 0, start: [l.x, l.y, l.z], by: null, to: 1, duration: .75 + Math.max(0, l.y - l.Y) / 900 });
+		Object.assign(m, { job: null, st: "free", wait: .15, puff: 0, blow: 0, vy: -S * 3.4 });
+	} else {
+		m.puff = now < INHALE ? ease(now / INHALE) : 1 - ease(out);
+		m.blow = now < INHALE ? .35 : 1;
+		l.to = Math.max(l.to, (breath + ease(out)) / BREATHS);
+		if (before < INHALE && now >= INHALE) { m.squashing -= 2.4; noise("puff", l.X, breath); }
+	}
+	return stay(m);
+}
+/** reach → lift → carry → toss → free. */
+function putBack(m, s, S) {
+	const l = m.job;
+	if (m.st === "reach") {
+		if (Math.abs(m.x - l.x) >= 14) return [l.x, clamp(l.z + 10, 20, S * 1.5), 1.4];
+		Object.assign(l, { st: "carried", start: [l.y, l.rx, l.rz] });
+		m.st = "lift";
+		m.wait = .26;
+		m.squashing -= 3;
+	}
+	if (m.st === "lift") {
+		const e = ease(1 - Math.max(0, m.wait) / .26);
+		l.y = mix(l.start[0], s.floor - S - l.hy + l.pad, e);
+		l.rx = mix(l.start[1], 0, e);
+		l.rz = mix(l.start[2], 0, e);
+		l.x = mix(l.x, m.x, e);
+		l.z = mix(l.z, m.z, e);
+		if (m.wait < 0) m.st = "carry";
+	}
+	if (m.st === "carry") {
+		if (Math.abs(m.x - l.X) >= 8) return [l.X, S * .7, 1];
+		m.st = "toss";
+		m.wait = .13;
+		m.squashing -= 6;
+	}
+	if (m.st === "toss" && m.wait < 0) {
+		Object.assign(l, { st: "fly", t: 0, start: [l.x, l.y, l.z, l.rz], by: null, duration: .42 + Math.min(.22, Math.abs(l.y - l.Y) / 2600) });
+		Object.assign(m, { job: null, st: "free", wait: random(.05, .2), vy: -S * 2.6 });
+		m.squashing += 9;
+	}
+	return stay(m);
+}
+/** A letter on the head follows it, and leans with the run. */
+function hoist(m, s, S, lean, dt) {
+	const l = m.job;
+	l.x = m.x;
+	l.z = m.z;
+	l.y = s.floor + m.y - S * (1 + m.squash) - l.hy + l.pad - Math.abs(Math.sin(m.stride)) * S * .05 * m.run;
+	l.rz += (clamp(lean * .09, -.1, .1) - l.rz) * toward(8, dt);
+}
+
+/* ---------- a job's object ---------- */
+
+const ready = (b, st) => b.st === st && !b.by && (st === "spec" || b.rest > .22);
+/** Up to three cubes for one trip: loose ones nearby first, then new ones for the next gap in the object. */
+function armful(s, m) {
+	const loose = s.cubes.filter(b => ready(b, "fall"));
+	let cubes;
+	if (loose.length) {
+		const one = loose.reduce((a, b) => Math.abs(b.x - m.x) < Math.abs(a.x - m.x) ? b : a);
+		cubes = loose.filter(b => Math.abs(b.x - one.x) < s.unit * 2.2).sort((a, b) => Math.abs(a.X - one.X) - Math.abs(b.X - one.X)).slice(0, 3);
+	} else {
+		const next = s.cubes.findIndex(b => ready(b, "spec"));
+		if (next < 0) return null;
+		cubes = s.cubes.slice(next, next + 3).filter(b => ready(b, "spec"));
+	}
+	for (const b of cubes) b.by = m;
+	return { cubes, loose: loose.length > 0 };
+}
+/** Everybody has a lane, so two loads that cross pass one behind the other. */
+const lane = (m, S) => S * (.15 + m.i * 7 % TEAM / TEAM * .85);
+/** Nobody stands in line: people drift, stop, and end up in twos and threes. */
+function stroll(m, s, S) {
+	m.rove -= world.dt;
+	if (m.rove < 0) {
+		m.rove = random(2.5, 8);
+		const mate = team[Math.random() * TEAM | 0];
+		m.wx = Math.random() < .45 && mate !== m && mate.sec === s ? clamp(mate.wx + (Math.random() < .5 ? -1 : 1) * S * 1.05 / s.w, 0, 1) : Math.random();
+		m.wz = Math.random();
+	}
+	return [mix(S, s.w - S, m.wx), near(s, m), .62];
+}
+/** free → (load | gather) → haul ⇄ throw → free. */
+function build(m, s, S) {
+	if (m.st === "free") {
+		if (m.wait >= 0) return stay(m);
+		const load = armful(s, m);
+		if (!load) return stroll(m, s, S);
+		m.take = load.cubes;
+		m.st = load.loose ? "gather" : "load";
+	}
+	if (m.st === "load") {
+		if (m.x >= -50 && m.x <= s.w + 50) return [m.x < s.w * .5 ? -60 : s.w + 60, S * 1.9, 1.7];
+		for (const b of m.take) Object.assign(b, { st: "carried", x: m.x, y: s.floor - S * 1.2, z: m.z, rx: 0, ry: 0, rz: 0 });
+		m.has = m.take;
+		m.take = [];
+		m.st = "haul";
+	}
+	if (m.st === "gather") {
+		const b = m.take[0];
+		if (!b) m.st = "haul";
+		else {
+			if (Math.abs(m.x - b.x) < 16 && m.wait < 0) {
+				b.st = "carried";
+				m.has.push(m.take.shift());
+				m.wait = .07;
+				m.squashing -= 2;
+			}
+			return [b.x, Math.abs(m.x - b.x) > S * .7 ? lane(m, S) : Math.max(S * .15, b.z - s.cube - S * .24), 1.4];
+		}
+	}
+	if (m.st === "haul") {
+		const [x] = seat(s, m.has[0]);
+		if (Math.abs(m.x - x) >= 12) return [x, lane(m, S), 1.35];
+		m.st = "throw";
+		m.wait = .05;
+		m.squashing -= 3;
+	}
+	if (m.st === "throw" && m.wait < 0) {
+		const b = m.has.shift();
+		Object.assign(b, { st: "fly", t: 0, start: [b.x, b.y, b.z], by: null, duration: .34 + Math.abs(b.y - b.Y) / 1400 });
+		m.squashing += 5;
+		m.vy = Math.min(m.vy, -S * 1.7);
+		m.st = m.has.length ? "haul" : "free";
+		m.wait = .03;
+	}
+	return stay(m);
+}
+
+/* ---------- the hero's formation: the fifteen are the construction ---------- */
+
+/** free → run (to the foot of my place) → climb (one leap) → on; tumbling sends everyone back to free. */
+function perform(m, s, S, dt) {
+	const formation = formationOf(s), crew = crewOf(s);
+	if (m.st === "tumble") {
+		m.ground = 0;
+		m.x = inRoom(s, m.x + m.tumbling * dt, S * .6);
+		if (m.wait < 0 && m.y >= 0) m.st = "free";
+		return stay(m);
+	}
+	if (m.st === "free") {
+		m.ground = 0;
+		if (m.wait >= 0 || s.pause > 0) return stay(m);
+		// the lowest place that is free and has somebody under it
+		const taken = new Set(crew.map(o => o.spot)), standing = new Set(crew.filter(o => o.st === "on").map(o => o.spot));
+		const spot = formation.findIndex((place, i) => !taken.has(i) && !formation.some((other, j) => other[1] < place[1] - .5 && !standing.has(j)));
+		if (spot < 0) return [mix(s.stage.x0, s.stage.x1, m.home), S * 2.1, 1];
+		m.spot = spot;
+		m.st = "run";
+	}
+	const level = m.level = formation[m.spot][1], place = placeOf(s, formation[m.spot]);
+	if (m.st === "run") {
+		if (Math.abs(m.x - place.x) > 6 || level && Math.abs(m.z - S * 1.75) > 8) return [place.x, level ? S * 1.75 : S, 1.6];
+		Object.assign(m, { st: "climb", t: 0, start: [m.y, m.z] });
+		m.squashing -= 4;
+		noise("hop", m.x, level);
+	}
+	if (m.st === "climb") {
+		m.t += dt / (.2 + level * .07);
+		const t = Math.min(1, m.t);
+		m.ground = 0;
+		m.climbing = mix(m.start[0], place.y, t) - Math.sin(Math.PI * t) * S * (.35 + level * .12);
+		m.z = mix(m.start[1], S, t);
+		m.x += (place.x - m.x) * .3;
+		if (t >= 1) {
+			Object.assign(m, { st: "on", climbing: null, ground: place.y, y: place.y });
+			m.squashing -= 5;
+			for (const o of crew) if (o.st === "on" && o.level < level && Math.abs(o.x - place.x) < S * .8) o.squashing -= 2.4;
+		}
+	}
+	return stay(m);
+}
+/** Sends the formation tumbling; it comes back as a different one, as it does for a new word. */
+export function topple(s, x) {
+	noise("crash", x);
+	s.pause = 1.1;
+	s.formation++;
+	const S = s.unit;
+	for (const m of crewOf(s)) Object.assign(m, {
+		st: "tumble", spot: null, climbing: null, ground: 0, wait: .7,
+		tumbling: (m.x - x) * 1.6 + random(-130, 130), vy: -S * random(2, 7), z: S * random(1.1, 2.3),
+	});
+}
+
+/* ---------- one worker, one instant ---------- */
+
+const armsUp = (m, S) => m.has.length || ["carry", "toss", "lift", "climb", "tumble"].includes(m.st) || m.y < m.ground - S * .12 || m.st === "on" && m.level >= 4;
+
+/** Out of a section that is no longer read, and into the one that is. */
+function leave(m, s) {
+	if (m.st !== "leave") { release(m); m.st = "leave"; m.wait = 1.1; }
+	const x = m.x > s.w * .5 ? s.w + 90 : -90;
+	if (m.x < -60 || m.x > s.w + 60 || m.wait < 0) {
+		const { active } = world;
+		Object.assign(m, { sec: active, z: near(active, m), x: -70 - m.i * clamp(active.w * .026, 14, 36), st: "free", wait: m.i * .03 });
+	}
+	return [x, m.z, 1.7];
+}
+/** The letters come first, then the section's own work. */
+function work(m, s, S, dt) {
+	if (m.job || claim(m, s)) return m.job.air ? blowUp(m, s, S, dt) : putBack(m, s, S);
+	return s.hero ? perform(m, s, S, dt) : build(m, s, S);
+}
+
+export function act(m, dt) {
+	const s = m.sec, S = s.unit, speed = clamp(s.w * .52, 250, 820);
+	m.wait -= dt;
+	const [x, z, haste] = s !== world.active && m.st !== "toss" ? leave(m, s) : work(m, s, S, dt);
+	let v = 0;
+	if (x !== null) {
+		const d = x - m.x, way = Math.sign(d), step = Math.min(Math.abs(d), speed * haste * dt);
+		if (Math.abs(d) > 3) { m.x += way * step; v = way * step / dt; m.yaw += (way * 1.02 - m.yaw) * toward(12, dt); }
+		m.z += clamp(z - m.z, -S * 3.4 * dt, S * 3.4 * dt);
+	}
+	const moving = Math.abs(v) > 20;
+	m.run += ((moving ? 1 : 0) - m.run) * toward(14, dt);
+	if (moving) m.stride += dt * clamp(Math.abs(v) / S * 1.7, 9, 21);
+	else m.yaw += ((m.st === "blow" ? m.job.side * 1.15 : clamp((hand.x - m.x) / 500, -.6, .6)) - m.yaw) * toward(5, dt);
+
+	m.vy += S * 22 * dt;
+	m.y = m.st === "climb" ? m.climbing : Math.min(m.ground, m.y + m.vy * dt);
+	if (m.y >= m.ground) {
+		if (m.vy > S * 1.2) { m.squashing -= 2.2; if (m.st === "tumble") noise("land", m.x); }
+		m.vy = 0;
+		// now and then somebody idle jumps for joy
+		if ((m.st === "free" || m.st === "on" && m.level >= 4) && !moving && !calm && Math.random() < dt * .16) m.vy = -S * random(2.2, 3.6);
+	}
+	m.squashing += (-260 * m.squash - 15 * m.squashing) * dt;
+	m.squash = clamp(m.squash + m.squashing * dt, -.32, .3);
+	m.arms += ((armsUp(m, S) ? 1 : 0) - m.arms) * toward(18, dt);
+	m.look += (clamp((hand.x - m.x) / 260, -1, 1) - m.look) * toward(7, dt);
+	m.blink -= dt;
+	if (m.blink < -.12) m.blink = random(1.6, 6);
+	if (m.job?.st === "carried" && m.st !== "lift") hoist(m, s, S, v / speed, dt);
+}

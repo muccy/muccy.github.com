@@ -2,6 +2,10 @@
 
 User-agent: *
 Allow: /
-Disallow: /index.orig.html
+Disallow: /docs/
+Disallow: /src/
+Disallow: /tools/
+Disallow: /CLAUDE.md
+Disallow: /CONTEXT.md
 
 Sitemap: https://www.muccy.it/sitemap.xml
