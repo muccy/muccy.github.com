@@ -57,10 +57,10 @@ function wipe(s, dt) {
 	}
 }
 
-/** What the hero is still waiting for, in words. */
+/** What the hero is still waiting for, in words; a team at work in another section is no news. */
 export function status() {
 	if (calm) return say("done_still");
-	const letters = lettersOut(hero), members = membersOut(hero);
+	const letters = lettersOut(hero), members = world.active === hero ? membersOut(hero) : 0;
 	return letters ? say("letters_to_inflate", letters) : members ? say("team_up", TEAM - members) : say("done");
 }
 
