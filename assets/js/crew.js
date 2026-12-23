@@ -43,6 +43,8 @@ export function summon(s) {
 const BREATH = .46, INHALE = .42;
 /** A long title is blown up with fewer breaths, so nobody waits longer for it. */
 const breathsFor = s => s.letters.length > 23 ? 2 : 3;
+/** How big a letter gets on the floor; it finishes growing on its way up, so a whole word never crowds the stage. */
+const ROOM = .62;
 /** walk → blow (a few breaths: the worker swells, then the letter does) → free. The letter then floats up into the word. */
 function blowUp(m, s, S, dt) {
 	const l = m.job, breaths = breathsFor(s);
@@ -62,7 +64,7 @@ function blowUp(m, s, S, dt) {
 	} else {
 		m.puff = now < INHALE ? ease(now / INHALE) : 1 - ease(out);
 		m.blow = now < INHALE ? .35 : 1;
-		l.to = Math.max(l.to, (breath + ease(out)) / breaths);
+		l.to = Math.max(l.to, ROOM * (breath + ease(out)) / breaths);
 		if (before < INHALE && now >= INHALE) { m.squashing -= 2.4; noise("puff", m.x, breath); }
 	}
 	return stay(m);
