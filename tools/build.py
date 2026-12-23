@@ -5,10 +5,12 @@ Run locally and commit the output: GitHub Pages serves the files as they are,
 with no build on the server. Usage: python3 tools/build.py [--check]
 --check exits non-zero when a committed file differs from a fresh render.
 """
+import functools
 import hashlib
 import html
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -20,18 +22,10 @@ CLAIMS = ROOT / "docs" / "redesign" / "claims.md"
 FIRST_LOOK = 2008
 PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 
-# The confidential end clients (CONTEXT.md) and the omitted title (ADR-0001), as the
-# first 16 hex digits of the SHA-256 of their lower-case words (tags and attributes
-# included, entities decoded): this file is served
-# publicly too, so it must not spell them out.
-FORBIDDEN_DIGESTS = {
-    "eefa3980fdf345e9", "c2843de2b71b80ef", "d1f03877336b009a",
-    "3799c47387895e74", "5dac3bca4d4803f4",
-    # the same names written without the space
-    "c0711608bf823626", "9bb47f594c5b5009", "7aa764d77ff4ffec",
-    # one brand's long form
-    "6e6abd00733d5b74",
-}
+# The confidential end clients (CONTEXT.md) and the omitted title (ADR-0001), one per line as the
+# first 16 hex digits of the SHA-256 of their lower-case words. Names can be guessed from their
+# digests, so the list stays out of the repository, in the git directory that all worktrees share.
+FORBIDDEN_TERMS = "info/forbidden-terms"
 # Social cards were removed on purpose (commit 6c85059).
 SOCIAL_META = re.compile(r"""(property|name)\s*=\s*["']?(og|twitter):""", re.I)
 
@@ -46,6 +40,16 @@ def require(condition, message):
         sys.exit(message)
 
 
+@functools.cache
+def forbidden_digests():
+    folder = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                            cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    path = Path(folder) / FORBIDDEN_TERMS
+    digests = set(path.read_text().split()) if path.exists() else set()
+    require(digests, f"{path} is missing: without it nobody checks for confidential names (see CLAUDE.md)")
+    return digests
+
+
 def assert_publishable(name, page):
     raw = html.unescape(page).lower()
     # As written (attributes count), with tags as spaces and with tags removed (markup can
@@ -57,7 +61,7 @@ def assert_publishable(name, page):
             pair = words[i:i + 2]
             for phrase in {word, " ".join(pair), "".join(pair)}:
                 for form in {phrase, phrase.removesuffix("s")}:
-                    require(digest(form) not in FORBIDDEN_DIGESTS, f"{name}: forbidden term at word {i}")
+                    require(digest(form) not in forbidden_digests(), f"{name}: forbidden term at word {i}")
     require(not SOCIAL_META.search(page), f"{name}: social-card meta")
 
 

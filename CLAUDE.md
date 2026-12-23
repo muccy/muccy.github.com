@@ -30,6 +30,8 @@ Fifteen workers build the title and a cube object of every section ("the show", 
 4. `NODE_PATH=<node_modules with playwright> node tools/smoke.js [part of a test's name]` goes through every section, size, language and fallback in Chromium; `SHOTS=<directory>` keeps the pictures
 5. After changing an object in `things.js`: `node tools/stills.js`, then the build
 
+The build needs the list of forbidden terms, which is confidential and never committed: `info/forbidden-terms` in the git directory (`git rev-parse --git-common-dir`), shared by all worktrees. On another machine copy it from there; `digest()` in `tools/build.py` makes a new entry.
+
 Look at the site through a web server (`python3 -m http.server`): addresses start with `/` and modules do not load from files.
 
 `now` in `src/jobs.json` and the date in the sitemap, `humans.txt` and `ai.txt` are updated with each content change.
