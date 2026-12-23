@@ -28,7 +28,8 @@ Fifteen workers build the title and a cube object of every section ("the show", 
 2. Run `python3 tools/build.py` and commit the generated files with the sources
 3. `python3 tools/build.py --check` fails when a committed page is stale
 4. `NODE_PATH=<node_modules with playwright> node tools/smoke.js [part of a test's name]` goes through every section, size, language and fallback in Chromium; `SHOTS=<directory>` keeps the pictures
-5. After changing an object in `things.js`: `node tools/stills.js`, then the build
+5. A new job in `src/jobs.json` needs, under the same id: its source in `src/sources.json`, its colours in `site.css`, its object in `things.js` (`THINGS`, `TURNED`), its act in `acts.js`, who stays there in `crew.js` (`SCENES`), then its still. Without them the whole show gives way to the plain page
+6. After changing an object in `things.js`: `node tools/stills.js`, then the build
 
 The build needs the list of forbidden terms, which is confidential and never committed: `info/forbidden-terms` in the git directory (`git rev-parse --git-common-dir`), shared by all worktrees. On another machine copy it from there; `digest()` in `tools/build.py` makes a new entry.
 

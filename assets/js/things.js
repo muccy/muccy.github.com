@@ -64,15 +64,15 @@ export const THINGS = {
 	tmw: () => shell(carve(-5, 5, 0, 10, -5, 5, (x, y, z) => Math.hypot(x, y - 5, z) < 5.3 && (patch(x, y - 5, z) ? "K" : "W"))),
 	/** A comment being typed. */
 	blogo: () => [
-		...carve(-6, 6, 2, 8, 0, 0, (x, y) => (Math.abs(x) < 6 || y > 2 && y < 8) && (y === 5 && [-3, 0, 3].includes(x) ? "W" : "P")),
-		...carve(-6, 6, 2, 8, -1, -1, (x, y) => (Math.abs(x) < 6 || y > 2 && y < 8) && (Math.abs(x) > 4 || y < 3 || y > 7) && "P"),
-		...[[-4, 1], [-3, 1], [-4, 0]].flatMap(([x, y]) => [[x, y, 0, "P"], [x, y, -1, "P"]]),
+		...carve(-5, 5, 3, 10, 0, 0, (x, y) => (Math.abs(x) < 5 || y > 3 && y < 10) && (y === 7 && [-3, 0, 3].includes(x) ? "W" : "P")),
+		...carve(-5, 5, 3, 10, -1, -1, (x, y) => (Math.abs(x) < 5 || y > 3 && y < 10) && (Math.abs(x) > 3 || y < 4 || y > 9) && "P"),
+		...[[-4, 2], [-3, 2], [-2, 2], [-4, 1], [-3, 1], [-4, 0]].flatMap(([x, y]) => [[x, y, 0, "P"], [x, y, -1, "P"]]),
 	],
 	/** A pear, with a crown. */
 	spk: () => shell([
 		...turned([2.3, 3.3, 3.7, 3.7, 3.3, 2.9, 2.3, 2.3, 1.5], () => "L"),
-		...turned([1.5], () => "Y", 0, 9), ...[-1, 0, 1].flatMap(x => [-1, 0, 1].flatMap(z => (x + z) % 2 === 0 && (x || z) ? [[x, 10, z, "Y"]] : [])), [0, 10, 0, "M"], [0, 11, 0, "M"],
-		[1, 12, 0, "G"], [2, 12, 0, "G"], [2, 13, 0, "G"], [3, 13, 0, "G"],
+		...turned([2.3], () => "Y", 0, 9), ...[[2, 0], [-2, 0], [0, 2], [0, -2]].flatMap(([x, z]) => [[x, 10, z, "Y"], [x, 11, z, "Y"]]), ...column(0, 10, 12, 0, "M"),
+		[1, 13, 0, "G"], [2, 13, 0, "G"], [2, 14, 0, "G"], [3, 14, 0, "G"],
 	]),
 	/** A graduation cap. */
 	ds: () => shell([
@@ -97,10 +97,10 @@ export const THINGS = {
 	contact: () => [
 		...carve(-7, 7, 0, 9, 0, 0, (x, y) => {
 			const fold = 8 - Math.round(Math.abs(Math.abs(x) - 7) * .72);
-			return Math.abs(x) <= 1 && y > 1 && y < 5 && !(Math.abs(x) === 1 && y === 2) && !(x === 0 && y === 4) ? "R" : y === fold ? "P" : "W";
+			return Math.abs(x) <= 1 && y > 1 && y < 5 && !(Math.abs(x) === 1 && y === 2) && !(x === 0 && y === 4) ? "R" : y === fold ? "P" : y > fold ? "C" : "W";
 		}),
 		...carve(-7, 7, 0, 9, -1, -1, (x, y) => (Math.abs(x) > 5 || y > 7 || y < 2) && "W"),
 	],
 };
 /** How far each object is turned, so its solid sides show. */
-export const TURNED = { imagonist: -.4, tannico: -.3, fascino: -.42, tmw: -.3, blogo: -.42, spk: -.4, ds: -.78, good: -.4, background: -.5, contact: -.36 };
+export const TURNED = { imagonist: -.4, tannico: -.3, fascino: -.42, tmw: -.3, blogo: -.34, spk: -.4, ds: -.78, good: -.4, background: -.5, contact: -.36 };

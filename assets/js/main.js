@@ -4,7 +4,7 @@ import { boot, canvas, drawn, rehearse } from "./gpu.js";
 import { FACES, cut, fontOf } from "./glyphs.js";
 import { learn } from "./say.js";
 import { hand, hero, sections, world } from "./world.js";
-import { inPlace, layout } from "./stage.js";
+import { inPlace, layout, readAgain, reading } from "./stage.js";
 import { resettle } from "./crew.js";
 import { quiet, settle, status, step } from "./show.js";
 import { compose, density, paint } from "./paint.js";
@@ -18,10 +18,13 @@ import { listenToLanguage } from "./language.js";
 window.onerror = null;
 
 let stopped = false;
+/** Ends whatever the show listens to. */
+const ears = new AbortController();
 /** The page as it is without scripts: everything the show has put or hidden goes. */
 function stop() {
 	world.paused = stopped = true;
 	hush(true);
+	ears.abort();
 	inPlace(() => {
 		for (const { el, title, canvas, caption } of sections) {
 			canvas?.remove();
@@ -83,9 +86,12 @@ const PATIENCE = 4000;
 function watch() {
 	// phones change the height while scrolling, when the address bar hides: that is no reason to lay the page out again
 	const touch = matchMedia("(pointer: coarse)");
+	const { signal } = ears;
 	let width = innerWidth;
-	addEventListener("resize", () => { if (innerWidth !== width || !touch.matches) resized = true; width = innerWidth; });
-	document.addEventListener("visibilitychange", () => { forget(); hush(document.hidden); });
+	addEventListener("resize", () => { if (innerWidth !== width || !touch.matches) resized = true; width = innerWidth; }, { signal });
+	document.addEventListener("visibilitychange", () => { forget(); hush(document.hidden); }, { signal });
+	// everything stands differently with reduced motion
+	matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => location.reload(), { signal });
 	let lost;
 	canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); world.paused = true; lost = setTimeout(stop, PATIENCE); });
 	canvas.addEventListener("webglcontextrestored", async () => {
@@ -97,20 +103,37 @@ function watch() {
 	});
 }
 
+/** Milliseconds without scrolling after which the page counts as being read; browsers refuse a page that writes its history too often. */
+const HALT = 400;
+/** Keeps the words being read with the page's place in the history: once the page is going away it is too late. */
+function remember() {
+	let halt;
+	addEventListener("scroll", () => {
+		clearTimeout(halt);
+		halt = setTimeout(() => history.replaceState(scrollY > 0 ? { reading: reading() } : null, ""), HALT);
+	}, { passive: true });
+}
+
 async function start() {
 	learn();
 	await Promise.all(FACES.map(face => document.fonts.load(fontOf(20, face))).concat(document.fonts.load("500 20px 'Roboto Flex'")));
-	layout();
+	// the titles are about to change size: whoever came for a section stays at its beginning, whoever was reading stays at the same words
+	const goal = location.hash && document.getElementById(location.hash.slice(1)), arrived = goal && Math.abs(goal.getBoundingClientRect().top) < 2;
+	inPlace(layout);
+	if (arrived) goal.scrollIntoView();
+	// a page read before comes back at the height it had, but its titles were of another size then: go by the words
+	const { type } = performance.getEntriesByType("navigation")[0] || {};
+	if (history.state?.reading && type !== "navigate") readAgain(history.state.reading);
+	remember();
 	$(".status").textContent = status();
-	// the titles have just changed size: whoever came for a section is taken there again
-	if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 	watch();
 	const started = trace(hero, prepare());
-	listen(started);
+	listen(started, ears.signal);
 	await started;
 	listenToLanguage();
 	run();
 	// the other sections get their letters cut one after the other, when the page has nothing better to do
 	for (const s of sections) { await idle(); await cut(s); }
 }
-start().catch(giveUp);
+// unless the page has already decided for its plain self (src/page.html)
+if (document.documentElement.classList.contains("js")) start().catch(giveUp);

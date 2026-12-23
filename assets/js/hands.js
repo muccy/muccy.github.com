@@ -88,11 +88,11 @@ export function labelSound() {
 }
 
 /** The form and the sound answer at once, though a word waits for the show to have started; everything else can only be touched then. */
-export function listen(started) {
+export function listen(started, signal) {
 	started.then(() => {
-		addEventListener("pointermove", move);
-		addEventListener("pointerdown", press);
-		addEventListener("click", tap);
+		addEventListener("pointermove", move, { signal });
+		addEventListener("pointerdown", press, { signal });
+		addEventListener("click", tap, { signal });
 	});
 	$("form").addEventListener("submit", e => { e.preventDefault(); started.then(() => ask($("input", e.target))); });
 	for (const button of document.querySelectorAll(".sound")) button.addEventListener("click", () => { toggle(); labelSound(); });

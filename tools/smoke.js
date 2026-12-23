@@ -91,7 +91,8 @@ withSite(async (browser, origin) => {
 	};
 
 	const only = process.argv[2];
-	const run = async (name, task) => { if (!only || name.includes(only)) await task(name); };
+	let ran = 0;
+	const run = async (name, task) => { if (!only || name.includes(only)) { ran++; await task(name); } };
 
 	for (const [lang, address] of [["en", "/"], ["it", "/it/"]]) for (const [size, viewport] of [["desktop", DESKTOP], ["phone", PHONE], ["tablet", TABLET]])
 		await run(`show-${lang}-${size}`, name => show(name, address, viewport));
@@ -146,6 +147,15 @@ withSite(async (browser, origin) => {
 		const get = HTMLCanvasElement.prototype.getContext;
 		HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" ? null : get.call(this, kind, ...rest); };
 	})));
+	await run("fallback-forced-colors", async name => {
+		const prepare = page => page.route("**/main.js", async route => { await new Promise(done => setTimeout(done, 300)); await route.continue(); });
+		await plain(name, "/", { forcedColors: "active" }, prepare);
+		// and the show does not start on top of it later
+		const { page, close } = await visit("/", { forcedColors: "active" });
+		await page.waitForTimeout(4000);
+		assert.equal(await page.locator("canvas, .era").count(), 0, `${name}: the show has started anyway`);
+		await close();
+	});
 	await run("fallback-no-font", name => plain(name, "/", {}, page => page.route("**/roboto-flex-black-60.woff2", route => route.abort())));
 
 	await run("calm", async name => {
@@ -228,6 +238,29 @@ withSite(async (browser, origin) => {
 			assert.deepEqual(wrong, [], name);
 			await close();
 		}
+		console.log("ok", name);
+	});
+
+	await run("reload", async name => {
+		for (const [viewport, address] of [[DESKTOP, "/#imagonist"], [DESKTOP, "/"], [PHONE, "/"]]) {
+			const { page, wrong, close } = await visit(address, { viewport });
+			await running(page);
+			await page.evaluate(() => { document.querySelector("#blogo .body").scrollIntoView({ block: "center" }); });
+			await page.waitForTimeout(1500);
+			const where = () => page.evaluate(() => document.querySelector("#blogo .body").getBoundingClientRect().top), before = await where();
+			await page.reload();
+			await running(page);
+			await page.waitForTimeout(500);
+			const now = await where();
+			assert.ok(Math.abs(now - before) < 40, `${name} ${viewport.width} ${address}: the text went from ${before} to ${now}`);
+			assert.deepEqual(wrong, [], name);
+			await close();
+		}
+		// whoever comes for a section finds its beginning
+		const { page, close } = await visit("/#blogo");
+		await running(page);
+		assert.ok(Math.abs(await page.evaluate(() => document.querySelector("#blogo").getBoundingClientRect().top)) < 2, `${name}: not at the section asked for`);
+		await close();
 		console.log("ok", name);
 	});
 
@@ -332,7 +365,7 @@ withSite(async (browser, origin) => {
 		assert.equal((await play(page, 50)).missing, 0, name);
 		const lost = await page.evaluate(async () => {
 			const { crewOf, world } = await import("/assets/js/world.js"), s = world.active;
-			return crewOf(s).filter(m => m.seat && Math.abs(m.x - m.seat.X) > 9 || m.x > 0 && m.x < s.w && !m.mark).length;
+			return crewOf(s).filter(m => m.seat && Math.abs(m.x - m.seat.X) > m.seat.hx || m.x > 0 && m.x < s.w && !m.mark).length;
 		});
 		assert.equal(lost, 0, `${name}: somebody kept an old place`);
 		await shot(page, name);
@@ -375,4 +408,5 @@ withSite(async (browser, origin) => {
 		await close();
 		console.log("ok", name);
 	});
+	assert.ok(ran, `no test is called ${only}`);
 });

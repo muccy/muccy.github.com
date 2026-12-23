@@ -77,8 +77,10 @@ vec3 gel(vec3 n,vec3 rd,vec3 deep,vec3 mid,vec3 bright,float rim){float f=max(do
 vec3 glass(vec3 n,vec3 rd,vec2 p,vec3 col,float rim){float f=max(dot(n,-rd),0.);vec3 deep=col*col*.62;
  vec3 q=mix(deep,col,smoothstep(.10,.80,f));
  float gather=pow(clamp(.5+.5*dot(n,normalize(vec3(.38,.86,.12))),0.,1.),2.6);
- q=mix(q,mix(col,vec3(1),.46)*mix(vec3(1),Sky,.25),gather*.80*smoothstep(.08,.5,f));
- q+=col*.22*smoothstep(.75,1.,f);
+ // a colour that is light by itself glows less, or it would fade into the sky
+ float glow=1.-.75*smoothstep(.10,.24,dot(col*col,vec3(.21,.72,.07)));
+ q=mix(q,mix(col,vec3(1),.46)*mix(vec3(1),Sky,.25),gather*.80*glow*smoothstep(.08,.5,f));
+ q+=col*.22*glow*smoothstep(.75,1.,f);
  q=mix(q,studio(p-n.xy*30.),.10);
  q=mix(q,vec3(1),min(1.,mirror(reflect(rd,n)))*.94);
  q=mix(q,mix(Sky,vec3(1),.6),pow(1.-f,4.)*.55);
@@ -104,7 +106,7 @@ vec4 letter(vec2 p,int e){
 /* ---------- cubes: w.x half size; s.z flash, s.w colour ---------- */
 float bmap(vec3 p){float r=w.x*.24;vec3 e=abs(p)-w.x+r;return length(max(e,0.))+min(max(e.x,max(e.y,e.z)),0.)-r;}
 vec3 bnorm(vec3 q){vec3 n=vec3(0);for(int i=0;i<4;i++){vec3 h=corner(i);n+=h*bmap(q+h*.5);}return normalize(n);}
-vec3 dye(float i){return i<1.?vec3(.93,.20,.17):i<2.?vec3(1.,.76,.16):i<3.?vec3(.0,.62,.56):i<4.?vec3(.98,.45,.66):i<5.?vec3(.32,.17,.80):i<6.?vec3(.97,.97,.98):i<7.?vec3(.15,.09,.22):i<8.?vec3(.16,.42,.98):i<9.?vec3(.95,.58,.20):i<10.?vec3(.42,.21,.14):i<11.?vec3(.12,.58,.32):i<12.?vec3(.62,.06,.24):i<13.?vec3(1.,.93,.80):vec3(.66,.80,.16);}
+vec3 dye(float i){return i<1.?vec3(.93,.20,.17):i<2.?vec3(1.,.76,.16):i<3.?vec3(.0,.62,.56):i<4.?vec3(.98,.45,.66):i<5.?vec3(.32,.17,.80):i<6.?vec3(.92,.92,.94):i<7.?vec3(.15,.09,.22):i<8.?vec3(.16,.42,.98):i<9.?vec3(.95,.58,.20):i<10.?vec3(.42,.21,.14):i<11.?vec3(.12,.58,.32):i<12.?vec3(.62,.06,.24):i<13.?vec3(1.,.93,.80):vec3(.66,.80,.16);}
 vec4 brick(vec2 p,int e){
  mat3 I=transpose(M);vec3 rw=normalize(vec3(p,0)-eye),ro=I*(eye-c.xyz),rd=I*rw,b=vec3(w.x+1.5),iv=1./rd,t0=(-b-ro)*iv,t1=(b-ro)*iv,lo=min(t0,t1),hi=max(t0,t1);
  float a=max(max(lo.x,lo.y),lo.z),z=min(min(hi.x,hi.y),hi.z);if(a>z)discard;float m=1e5,tm=a;

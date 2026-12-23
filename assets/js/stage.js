@@ -138,11 +138,18 @@ function setThing(s) {
 
 /* ---------- the whole page ---------- */
 
+const textOf = id => $(".low, .body", document.getElementById(id));
+/** What is being read: the section across the middle of the window, or a little above, and how far down the window its text begins. */
+export function reading() {
+	const { id } = sections.findLast(({ el }) => el.getBoundingClientRect().top < innerHeight * .4) || hero;
+	return { id, top: textOf(id).getBoundingClientRect().top };
+}
+export function readAgain({ id, top }) { scrollBy({ top: textOf(id).getBoundingClientRect().top - top, behavior: "instant" }); }
 /** Runs something that changes how high the page is, and leaves whoever is reading at the same words. */
 export function inPlace(change) {
-	const text = $(".low, .body", (world.active || hero).el), before = text.getBoundingClientRect().top;
+	const place = reading();
 	change();
-	if (scrollY > 0) scrollBy({ top: text.getBoundingClientRect().top - before, behavior: "instant" });
+	if (scrollY > 0) readAgain(place);
 }
 
 /** After a change of size, whoever stands in the formation is moved to where that place is now. */

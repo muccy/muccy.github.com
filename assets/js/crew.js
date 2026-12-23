@@ -159,6 +159,10 @@ function clearOf(s, x) {
 	for (const l of tails) if (Math.abs(x - l.X) < l.hx + reach * .6) x = l.X + (x < l.X ? -1 : 1) * (l.hx + reach * .6);
 	return x;
 }
+/** Letters without a top to sit on. */
+const SHARP = /[uvwxyUVWXYJLA.,'’!?-]/;
+/** Where a letter with a tall stem on one side can be sat on, from its centre. */
+const stemOf = l => (/[bhk]/.test(l.char) ? -1 : l.char === "d" ? 1 : 0) * (l.hx - l.pad) * .55;
 /** This worker's place at rest, and what is worth looking at from there; null is off the stage. */
 function markOf(s, { i, lead }) {
 	const { stage } = s, S = s.unit, slot = (i + s.n * 4) % TEAM;
@@ -173,8 +177,12 @@ function markOf(s, { i, lead }) {
 	}
 	const { sit, stand } = SCENES[s.id], at = share => s.titleLeft + (s.titleRight - s.titleLeft) * share, n = slot - sit.length;
 	if (n >= 0) return n < stand.length ? { x: Math.min(clearOf(s, at(stand[n])), post - S * (.2 + 1.1 * (stand.length - n))), z: S * (n % 2 ? 1.45 : 1.7), watch: stand.length > 1 ? at(stand[1 - n]) : stage.cx } : null;
-	const row = s.letters.filter(l => l.row === 0), letter = row[Math.round((row.length - 1) * sit[slot])];
-	return letter.st === "set" ? { x: letter.X, z: S * .9, letter, watch: stage.cx } : null;
+	const row = s.letters.filter(l => l.row === 0), wanted = Math.round((row.length - 1) * sit[slot]);
+	const flat = row.filter(l => !SHARP.test(l.char)), far = l => Math.abs(l.i - row[wanted].i);
+	if (!flat.length) return null;
+	const letter = flat.reduce((a, b) => far(b) < far(a) ? b : a);
+	// behind the letters, so nobody crosses the title on the way there
+	return letter.st === "set" ? { x: letter.X + stemOf(letter), z: -S * .8, letter, watch: stage.cx } : null;
 }
 const topOf = l => l.Y - l.hy + l.pad;
 /** free → climb (onto a letter) → sit, or just a walk to one's own mark. */
@@ -188,6 +196,7 @@ function rest(m, s, S, dt) {
 	if (mark.off) return [exit(s, m, 90), m.z, 1.1];
 	if (letter && letter.st !== "set") { release(m); m.mark = { off: true }; return stay(m); }
 	if (m.st === "free") {
+		if (letter && m.z > mark.z + 8 && m.x > s.titleRight) return [s.titleRight + S * .7, mark.z, .85];
 		if (!letter || Math.abs(m.x - mark.x) > 6 || Math.abs(m.z - mark.z) > 8) return [mark.x, mark.z, .85];
 		Object.assign(m, { st: "climb", t: 0, start: [m.y, m.z], seat: letter });
 		m.squashing -= 4;
@@ -199,7 +208,7 @@ function rest(m, s, S, dt) {
 		m.t += calm ? 1 : dt / .55;
 		const t = Math.min(1, m.t);
 		m.climbing = mix(m.start[0], high, t) - Math.sin(Math.PI * t) * S * .9;
-		m.z = mix(m.start[1], letter.thick * .5, t);
+		m.z = mix(m.start[1], letter.thick * .5, t ** 3);
 		if (t >= 1) { Object.assign(m, { st: "sit", climbing: null, ground: high, y: high }); m.squashing -= 4; }
 	}
 	return stay(m);
@@ -227,7 +236,7 @@ function conduct(m, s, S, dt) {
 }
 /** free → (load | gather) → haul ⇄ throw → free. */
 function build(m, s, S, dt) {
-	if (s.id === "spk") return conduct(m, s, S, dt);
+	if (SCENES[s.id].alone) return conduct(m, s, S, dt);
 	if (m.seat) {
 		if (!s.cubes.some(b => ready(b, "fall") || ready(b, "spec"))) return rest(m, s, S, dt);
 		release(m);
@@ -284,7 +293,7 @@ export function resettle() {
 	for (const m of team) if (m.mark) {
 		const { stage } = m.sec;
 		if (!m.seat) m.mark = null;
-		else if (stage.beside) { m.x = m.mark.x = m.seat.X; m.mark.watch = stage.cx; }
+		else if (stage.beside) { m.x = m.mark.x = m.seat.X + stemOf(m.seat); m.mark.watch = stage.cx; }
 		else release(m);
 	}
 }

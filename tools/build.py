@@ -83,8 +83,8 @@ def typeset(text, lang):
     text = re.sub(r"(?<![\w-])(\w+(?:-\w+)+)(?![\w-])", r'<span class="nb">\1</span>', text)
     # A year range never breaks at its dash ("2005–2009", "2021–today")
     text = re.sub(r"\b(\d{4}–(?:\d{4}|today|oggi))\b", r'<span class="nb">\1</span>', text)
-    # A figure stays with the word it counts ("15 people", "20+ brands")
-    text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w|<)","\\1\u00a0", text)
+    # A figure stays with the word it counts ("15 people", "20+ brands"), unless that is a long compound
+    text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w)","\\1\u00a0", text)
     # Names and titles stay whole (a company name may break like any phrase)
     text = re.sub(r"\b(Tech Lead|Frontend Tech Leader|Head of iOS Development|Marco Muccinelli)\b",
                   lambda m: f'<span class="nb">{m.group(1)}</span>', text)
