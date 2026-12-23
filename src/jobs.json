@@ -28,7 +28,7 @@
         ],
         "it": [
           "Un team cross-funzionale di 15 persone che realizza app di loyalty e di ordinazione, oltre al web e al backend che le sostengono. Mi occupo di architettura, code review e coordinamento dei rilasci, mentre codice legacy e progetti nuovi vanno avanti insieme.",
-          "Ho iniziato nel 2021 con framework iOS nativi, app e plugin Flutter; poi ho guidato un team su app Flutter per iOS, Android e Windows, mobile e per chioschi. Quando Imagonist è entrata nel Gruppo Zucchetti sono rimasto: stesso prodotto, stesse persone, nuova proprietà. Ho ancora le mani nel codice su tutto lo stack, soprattutto in Flutter."
+          "Ho iniziato nel 2021 con framework iOS nativi, app e plugin Flutter; poi ho guidato un team su app Flutter per iOS, Android e Windows, su dispositivi mobili e chioschi. Quando Imagonist è entrata nel Gruppo Zucchetti sono rimasto: stesso prodotto, stesse persone, nuova proprietà. Ho ancora le mani nel codice su tutto lo stack, soprattutto in Flutter."
         ]
       }
     },
@@ -177,7 +177,8 @@
       "id": "ds",
       "org": "DS Group",
       "lines": [
-        "DS Group"
+        "DS",
+        "Group"
       ],
       "from": 2008.67,
       "to": 2009.25,

@@ -19,11 +19,14 @@ export const inflated = look => look === GLOSS || look === GLASS;
 /** The look that has reached x: each one covers the section from the left, up to its edge. */
 export const lookAt = (edges, x) => x < edges[3] ? GLASS : x < edges[2] ? BOLD : x < edges[1] ? FLAT : x < edges[0] ? GLOSS : BLUEPRINT;
 
-/** A section's colours, from the stylesheet, as the graphics card wants them. */
+/** A section's colours, from the stylesheet, under the names they have in shaders.js. */
 export function coloursOf(el) {
 	const style = getComputedStyle(el), read = name => {
 		const hex = style.getPropertyValue(name).trim();
 		return hex ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255) : [.9, .9, .9];
 	};
-	return { sky: read("--sky"), glass: read("--glass"), glassEnd: read("--glass-end"), bold: read("--bold"), boldLetters: read("--bold-letters") };
+	return {
+		Sky: read("--sky"), Glass: read("--glass"), GlassEnd: read("--glass-end"), Bold: read("--bold"), BoldLetters: read("--bold-letters"),
+		Flat: read("--flat"), FlatLetters: read("--flat-letters"),
+	};
 }

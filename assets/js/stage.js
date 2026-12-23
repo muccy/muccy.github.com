@@ -144,7 +144,7 @@ function setThing(s) {
 const textOf = id => $(".low, .body", document.getElementById(id));
 /** What is being read: the section across the middle of the window, or a little above, and how far down the window its text begins. */
 export function reading() {
-	const { id } = sections.findLast(({ el }) => el.getBoundingClientRect().top < innerHeight * .4) || hero;
+	const { id } = sections.filter(({ el }) => el.getBoundingClientRect().top < innerHeight * .4).pop() || hero;
 	return { id, top: textOf(id).getBoundingClientRect().top };
 }
 export function readAgain({ id, top }) { scrollBy({ top: textOf(id).getBoundingClientRect().top - top, behavior: "instant" }); }

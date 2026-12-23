@@ -26,6 +26,8 @@
 				root.className = "js";
 				// until the show has loaded and answers for itself (main.js)
 				window.onerror = () => still();
+				// the show takes the word without leaving the page, even when it is asked before it has loaded (hands.js)
+				addEventListener("submit", e => { e.preventDefault(); window.asked = true; });
 			} else document.addEventListener("DOMContentLoaded", still);
 		})(document.documentElement);
 	</script>
@@ -107,7 +109,7 @@
 	{{buttons}}
 </div>
 <script type="application/json" id="say" data-t="say">{{say}}</script>
-<script type="application/ld+json">
+<script type="application/ld+json" data-t="jsonld">
 {{jsonld}}
 </script>
 </body>

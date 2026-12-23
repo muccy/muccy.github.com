@@ -5,7 +5,7 @@ import { hero, world } from "./world.js";
 import { inPlace, layout } from "./stage.js";
 import { pop } from "./letters.js";
 import { resettle } from "./crew.js";
-import { labelSound } from "./hands.js";
+import { label } from "./hands.js";
 
 /** The page being read; an address that differs only in its # is the same page. */
 let here = location.pathname;
@@ -43,7 +43,7 @@ async function read(path) {
 		location.assign(path);
 		return false;
 	}
-	labelSound();
+	label();
 	resettle();
 	return true;
 }

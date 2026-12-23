@@ -83,8 +83,8 @@ function thing(s, at, bare, eye) {
 	const depth = place => ({ front, order: -Math.hypot(...place.map((v, i) => v - eye[i])) });
 	for (const b of s.cubes) {
 		const place = seat(s, b), home = b.st === "set";
-		// the drawing of a cube stays until the cube itself is in its place, even while somebody is carrying it
-		if (!home && b.inPlan) things.push(cube(place, half, b.tint, matrix, { ghost: 1, ...depth(place) }, at));
+		// the drawing of a cube stays until the cube itself is in its place, even while somebody is carrying it; it is all on one sheet, that stands in the middle
+		if (!home && b.inPlan) { const spot = seat(s, { ...b, Z: 0 }); things.push(cube(spot, half, b.tint, matrix, { ghost: 1, ...depth(spot) }, at)); }
 		if (home || b.st === "spec") { [b.x, b.y, b.z] = place; b.seen = at(...place); }
 		if (b.st === "spec") continue;
 		if (!bare && !home) shade(s, b.x, b.y + half, b.z, half * 1.35 * (1 + Math.max(0, s.floor - b.y - half) * .012), half * 3.6, at);
@@ -122,10 +122,9 @@ export function compose(s, D, { rows, bare = false } = {}) {
 	scene.sort((a, b) => a.z - b.z || a.order - b.order);
 	for (const { draw } of scene) draw();
 	finish(width, height, rows || [0, height], s.atlas, s.grid, {
-		R: [s.w, s.height], TX: [s.titleLeft, s.titleRight], Lp: [hand.x - s.rect.left, hand.y - s.rect.top],
-		D, F: s.floor, E: s.edges, eye, Dawn: s.dawn, Pad: s.id === "blogo" ? 1 : 0,
-		Sky: s.colours.sky, Bg: s.colours.bold, Bl: s.colours.boldLetters, Ga: s.colours.glass, Gb: s.colours.glassEnd,
-		Oc: s.pose?.origin || NOWHERE, Om: (s.pose?.matrix || UPRIGHT).flat(), Ou: s.cube ? s.cube / .485 : 1,
+		Room: [s.w, s.height], Floor: s.floor, Eye: eye, Hand: [hand.x - s.rect.left, hand.y - s.rect.top], Edges: s.edges, Dawn: s.dawn, Density: D,
+		Title: [s.titleLeft, s.titleRight], Pad: s.id === "blogo" ? 1 : 0, ...s.colours,
+		ObjectAt: s.pose?.origin || NOWHERE, ObjectTurn: (s.pose?.matrix || UPRIGHT).flat(), CellSize: s.cube ? s.cube / .485 : 1,
 	});
 	return [width, height];
 }

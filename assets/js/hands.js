@@ -1,5 +1,5 @@
 // The visitor's hands: touching letters makes them ring, a tap knocks things down, and the form asks for another word.
-import { $, calm, clamp } from "./util.js";
+import { $, calm, canChoose, chooseCalm, clamp } from "./util.js";
 import { isOn, toggle } from "./sound.js";
 import { say } from "./say.js";
 import { crewOf, hand, hero, release, sections, team } from "./world.js";
@@ -79,12 +79,24 @@ function ask(field) {
 	field.blur();
 }
 
-/** Every sound button says whether the sound is on. */
-export function labelSound() {
-	for (const button of document.querySelectorAll(".sound")) {
+const buttons = kind => document.querySelectorAll(kind);
+/** Every sound button says whether the sound is on, and every motion button what it does. */
+export function label() {
+	for (const button of buttons(".sound")) {
 		button.setAttribute("aria-pressed", isOn());
 		button.title = say(isOn() ? "sound_on" : "sound_off");
 	}
+	for (const button of buttons(".motion")) {
+		button.hidden = !canChoose;
+		button.classList.toggle("stopped", calm);
+		button.title = say(calm ? "motion_on" : "motion_off");
+		button.setAttribute("aria-label", button.title);
+	}
+}
+/** Everything stands differently when nothing moves: the page starts again, at the same words (main.js). */
+function changeMotion() {
+	chooseCalm(!calm);
+	location.reload();
 }
 
 /** The form and the sound answer at once, though a word waits for the show to have started; everything else can only be touched then. */
@@ -95,6 +107,11 @@ export function listen(started, signal) {
 		// on the drawings themselves: Safari on a phone makes no click of a tap where only the window listens
 		for (const { canvas } of sections) canvas.addEventListener("click", tap, { signal });
 	});
-	$("form").addEventListener("submit", e => { e.preventDefault(); started.then(() => ask($("input", e.target))); });
-	for (const button of document.querySelectorAll(".sound")) button.addEventListener("click", () => { toggle(); labelSound(); });
+	const form = $("form"), build = () => started.then(() => ask($("input", form)));
+	form.addEventListener("submit", build);
+	// asked before there was anybody to listen (src/page.html)
+	if (window.asked) build();
+	for (const button of buttons(".sound")) button.addEventListener("click", () => { toggle(); label(); });
+	for (const button of buttons(".motion")) button.addEventListener("click", changeMotion);
+	label();
 }

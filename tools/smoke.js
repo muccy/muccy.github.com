@@ -8,7 +8,7 @@ const { SHOTS } = process.env;
 
 withSite(async (browser, origin) => {
 	/** A page that fails the run on any error or any request to somewhere else. */
-	async function visit(address, options = {}, prepare = async () => {}) {
+	async function visit(address, options = {}, prepare = async () => {}, waitUntil = "load") {
 		const context = await browser.newContext({ viewport: DESKTOP, ...options }), page = await context.newPage(), wrong = [];
 		// without a graphics card a single picture can take a while
 		context.setDefaultTimeout(180000);
@@ -16,7 +16,7 @@ withSite(async (browser, origin) => {
 		context.on("request", request => { if (!/^(blob|data):/.test(request.url()) && !request.url().startsWith(origin)) wrong.push(`asks ${request.url()}`); });
 		context.on("response", response => { if (response.status() >= 400) wrong.push(`${response.status()} ${response.url()}`); });
 		await prepare(page);
-		await page.goto(origin + address);
+		await page.goto(origin + address, { waitUntil });
 		return { page, wrong, close: () => context.close() };
 	}
 	const shot = (page, name) => SHOTS && page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
@@ -78,7 +78,7 @@ withSite(async (browser, origin) => {
 		assert.ok(await page.locator("h1").isVisible(), name);
 		assert.notEqual(await page.locator("h1").evaluate(el => getComputedStyle(el).color), "rgba(0, 0, 0, 0)", `${name}: invisible title`);
 		assert.equal(await page.locator("canvas, .era").count(), 0, `${name}: leftovers`);
-		assert.equal(await page.locator("form").isVisible(), false, `${name}: a form that does nothing`);
+		assert.equal(await page.locator(":is(form, .motion, .sound):visible").count(), 0, `${name}: controls that do nothing`);
 		assert.ok(await fits(page), `${name}: wider than the window`);
 		if (SHOTS) {
 			await page.evaluate(() => { for (const img of document.images) img.loading = "eager"; });
@@ -157,6 +157,48 @@ withSite(async (browser, origin) => {
 		await close();
 	});
 	await run("fallback-no-font", name => plain(name, "/", {}, page => page.route("**/roboto-flex-black-60.woff2", route => route.abort())));
+
+	// whatever fails while the show ends, the plain page comes back
+	await run("fallback-broken-end", name => plain(name, "/", {}, page => page.addInitScript(() => {
+		addEventListener("load", async () => {
+			const { world } = await import("/assets/js/world.js"), measure = Element.prototype.getBoundingClientRect;
+			while (world.time < .1) await new Promise(done => setTimeout(done, 100));
+			Element.prototype.getBoundingClientRect = function () { if (document.documentElement.className) throw Error("broken"); return measure.call(this); };
+		});
+	})));
+
+	await run("not-found", async name => {
+		const { page, close } = await visit("/it/nowhere/at-all");
+		assert.equal(await page.locator("img").evaluate(img => img.decode().then(() => true)), true, name);
+		assert.ok(await fits(page), `${name}: wider than the window`);
+		await shot(page, name);
+		await page.locator("a[href='/it/']").click();
+		assert.equal(await page.evaluate(() => document.documentElement.lang), "it", name);
+		await close();
+		console.log("ok", name);
+	});
+
+	await run("motion", async name => {
+		const { page, wrong, close } = await visit("/");
+		await running(page);
+		await goTo(page, "fascino");
+		// the place is kept once the page has been still for a while (main.js)
+		await page.waitForFunction(() => history.state?.reading);
+		const place = () => page.evaluate(() => document.querySelector("#fascino .body").getBoundingClientRect().top);
+		const calm = () => page.evaluate(async () => (await import("/assets/js/util.js")).calm);
+		const before = await place(), button = page.locator(".dock .motion");
+		assert.equal(await calm(), false, name);
+		for (const stopped of [true, false]) {
+			await Promise.all([page.waitForEvent("load"), button.click()]);
+			await running(page);
+			assert.equal(await calm(), stopped, name);
+			assert.ok(Math.abs(await place() - before) < 4, `${name}: the reader has lost the place`);
+			await shot(page, `${name}-${stopped ? "stopped" : "started"}`);
+		}
+		assert.deepEqual(wrong, [], name);
+		await close();
+		console.log("ok", name);
+	});
 
 	await run("calm", async name => {
 		const { page, wrong, close } = await visit("/", { reducedMotion: "reduce" });
@@ -383,10 +425,13 @@ withSite(async (browser, origin) => {
 	});
 
 	await run("impatient", async name => {
-		const { page, wrong, close } = await visit("/");
+		let arrive;
+		// the show is late: not even its first file is here
+		const { page, wrong, close } = await visit("/", {}, page => page.route("**/main.js", route => new Promise(done => { arrive = () => done(route.continue()); })), "commit");
 		// asked before the show has started: the word waits, the page stays
 		await page.locator("input").fill("Hi");
 		await page.locator("form button").click();
+		arrive();
 		await running(page);
 		await sharp(page, "top");
 		assert.equal((await play(page, 24)).missing, 0, name);

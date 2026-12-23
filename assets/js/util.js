@@ -9,8 +9,14 @@ export const frame = () => new Promise(requestAnimationFrame);
 export const nap = ms => new Promise(done => setTimeout(done, ms));
 export const idle = () => new Promise(done => window.requestIdleCallback ? requestIdleCallback(done) : setTimeout(done, 60));
 
-/** The visitor asked for less motion: everything stands already in its place. */
-export const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** The visitor asked for less motion, in the settings of the system or with the button of the page: everything stands already in its place. */
+const CHOICE = "calm";
+function chosen() { try { return sessionStorage.getItem(CHOICE); } catch { return null; } }
+/** Whether a choice would be kept until the page starts again. */
+export const canChoose = (() => { try { return !!sessionStorage; } catch { return false; } })();
+export const calm = (chosen() ?? String(matchMedia("(prefers-reduced-motion: reduce)").matches)) === "true";
+/** Stops everything that moves, or lets it move again, for this visit. */
+export const chooseCalm = calm => sessionStorage.setItem(CHOICE, calm);
 /** Too narrow for an object beside its title: the same condition as in site.css. */
 const small = matchMedia("(max-width: 760px), (max-width: 900px) and (orientation: portrait)");
 export const narrow = () => small.matches;

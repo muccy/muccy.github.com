@@ -15,8 +15,9 @@ Fifteen workers build the title and a cube object of every section ("the show", 
 - **src/jobs.json**: one section per job, newest first; its years decide which looks it goes through
 - **src/sources.json**: the source of every copy key and job (CONTEXT.md and ADR-0001, then Profile.pdf)
 - **tools/build.py**: renders `index.html`, `it/index.html` and `docs/redesign/claims.md`; refuses a missing source or a forbidden term (confidential client names, the title omitted by ADR-0001, social-card meta)
-- **assets/css/site.css**: the only stylesheet, hand-written. The section colours live only here (`--glass` and `--glass-end` are the two ends of a title's colour today); `.js` rules are for the show, `html:not(.js)` rules for the plain page
-- **assets/js/**: native modules, no bundler. `main.js` starts and gives the plain page back on any error or when `pace.js` finds the machine hopeless. State in `world.js`, places in `stage.js`, one instant in `show.js` (`letters.js`, `cubes.js`, `crew.js` do the moving; `acts.js` what an object does once built), one picture in `paint.js` (`gpu.js`, `shaders.js`, `glyphs.js`), the visitor in `hands.js`, `language.js`, `sound.js`
+- **assets/css/site.css**: the only stylesheet, hand-written. The colours of a section, for every look it goes through, live only here (`--glass` and `--glass-end` are the two ends of a title's colour today); the materials, the red gloss of 2008 included, are in `shaders.js`. `.js` rules are for the show, `html:not(.js)` rules for the plain page
+- **assets/js/**: native modules, no bundler. `main.js` starts and gives the plain page back on any error or when `pace.js` finds the machine hopeless. State in `world.js`, places in `stage.js`, one instant in `show.js` (`letters.js`, `cubes.js`, `crew.js` do the moving; `acts.js` what an object does once built), one picture in `paint.js` (`gpu.js`, `shaders.js`, `glyphs.js`), the visitor in `hands.js`, `language.js`, `sound.js`. The pause button is the visitor's own reduced motion: `calm` in `util.js`, kept for the visit in `sessionStorage`
+- **404.html**: written by hand, both languages in one page, no show
 - **assets/img/**: the stills of the plain page, drawn by `tools/stills.js` with the show's own code
 - **assets/fonts/**: Roboto Flex (OFL), a variable cut for the text and five widths of its black for the titles, Latin-1 only
 - **assets/sounds/**: CC0 recordings, loaded only when the visitor turns the sound on
@@ -27,7 +28,7 @@ Fifteen workers build the title and a cube object of every section ("the show", 
 1. Edit `src/`, `assets/css/site.css` or `assets/js/`
 2. Run `python3 tools/build.py` and commit the generated files with the sources
 3. `python3 tools/build.py --check` fails when a committed page is stale
-4. `NODE_PATH=<node_modules with playwright> node tools/smoke.js [part of a test's name]` goes through every section, size, language and fallback in Chromium; `SHOTS=<directory>` keeps the pictures
+4. `NODE_PATH=<node_modules with playwright> node tools/smoke.js [part of a test's name]` goes through every section, size, language and fallback in Chromium; `SHOTS=<directory>` keeps the pictures, `BROWSER=webkit` or `firefox` tries another browser, one test at a time: drawing in software they are slow, and a test that lets the show run may be given the plain page by `pace.js`
 5. A new job in `src/jobs.json` needs, under the same id: its source in `src/sources.json`, its colours in `site.css`, its object in `things.js` (`THINGS`, `TURNED`), its act in `acts.js`, who stays there in `crew.js` (`SCENES`), then its still. Without them the whole show gives way to the plain page
 6. After changing an object in `things.js`: `node tools/stills.js`, then the build
 

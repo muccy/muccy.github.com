@@ -138,22 +138,27 @@ const lane = (m, S) => S * (.15 + m.i * 7 % TEAM / TEAM * .85);
  * Who stays once a section is built, and where, as shares of the title's width: on its letters, or standing in front of it.
  * Everybody standing looks at the next one's place, or at the object. Whoever has no part here goes: a crowd with nothing to do
  * would only be in the way of reading.
- * phone: who stands on the left of the object and on the right where that is under its title.
+ * front: before the object, with the back to the reader, as shares of half its width.
+ * row: the whole team stands in one line, as at the end of a play, and looks at the reader.
+ * phone: who is there where the object is under its title. at: how far from its side, in workers, negative on the left; next: whom this one
+ * stands beside, further from the object; watch: whom it looks at, when that is not the object.
  */
-const LEAD = -1, PAIR = { left: LEAD, right: [0, 1] }, AUDIENCE = { ...PAIR, watching: true }, ONE = { left: LEAD, right: [0] }, OTHER_WAY = { left: 0, right: [LEAD] };
+const LEAD = -1, LEFT = { who: LEAD, at: -.55, z: 1.35 };
+const PAIR = [LEFT, { who: 0, at: .5, z: 1.7, next: 2, watch: 2 }, { who: 1, at: 1.5, z: 1.45, watch: 1 }];
 const SCENES = {
 	imagonist: { sit: [.46, .97], stand: [.14, .26], phone: PAIR },
-	tannico: { sit: [.52], stand: [.80, .92], phone: OTHER_WAY },
+	tannico: { sit: [.52], stand: [.80, .92], phone: [{ who: 0, at: -.55, z: 1.5 }, { who: LEAD, at: 1, z: 1.5 }] },
 	// an audience for the television
-	fascino: { sit: [.62, .82, .98], stand: [], phone: AUDIENCE },
-	tmw: { sit: [.58], stand: [.62], phone: ONE },
+	fascino: { sit: [.62, .98], stand: [], front: [-.1, .62], phone: [LEFT, { who: 0, front: -.12 }, { who: 1, front: .62 }] },
+	tmw: { sit: [.58], stand: [.62], phone: [LEFT, { who: 0, at: .7, z: 1.5 }] },
 	blogo: { sit: [.60, .97], stand: [.42, .54], phone: PAIR },
 	// a job done alone
-	spk: { sit: [], stand: [], phone: { left: LEAD, right: [] }, alone: true },
-	ds: { sit: [.72, .97], stand: [.30], phone: OTHER_WAY },
-	good: { sit: [.04, .97], stand: [.70, .82], phone: AUDIENCE },
-	background: { sit: [.38, .52], stand: [], phone: ONE },
-	contact: { sit: [.55, .88], stand: [.30], phone: PAIR },
+	spk: { sit: [], stand: [], phone: [LEFT], alone: true },
+	ds: { sit: [1], stand: [.30], phone: [{ who: 0, at: .5, z: 1.5 }] },
+	// everybody on the same side: nobody stands where it lands
+	good: { sit: [.04, .97], stand: [.70, .82], phone: [{ who: LEAD, at: -.5, z: 1.35, next: 1 }, { who: 0, at: -1.6, z: 1.6 }] },
+	background: { sit: [.38, .52], stand: [], phone: [{ who: 0, at: -.5, z: 1.5 }, { who: LEAD, at: .6, z: 1.4 }] },
+	contact: { sit: [], stand: [], phone: [], row: true },
 };
 /** The nearest x in front of the title where nobody covers the tail of a letter. */
 function clearOf(s, x) {
@@ -165,25 +170,42 @@ function clearOf(s, x) {
 const SHARP = /[uvwxyUVWXYJLA.,'’!?-]/;
 /** Where a letter with a tall stem on one side can be sat on, from its centre. */
 const stemOf = l => (/[bhk]/.test(l.char) ? -1 : l.char === "d" ? 1 : 0) * (l.hx - l.pad) * .55;
+/** The letters of a title with nothing but air above them, from the left. */
+const skyline = s => s.letters.filter(l => !s.letters.some(o => o.row < l.row && Math.abs(o.X - l.X) < o.hx + l.hx - o.pad - l.pad)).sort((a, b) => a.X - b.X);
+/** In front of the object, looking at it. */
+const before = (s, share) => ({ x: s.stage.cx + s.stage.half * share, z: s.unit * 2.05, away: true });
+/** The place in the line: the lead in the middle, as many of the others on its sides as there is room for (who stands nearer looks wider apart). */
+function inRow(s, slot, lead) {
+	const { stage } = s, S = s.unit, left = Math.min(s.titleLeft, stage.x0), room = Math.max(stage.x1, s.titleRight) - left;
+	const most = Math.floor(room / (S * .92)), n = most > TEAM ? TEAM + 1 : most - 1 | 1, middle = n >> 1, i = lead ? middle : slot < middle ? slot : slot + 1;
+	return i < n ? { x: left + room / 2 + (i - (n - 1) / 2) * Math.min(room * .95 / n, S * 1.12), z: S * 2, row: true } : null;
+}
+/** Around the object, under its title. */
+function aroundObject(s, me) {
+	const { stage } = s, S = s.unit, places = SCENES[s.id].phone, mine = places.find(({ who }) => who === me);
+	const xOf = ({ at, next }) => {
+		const x = clamp(stage.cx + Math.sign(at) * (stage.half + S * Math.abs(at)), S * .68, s.w - S * .68);
+		if (!next) return x;
+		return at < 0 ? Math.max(x, xOf(places[next]) + S * 1.07) : Math.min(x, xOf(places[next]) - S * 1.07);
+	};
+	if (!mine) return null;
+	if (mine.front) return before(s, mine.front);
+	return { x: xOf(mine), z: S * mine.z, watch: mine.watch ? xOf(places[mine.watch]) : stage.cx };
+}
 /** This worker's place at rest, and what is worth looking at from there; null is off the stage. */
 function markOf(s, { i, lead }) {
-	const { stage } = s, S = s.unit, slot = (i + s.n * 4) % TEAM;
+	const { stage } = s, S = s.unit, slot = (i + s.n * 4) % TEAM, { sit, stand, front = [], row, alone } = SCENES[s.id];
+	if (row) return inRow(s, slot, lead);
+	if (narrow()) return aroundObject(s, lead ? LEAD : slot);
 	const post = Math.max(stage.cx - stage.half - S * .55, S * .7);
-	if (narrow()) {
-		const { left, right, watching } = SCENES[s.id].phone, me = lead ? LEAD : slot, n = right.indexOf(me);
-		if (me === left) return { x: post, z: S * 1.35, watch: stage.cx };
-		if (n < 0) return null;
-		const far = Math.min(stage.cx + stage.half + S * 1.9, s.w - S * .68), close = far - S * 1.07, talking = right.length > 1 && !watching;
-		if (right.length < 2) return { x: far - S * .4, z: S * 1.5, watch: stage.cx };
-		return n ? { x: far, z: S * 1.45, watch: talking ? close : stage.cx } : { x: close, z: S * 1.7, watch: talking ? far + S : stage.cx };
-	}
 	// never in front of the last letter
 	if (lead) return { x: stage.beside ? Math.max(post, s.titleRight + S * .45) : post, z: S * 1.35, watch: stage.cx };
-	if (SCENES[s.id].alone) return null;
-	const { sit, stand } = SCENES[s.id], at = share => s.titleLeft + (s.titleRight - s.titleLeft) * share, n = slot - sit.length;
-	if (n >= 0) return n < stand.length ? { x: Math.min(clearOf(s, at(stand[n])), post - S * (.2 + 1.1 * (stand.length - n))), z: S * (n % 2 ? 1.45 : 1.7), watch: stand.length > 1 ? at(stand[1 - n]) : stage.cx } : null;
-	const row = s.letters.filter(l => l.row === 0), wanted = Math.round((row.length - 1) * sit[slot]);
-	const flat = row.filter(l => !SHARP.test(l.char)), far = l => Math.abs(l.i - row[wanted].i);
+	if (alone) return null;
+	const at = share => s.titleLeft + (s.titleRight - s.titleLeft) * share, n = slot - sit.length, last = n - stand.length;
+	if (last >= 0) return last < front.length ? before(s, front[last]) : null;
+	if (n >= 0) return { x: Math.min(clearOf(s, at(stand[n])), post - S * (.2 + 1.1 * (stand.length - n))), z: S * (n % 2 ? 1.45 : 1.7), watch: stand.length > 1 ? at(stand[1 - n]) : stage.cx };
+	const upper = skyline(s), wanted = Math.round((upper.length - 1) * sit[slot]);
+	const flat = upper.filter(l => !SHARP.test(l.char)), far = l => Math.abs(upper.indexOf(l) - wanted);
 	if (!flat.length) return null;
 	const letter = flat.reduce((a, b) => far(b) < far(a) ? b : a);
 	// behind the letters, so nobody crosses the title on the way there
@@ -361,7 +383,14 @@ export function topple(s, x) {
 
 /* ---------- one worker, one instant ---------- */
 
-const armsUp = (m, S) => m.has.length || ["carry", "toss", "lift", "climb", "tumble", "conduct"].includes(m.st) || m.y < m.ground - S * .12 || m.st === "on" && m.level >= 4 || m.st === "free" && m.sec.party > 0;
+/** Now and then a wave of arms runs along the line: seconds from one to the next, and how long it takes to cross. */
+const WAVE = { every: 8, lasts: 1.7 };
+function waving(m) {
+	if (calm || !m.mark?.row || m.st !== "free") return false;
+	const front = (world.time % WAVE.every) / WAVE.lasts * (m.sec.w + m.sec.unit * 2) - m.sec.unit;
+	return Math.abs(m.x - front) < m.sec.unit * 1.1;
+}
+const armsUp = (m, S) => m.has.length || waving(m) || ["carry", "toss", "lift", "climb", "tumble", "conduct"].includes(m.st) || m.y < m.ground - S * .12 || m.st === "on" && m.level >= 4 || m.st === "free" && m.sec.party > 0;
 
 /** Out of a section that is no longer read, and into the one that is. */
 function leave(m, s) {
@@ -401,6 +430,8 @@ function face(m, s, moving, dt) {
 	m.lid += (lid - m.lid) * toward(38, dt);
 }
 
+/** Turned to what is behind, but not quite: a cheek still shows. */
+const AWAY = 2.7;
 export function act(m, dt) {
 	const s = m.sec, S = s.unit, speed = clamp(s.w * .52, 440, 820);
 	m.wait -= dt;
@@ -415,7 +446,7 @@ export function act(m, dt) {
 	const moving = Math.abs(v) > 20;
 	m.run += ((moving ? 1 : 0) - m.run) * toward(14, dt);
 	if (moving) m.stride += dt * clamp(Math.abs(v) / S * 1.7, 9, 21);
-	else m.yaw += ((m.st === "blow" ? 1.15 : clamp((watching(m, dt) - m.x) / (m.mark ? 200 : 500), -.75, .75)) - m.yaw) * toward(5, dt);
+	else m.yaw += ((m.st === "blow" ? 1.15 : m.mark?.away ? AWAY : clamp((watching(m, dt) - m.x) / (m.mark ? 200 : 500), -.75, .75)) - m.yaw) * toward(5, dt);
 
 	m.vy += S * 22 * dt;
 	m.y = m.st === "climb" ? m.climbing : Math.min(m.ground, m.y + m.vy * dt);

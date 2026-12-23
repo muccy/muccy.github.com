@@ -5,7 +5,11 @@ import { GRID } from "./things.js";
 
 const STRIDE = 36, MOST = 900;
 const ATTRIBUTES = { antialias: false, alpha: false, preserveDrawingBuffer: true };
-const UNIFORMS = ["R", "TX", "Lp", "D", "F", "E", "eye", "Sky", "Bg", "Bl", "Ga", "Gb", "Dawn", "Pad", "Oc", "Om", "Ou", "S", "V"];
+/** What they mean is in shaders.js. */
+const UNIFORMS = [
+	"Room", "Floor", "Eye", "Hand", "Edges", "Dawn", "Density", "Title", "Sky", "Glass", "GlassEnd", "Bold", "BoldLetters", "Flat", "FlatLetters", "Pad",
+	"ObjectAt", "ObjectTurn", "CellSize", "Cells", "Atlas",
+];
 export const canvas = document.createElement("canvas");
 export const gl = canvas.getContext("webgl2", ATTRIBUTES);
 export const ZERO = [0, 0, 0, 0], UPRIGHT = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -48,9 +52,11 @@ export const rehearse = () => new Promise(done => {
 	const worker = thread(`const rig = ${rig};
 		onmessage = ({ data: [attributes, ...rest] }) => {
 			const gl = new OffscreenCanvas(64, 64).getContext("webgl2", attributes);
-			gl.useProgram(rig(gl, ...rest).program);
-			gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
-			gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+			if (gl) {
+				gl.useProgram(rig(gl, ...rest).program);
+				gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
+				gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+			}
 			postMessage(0);
 		}`);
 	worker.onmessage = worker.onerror = () => { worker.terminate(); done(); };
@@ -67,7 +73,7 @@ export async function boot() {
 	blank = texture(1, 1, new Float32Array([99, 0]));
 	nothing = grid(new Uint8Array(GRID ** 3));
 	uniforms = Object.fromEntries(UNIFORMS.map(name => [name, gl.getUniformLocation(program, name)]));
-	gl.uniform1i(uniforms.V, 1);
+	gl.uniform1i(uniforms.Cells, 1);
 }
 
 /** Resolves when everything asked so far has really been drawn. */

@@ -73,7 +73,7 @@ def assert_publishable(name, page):
 ATTRIBUTE_KEYS = {
     "lang", "path", "other_lang_path", "other_lang_code", "other_lang_name", "title",
     "meta_description", "nav_label", "word_label", "word_hint", "sound_label",
-    "hero_line1", "hero_line2", "say_sound_off",
+    "hero_line1", "hero_line2", "say_sound_off", "say_motion_off",
 }
 
 
@@ -89,8 +89,8 @@ def typeset(text, lang):
     text = re.sub(r"\b(\d{4}–(?:\d{4}|today|oggi))\b", r'<span class="nb">\1</span>', text)
     # A figure stays with the word it counts ("15 people", "20+ brands"), unless that is a long compound
     text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w)","\\1\u00a0", text)
-    # Names and titles stay whole (a company name may break like any phrase)
-    text = re.sub(r"\b(Tech Lead|Frontend Tech Leader|Head of iOS Development|Marco Muccinelli)\b",
+    # Names, titles and terms stay whole (a company name may break like any phrase)
+    text = re.sub(r"\b(Tech Lead|Frontend Tech Leader|Head of iOS Development|Marco Muccinelli|code review)\b",
                   lambda m: f'<span class="nb">{m.group(1)}</span>', text)
     # ...and a short function word stays with the word after it, so no line ends on "the" or "il"
     if lang == "en":

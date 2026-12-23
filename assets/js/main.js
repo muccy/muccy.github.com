@@ -20,20 +20,22 @@ window.onerror = null;
 let stopped = false;
 /** Ends whatever the show listens to. */
 const ears = new AbortController();
-/** The page as it is without scripts: everything the show has put or hidden goes. */
+/** Something worth trying, that must not keep the plain page from coming back. */
+function attempt(task) { try { return task(); } catch { return null; } }
+/** The page as it is without scripts: everything the show has put or hidden goes. Whatever has gone wrong before, this cannot fail. */
 function stop() {
 	world.paused = stopped = true;
-	hush(true);
+	const place = attempt(reading);
+	attempt(() => hush(true));
 	ears.abort();
-	inPlace(() => {
-		for (const { el, title, canvas, caption } of sections) {
-			canvas?.remove();
-			caption?.remove();
-			el.classList.remove("drawn");
-			title.removeAttribute("style");
-		}
-		still();
-	});
+	for (const { el, title, canvas, caption } of sections) {
+		canvas?.remove();
+		caption?.remove();
+		el.classList.remove("drawn");
+		title.removeAttribute("style");
+	}
+	still();
+	if (place && scrollY > 0) attempt(() => readAgain(place));
 }
 function giveUp(error) { stop(); throw error; }
 /** This machine cannot keep up: the next pages of this visit are plain from the beginning (src/page.html). */
@@ -124,6 +126,9 @@ function remember() {
 
 async function start() {
 	learn();
+	let begin;
+	// before anything that can take long: whoever is quick is not left without an answer
+	listen(new Promise(done => { begin = done; }), ears.signal);
 	await Promise.all(FACES.map(face => document.fonts.load(fontOf(20, face))).concat(document.fonts.load("500 20px 'Roboto Flex'")));
 	// the titles are about to change size: whoever came for a section stays at its beginning, whoever was reading stays at the same words
 	const goal = location.hash && document.getElementById(location.hash.slice(1)), arrived = goal && Math.abs(goal.getBoundingClientRect().top) < 2;
@@ -135,9 +140,8 @@ async function start() {
 	remember();
 	$(".status").textContent = status();
 	watch();
-	const started = trace(hero, prepare());
-	listen(started, ears.signal);
-	await started;
+	await trace(hero, prepare());
+	begin();
 	listenToLanguage();
 	run();
 	// the other sections get their letters cut one after the other, when the page has nothing better to do
