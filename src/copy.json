@@ -52,7 +52,7 @@
     "say_sound_off": "Turn sound on",
     "say_letters_to_inflate": "Letters to inflate: {n}",
     "say_team_up": "{n} of 15 up",
-    "say_done": "Shipped. Pop a letter, or topple them.",
+    "say_done": "Shipped. Go on, pop a letter.",
     "say_done_still": "Shipped."
   },
   "it": {
@@ -108,7 +108,7 @@
     "say_sound_off": "Accendi il suono",
     "say_letters_to_inflate": "Lettere da gonfiare: {n}",
     "say_team_up": "In piedi: {n} su 15",
-    "say_done": "In produzione. Scoppia una lettera o falli cadere.",
+    "say_done": "In produzione. Tocca una lettera.",
     "say_done_still": "In produzione."
   }
 }

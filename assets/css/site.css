@@ -17,20 +17,20 @@
 	--floor: clamp(92px, 14vh, 128px);
 }
 
-/* The colours of each section, read by assets/js/looks.js too: the sky behind the glass, the ground and
-   the letters of the bold years, the page of the glossy ones. The last look is the one that stays. */
+/* The colours of each section, read by assets/js/looks.js too: the light of the studio and the glass of the
+   letters today, the ground and the letters of the bold years, the page of the glossy ones. The last look is the one that stays. */
 section { background: var(--sky, var(--bold, var(--gloss))); }
-#top { --sky: #dbccff; }
-#imagonist { --sky: #b3edc9; --bold: #ffc70d; --bold-letters: #009e80; }
-#tannico { --sky: #ffc7b3; --bold: #ff943d; --bold-letters: #990a47; }
-#fascino { --bold: #5cd4db; --bold-letters: #5c1acc; }
-#tmw { --bold: #40cc78; --bold-letters: #fff7cc; }
+#top { --sky: #ddd2ff; --glass: #4a17d8; --glass-end: #f0325f; }
+#imagonist { --sky: #c5f0d6; --glass: #00795a; --glass-end: #0b4fd6; --bold: #ffd23f; --bold-letters: #00634f; }
+#tannico { --sky: #ffd9c9; --glass: #7d0a3c; --glass-end: #e2362b; --bold: #ffa65c; --bold-letters: #8a0a40; }
+#fascino { --bold: #86e2e6; --bold-letters: #4c17b0; }
+#tmw { --bold: #8ae39f; --bold-letters: #0b5a3a; }
 #blogo { --gloss: #fff6b3; }
-#spk { --bold: #ff9db0; --bold-letters: #8c0a3a; }
+#spk { --bold: #ffb3c0; --bold-letters: #8c0a3a; }
 #ds { --gloss: #c0dcf7; }
-#good { --sky: #d1c2ff; }
-#background { --sky: #ffe48f; }
-#contact { --sky: #ffc4e0; }
+#good { --sky: #cfdcff; --glass: #1b2fd6; --glass-end: #a01fd8; }
+#background { --sky: #ffe6a6; --glass: #b0202c; --glass-end: #f07a00; }
+#contact { --sky: #ffd0e2; --glass: #d3104f; --glass-end: #6a1ce0; }
 
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -86,6 +86,16 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 .dock { position: fixed; right: var(--gutter); bottom: 18px; z-index: 9; display: flex; gap: 8px; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
 .dock.on { opacity: 1; visibility: visible; }
 
+@media (min-width: 1000px) {
+	/* the team works on the right (stage.js knows this width too), the text stands on the left between the title and the floor */
+	.js #top { min-height: max(100svh, 640px); }
+	.js #top h1 { margin-bottom: 0; }
+	.js .low { flex-direction: column; align-items: flex-start; gap: clamp(16px, 2.6vh, 28px); width: calc(var(--gutter) + (100% - 2 * var(--gutter)) * .46); margin: clamp(18px, 4.4vh, 48px) 0 0; padding-right: 0; }
+	.js .lede { max-width: 34em; font-size: clamp(18px, 1.5vw, 23px); line-height: 1.38; }
+	.js .controls { align-items: flex-start; }
+	.js .buttons { flex-direction: row-reverse; justify-content: flex-end; }
+	.js .status { margin: 0 0 0 6px; text-align: left; }
+}
 @media (min-width: 1400px) {
 	/* there is room for them beside the text instead of over it */
 	.dock { flex-direction: column; right: calc(var(--gutter) / 2 - 23px); }
@@ -117,6 +127,14 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	.points, .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	#good .facts > div { grid-column: auto; }
 }
+@media (max-width: 999px) {
+	.low { flex-direction: column; align-items: stretch; }
+	.controls { align-items: stretch; }
+	form { max-width: 26em; }
+	input { flex: 1; width: 0; min-width: 0; }
+	.buttons { justify-content: flex-start; }
+	.status { text-align: left; }
+}
 @media (max-width: 760px) {
 	:root { --floor: 84px; }
 	nav { gap: 1.1em; }
@@ -124,11 +142,6 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	.points { grid-template-columns: 1fr; gap: 18px; }
 	.facts { grid-template-columns: 1fr; gap: 18px; }
 	#good .facts > div { grid-column: auto; }
-	.low { flex-direction: column; align-items: stretch; }
-	.controls { align-items: stretch; }
-	input { flex: 1; width: 0; min-width: 0; }
-	.buttons { justify-content: flex-start; }
-	.status { text-align: left; }
 	:is(#ds, #good, #background) .body { padding-bottom: 56px; }
 }
 
@@ -145,27 +158,30 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 html:not(.js) :is(form, .status, .sound, .dock) { display: none; }
 html:not(.js) noscript { display: contents; }
 html:not(.js) :is(h1, h2) { margin-bottom: clamp(40px, 9vh, 90px); }
+/* the studio and the coloured glass, as far as a stylesheet goes */
+html:not(.js) section { background: radial-gradient(110% 90% at 32% 100%, color-mix(in srgb, var(--sky, transparent), #fff 62%), transparent), var(--sky, var(--bold, var(--gloss))); }
+html:not(.js) :is(h1, h2) span { width: fit-content; padding-bottom: .12em; margin-bottom: -.12em; color: var(--bold-letters, #b0062a); }
+html:not(.js) section:is(#top, #imagonist, #tannico, #good, #background, #contact) :is(h1, h2) span { background: linear-gradient(90deg, var(--glass), var(--glass-end)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 html:not(.js) { --still: min(44svh, 26vw, 380px); }
+html:not(.js) h1 { line-height: 1; }
 html:not(.js) .job { justify-content: flex-end; min-height: min(78svh, 720px); }
 html:not(.js) .job h2 { margin-top: auto; padding-top: max(66px, var(--still) + 80px - .9em - clamp(40px, 9vh, 90px)); font-size: clamp(46px, 9.4vw, 150px); }
 .still { position: absolute; z-index: 0; right: var(--gutter); top: 48px; width: auto; height: var(--still); }
 #top .still { inset: auto 0 clamp(120px, 20vh, 190px); margin: auto; height: min(33svh, 60vw, 360px); }
-html:not(.js) #top::before { content: ""; position: absolute; inset: auto 0 clamp(150px, 26vh, 250px); z-index: 0; height: min(26svh, 34vw, 270px); background: url("/assets/img/ribbon.svg") center / 100% 100%; }
 @media (max-width: 760px) {
 	html:not(.js) .job { min-height: 0; }
 	html:not(.js) .job h2 { padding-top: 48px; margin-bottom: 20px; }
 	.still { position: static; align-self: center; margin-bottom: 28px; height: min(34svh, 62vw); }
 	#top .still { position: relative; inset: auto; margin: 0 auto 28px; }
-	html:not(.js) #top::before { inset: auto 0 330px; }
 }
 
 @media print {
 	body { font-size: 10.5pt; }
-	section > canvas, .controls, .dock, .era, .still, nav, #top::before { display: none !important; }
+	section > canvas, .controls, .dock, .era, .still, nav { display: none !important; }
 	section, #top { min-height: 0 !important; padding: 10px 0; break-inside: avoid; background: none !important; }
 	header, .low, .body { padding: 0 var(--gutter); }
 	:is(h1, h2) { height: auto !important; margin: 0 0 8px !important; padding-top: 0 !important; font-size: 22pt !important; color: var(--ink) !important; }
-	:is(h1, h2) span { display: inline; }
+	:is(h1, h2) span { display: inline; background: none !important; color: var(--ink) !important; }
 	.role, .points li { font-size: 13pt; }
 	.points, .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; }
 	.mail { font-size: 18pt; }

@@ -2,6 +2,7 @@
 import { $, calm, clamp, random } from "./util.js";
 import { coloursOf, looksBetween } from "./looks.js";
 
+/** The workers of a formation, as many as the people of the real team; the lead makes one more. */
 export const TEAM = 15;
 /** The eye is this far in front of the letters and this high above the floor. */
 export const DISTANCE = 2300, EYE = 1380;
@@ -20,8 +21,8 @@ export const world = {
 	/** the browser has taken the graphics card away */
 	paused: false,
 };
-/** The visitor's hand, in window coordinates, and the letter it is on. */
-export const hand = { x: innerWidth * .35, y: innerHeight * .25, letter: null };
+/** The visitor's hand, in window coordinates (where it is supposed to be until it is seen), the letter it is on, and the section whose object it is on. */
+export const hand = { x: innerWidth * .35, y: innerHeight * .25, seen: false, letter: null, object: null };
 
 /**
  * A section. Lengths are CSS pixels from its top left corner; z comes towards the reader.
@@ -36,24 +37,38 @@ export const sections = [...document.querySelectorAll("section")].map((el, n) =>
 		/** how many of its looks have arrived, how long ago the last did, and how far each has wiped across (0 to 1) */
 		shown: 0, since: 0, wipe: [], edges: [0, 0, 0, 0],
 		letters: [], cubes: [],
-		/** the turntable of the object; which formation the team makes; how much of the ribbon is there */
-		yaw: 0, formation: 0, ribbon: 0,
+		/** the object: where it stands, how far into its act it is and how long until the next, which cells the light knows of */
+		pose: null, act: null, rest: 0, grid: null, filled: "",
+		/** which formation the team makes; how much of the studio's light is on */
+		formation: 0, dawn: hero && !calm ? 0 : 1,
+		/** seconds of cheering left; seconds before the team stands up again after a fall */
+		party: 0, pause: 0,
 	};
 });
 export const hero = sections[0];
 
-/** A worker. y is up from the floor and negative; ground is what is under the feet: the floor, or somebody's helmet. */
-export const team = Array.from({ length: TEAM }, (_, i) => ({
-	i, sec: hero, st: "free", wait: 0,
-	x: i % 2 ? innerWidth + 60 + i * 22 : -60 - i * 22, y: 0, z: 60, vy: 0, yaw: 1, ground: 0,
-	/** squash and its speed, arms up, running, stride, cheeks and mouth */
-	squash: 0, squashing: 0, arms: 0, run: 0, stride: i, puff: 0, blow: 0,
-	look: 0, home: (i + .5) / TEAM,
-	/** where to stroll next, as shares of the room, and when */
-	wx: .5, wz: .5, rove: random(0, 3), blink: random(1, 5),
-	/** a letter to look after, cubes to fetch and in hand, a place in the formation */
-	job: null, take: [], has: [], spot: null, level: 0, climbing: null,
-}));
+/** Nobody is quite like anybody else: how tall and how stout they are, the shade of their blue, who wears glasses. */
+const BUILDS = [[1, 1, 0], [.90, 1.06, .7], [1.08, .95, -.5], [.95, 1.0, .3], [1.12, .93, .5], [.88, 1.10, -.3], [1.03, 1.02, .8], [.97, .94, -.7]];
+const GLASSES = new Set([2, 5, 11]);
+/**
+ * A worker; the last one is the lead, with the yellow helmet, who builds like the others and stands beside the formation.
+ * y is up from the floor and negative; ground is what is under the feet: the floor, a letter, or somebody's helmet.
+ */
+export const team = Array.from({ length: TEAM + 1 }, (_, i) => {
+	const lead = i === TEAM, [tall, stout, shade] = lead ? [1.12, 1, 0] : BUILDS[i * 5 % BUILDS.length];
+	return {
+		i, lead, tall, stout, shade, glasses: GLASSES.has(i), sec: hero, st: "free", wait: 0,
+		x: innerWidth + 60 + i * 26, y: 0, z: 60, vy: 0, yaw: -1, ground: 0,
+		/** squash and its speed, arms up, running, stride, cheeks and mouth, sitting */
+		squash: 0, squashing: 0, arms: 0, run: 0, stride: i, puff: 0, blow: 0, seated: 0,
+		/** the face: eyes aside and up, eyelids, smile */
+		look: 0, up: 0, lid: 0, smile: 0, blink: random(1, 5),
+		/** where to stand when there is nothing to do, once chosen, and what is worth looking at */
+		mark: null, near: random(0, 1), gaze: null, bored: random(1, 5),
+		/** a letter to look after, cubes to fetch and in hand, a place in the formation, a letter to sit on */
+		job: null, take: [], has: [], spot: null, level: 0, climbing: null, seat: null,
+	};
+});
 
 export const crewOf = s => team.filter(m => m.sec === s);
 
@@ -64,7 +79,7 @@ export const membersOut = s => calm || !s.hero ? 0 : TEAM - team.filter(m => m.s
 export const missing = s => lettersOut(s) + cubesOut(s) + membersOut(s);
 
 /** Where on the floor a worker keeps, given how close to the reader it likes to stand (0 to 1). */
-export const near = (s, m) => s.unit * (1.75 + .7 * m.wz);
+export const near = (s, m) => s.unit * (1.6 + .7 * m.near);
 
 /** The worker lets go of everything and is free. */
 export function release(m) {
@@ -74,7 +89,7 @@ export function release(m) {
 		if (m.job.st === "carried") Object.assign(m.job, { st: "fall", vx: 0, vy: 0, vz: 0, wx: 0, rest: 0 });
 		m.job.by = null;
 	}
-	Object.assign(m, { st: "free", wait: 0, job: null, take: [], has: [], spot: null, climbing: null, ground: 0, puff: 0, blow: 0 });
+	Object.assign(m, { st: "free", wait: 0, job: null, take: [], has: [], spot: null, climbing: null, ground: 0, puff: 0, blow: 0, mark: null, seat: null });
 }
 
 /** Point on the canvas of a point in the room. */

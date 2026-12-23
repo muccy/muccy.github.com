@@ -32,6 +32,13 @@ _Avoid_: animation, game, demo
 **Team**:
 The fifteen workers of the show, as many as the people Marco leads.
 
+**Lead**:
+The sixteenth worker, with the yellow helmet: builds like the others, then stands beside what they have built.
+_Avoid_: boss, manager
+
+**Act**:
+The short thing an object does once it is built: a rocket takes off, a cork pops (`acts.js`).
+
 **Object**:
 What the team builds in cubes beside a section's title, one per section (`things.js`).
 

@@ -7,6 +7,7 @@ import { turn } from "./stage.js";
 import { moveLetter, shreds, strike } from "./letters.js";
 import { moveCube, spread } from "./cubes.js";
 import { act, summon } from "./crew.js";
+import { moveObject } from "./acts.js";
 
 /** The physics goes in steps of at most this, however slow the screen is. */
 const STEP = .0085;
@@ -71,9 +72,8 @@ function look(dt) {
 		const far = s.visible ? Math.abs(s.rect.top + s.floor - 80 - innerHeight * .5) : 1e9;
 		if (far < closest) { closest = far; best = s; }
 		if (s.hero) {
-			// the ribbon grows with the word
-			const share = calm ? 1 : 1 - lettersOut(s) / s.letters.length;
-			s.ribbon += clamp(share - s.ribbon, -dt * .9, dt * .5);
+			// the lamps of the studio come on
+			s.dawn = Math.min(1, s.dawn + dt / 1.2);
 			s.edges = [1e6, 1e6, 1e6, 1e6];
 		} else {
 			if (!calm) choose(s, s.rect.top / innerHeight, dt);
@@ -83,12 +83,14 @@ function look(dt) {
 	}
 	world.active = best;
 }
-/** Shipped: one wave runs through the word, letters and team together. */
+/** Shipped: everybody cheers, and one wave runs through the word, letters and team together. */
 function celebrate(s, dt) {
+	s.party -= dt;
 	if (missing(s)) { s.built = false; return; }
 	if (!s.built) {
 		s.built = true;
 		s.wave = s.looks.length < 2 ? .001 : 0;
+		s.party = 1.3;
 		s.since = Math.max(s.since, .9);
 	}
 	if (!s.wave || calm) return;
@@ -121,7 +123,7 @@ export function step(dt) {
 	}
 	for (const shred of shreds) shred.t += dt / .4;
 	while (shreds[0]?.t > 1) shreds.shift();
-	for (const s of sections) if (s.cubes.length) { s.yaw = turn(s); spread(s); }
+	for (const s of sections) if (s.cubes.length) { s.yaw = turn(s); moveObject(s, dt, s.yaw); spread(s); }
 	celebrate(active, dt);
 	const text = status();
 	if (counter.textContent !== text) counter.textContent = text;

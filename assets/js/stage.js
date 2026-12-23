@@ -2,8 +2,9 @@
 import { $, calm, clamp, narrow } from "./util.js";
 import { ZERO, gl } from "./gpu.js";
 import { balance, fit, typeset } from "./glyphs.js";
-import { COLOURS, THINGS, TURNED } from "./things.js";
-import { DISTANCE, EYE, crewOf, hero, release, sections, team, world } from "./world.js";
+import { COLOURS, HALF, THINGS, TURNED, range } from "./things.js";
+import { DISTANCE, EYE, TEAM, crewOf, hero, release, sections, team, world } from "./world.js";
+import { moveObject } from "./acts.js";
 
 /** Formations of fifteen: [x, level] of each worker, in workers; the lower levels come first. */
 const levels = (n, row) => Array.from({ length: n }, (_, level) => row(level).map(x => [x, level])).flat();
@@ -17,6 +18,9 @@ export const formationOf = s => FORMATIONS[s.formation % FORMATIONS.length];
 /** Centre of a place in the formation, and how high its feet are. */
 export const placeOf = (s, [x, level]) => ({ x: (s.stage.x0 + s.stage.x1) / 2 + x * s.unit * .98, y: -level * s.unit * .8 });
 
+/** Beside the formation, looking at it. */
+export const leadPlace = s => ({ x: Math.max((s.stage.x0 + s.stage.x1) / 2 - s.unit * 3.5, s.unit * .7), z: s.unit * 1.7 });
+
 const NOTES = [50, 55, 47, 52, 45, 50, 55, 47, 50], SCALE = [0, 2, 4, 7, 9];
 /** A title climbs a pentatonic scale from its section's own note, at most three octaves whatever its length. */
 function pitch(s, i, n) {
@@ -27,28 +31,45 @@ function pitch(s, i, n) {
 const gutterOf = s => parseFloat(getComputedStyle(s.title).paddingLeft);
 /** Height the floor needs below the letters' feet for the team to walk on. */
 const depth = s => { const z = s.unit * 2.65; return EYE * z / (DISTANCE - z) + 10; };
+/** On a wide window the first page has its text on the left and the team on the right (site.css has the same width). */
+const spread = s => s.hero && innerWidth >= 1000;
 
-/** The stage is where the team works: under the hero's word, beside a job's title on wide screens, under it on a phone. */
+/**
+ * The stage is where the team works: on the right of the first page, beside a job's title on wide screens, under the title on narrow ones.
+ * Returns the width left for the title.
+ */
 function setStage(s, gutter) {
 	const small = narrow(), wide = s.w - 2 * gutter, beside = !s.hero && !small;
-	const height = innerHeight * (s.hero ? small ? .21 : .32 : small ? .27 : .37), width = beside ? wide * .36 : small ? wide : wide * .8;
-	const x1 = beside ? s.w - gutter : s.w / 2 + width / 2;
+	const width = spread(s) ? wide * .52 : beside ? wide * .37 : small ? wide : wide * .8;
+	const height = s.hero ? innerHeight * (small ? .23 : .32) : small ? innerHeight * .31 : Math.min(innerHeight * .45, width * 1.15);
+	const x1 = beside || spread(s) ? s.w - gutter : s.w / 2 + width / 2;
 	s.stage = { height, beside, x0: x1 - width, x1 };
-	s.unit = s.hero ? clamp(Math.min(height / 4.85, width / 5.2), 28, 96) : clamp(innerHeight * .078, 38, 72);
+	if (!spread(s)) s.unit = s.hero ? clamp(Math.min(height / 4.7, width / 5.6), 28, 96) : clamp(innerHeight * .084, 42, 78);
+	return beside ? wide * .60 : wide;
 }
 /** Height left for the hero's word once the team and the text have theirs. */
-const roomForWord = top => clamp(innerHeight - top - depth(hero) - $(".low").offsetHeight - 24 - hero.stage.height, 110, innerHeight * (narrow() ? .38 : .47));
+function roomForWord(top) {
+	const text = $(".low").offsetHeight;
+	return spread(hero) ? clamp(innerHeight - top - text - 150, 120, innerHeight * .40)
+		: clamp(innerHeight - top - depth(hero) - text - 24 - hero.stage.height, 110, innerHeight * (narrow() ? .38 : .47));
+}
 
 /**
  * Lays out a section's title. The same text at another size keeps its letters, whatever they are doing.
  * typed: the visitor's word, which goes where the title has already made room. measure: only make room.
  */
 function setTitle(s, lines, { typed = false, measure = false } = {}) {
-	const gutter = gutterOf(s);
-	setStage(s, gutter);
-	const { stage } = s, top = s.title.offsetTop, width = stage.beside ? (innerWidth - 2 * gutter) * .61 : innerWidth - 2 * gutter;
+	const gutter = gutterOf(s), width = setStage(s, gutter), { stage } = s, top = s.title.offsetTop;
 	const { letters, bottom } = typeset(lines, width, s.hero ? roomForWord(top) : innerHeight * (narrow() ? .30 : .42), gutter, top);
-	if (!typed) {
+	if (!typed && spread(s)) {
+		s.title.style.height = bottom - top + 2 + "px";
+		s.title.style.marginBottom = "";
+		s.base = bottom;
+		// the tallest formation is five workers high, arms up, and needs its floor
+		const { clientHeight } = s.el;
+		s.unit = clamp(Math.min((clientHeight - bottom - 24) / 6.2, (stage.x1 - stage.x0) / 7.2), 40, 112);
+		s.floor = clientHeight - depth(s);
+	} else if (!typed) {
 		s.floor = (stage.beside ? Math.max(bottom, top + stage.height) : bottom + 14 + stage.height) + 2;
 		s.title.style.height = s.floor - top + 2 + "px";
 		s.title.style.marginBottom = depth(s) + 10 + "px";
@@ -58,8 +79,8 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 	s.sharp = false;
 	const down = (stage.beside ? s.floor - 2 : s.base) - bottom;
 	for (const l of letters) { l.Y += down; l.bottom += down; l.thick = l.size * .085; }
-	s.titleTop = Math.min(...letters.map(l => l.Y - l.hy + l.pad));
-	s.titleBottom = bottom + down;
+	s.titleLeft = Math.min(...letters.map(l => l.X - l.hx + l.pad));
+	s.titleRight = Math.max(...letters.map(l => l.X + l.hx - l.pad));
 	const text = list => list.map(l => l.char).join("");
 	if (text(s.letters) === text(letters)) {
 		for (const [i, l] of s.letters.entries()) {
@@ -79,40 +100,36 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 	}));
 	s.wave = 0;
 	crewOf(s).forEach(release);
-	if (calm) s.ribbon = 1;
 }
 
 /* ---------- the object ---------- */
 
 /** The object idles on a slow turntable, so its solid sides show. */
-export const turn = s => TURNED[s.id] + (calm ? 0 : .22 * Math.sin(world.time * .5 + s.n));
-/** Where a cube belongs right now, on the turntable. */
-export function seat(s, b) {
-	const c = Math.cos(s.yaw), n = Math.sin(s.yaw);
-	return [s.stage.cx + b.X * c + b.Z * n, b.Y, s.stage.z + b.Z * c - b.X * n];
-}
+export const turn = s => TURNED[s.id] + (calm ? 0 : .16 * Math.sin(world.time * .45 + s.n));
 /** Gives every cube of the section's object its place, bottom row first. */
 function setThing(s) {
 	const { stage } = s, cells = THINGS[s.id](), was = s.cubes, most = i => Math.max(...cells.map(cell => Math.abs(cell[i]))) + .5;
 	const X = most(0), Z = most(2), high = Math.max(...cells.map(cell => cell[1])) + 1, c = Math.cos(TURNED[s.id]), n = Math.abs(Math.sin(TURNED[s.id]));
-	const wide = 2 * (X * c + Z * n), deep = X * n + Z * c, unit = Math.min((stage.x1 - stage.x0) / wide, stage.height / (high + deep * .62), innerHeight * .052);
+	const wide = 2 * (X * c + Z * n), deep = X * n + Z * c, unit = Math.min((stage.x1 - stage.x0) / wide, stage.height / (high + deep * (narrow() ? .8 : .4)), innerHeight * .05);
 	const middle = (stage.x0 + stage.x1) / 2;
 	stage.cx = stage.beside ? Math.min(stage.x1 - wide * unit / 2, middle + wide * unit * .1) : middle;
 	stage.radius = deep * unit;
+	stage.half = wide * unit / 2;
+	stage.high = high * unit;
 	stage.z = s.unit * .45 - stage.radius;
 	s.cube = unit * .485;
 	const full = new Set(cells.map(cell => cell.slice(0, 3).join())), taken = (...cell) => full.has(cell.join());
 	s.cubes = cells.map(([x, y, z, colour]) => ({
-		st: "spec", by: null, X: x * unit, Y: s.floor - unit * (y + .5), Z: z * unit, level: y,
-		x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0, flash: 0, rest: 0, tint: COLOURS.indexOf(colour),
-		/** only the cubes that would show from the front or above are in the drawing */
-		inPlan: !(taken(x, y, z + 1) && taken(x, y + 1, z)),
+		st: "spec", by: null, cell: [x, y, z, colour], X: x * unit, Y: -unit * (y + .5), Z: z * unit, level: y,
+		x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0, flash: 0, rest: 0, tint: COLOURS.indexOf(colour), live: null,
+		/** only the cubes nearest to the reader are in the drawing */
+		inPlan: !range(z + 1, HALF).some(front => taken(x, y, front)),
 	})).sort((a, b) => a.level - b.level || a.Z - b.Z);
-	s.yaw = turn(s);
 	if (was.length) {
 		for (const [i, b] of was.entries()) { const { X, Y, Z } = s.cubes[i]; Object.assign(b, { X, Y, Z }); }
 		s.cubes = was;
 	} else if (calm) for (const b of s.cubes) b.st = "set";
+	moveObject(s, 0, turn(s));
 }
 
 /* ---------- the whole page ---------- */
@@ -127,9 +144,10 @@ function regroup() {
 }
 /** With reduced motion the team stands already in place. */
 function pose() {
-	for (const m of team) {
+	Object.assign(team[TEAM], { ...leadPlace(hero), arms: 0, smile: 1, yaw: .5 });
+	for (const m of team.slice(0, TEAM)) {
 		const place = FORMATIONS[0][m.i], { x, y } = placeOf(hero, place);
-		Object.assign(m, { st: "on", spot: m.i, level: place[1], x, y, ground: y, z: hero.unit });
+		Object.assign(m, { st: "on", spot: m.i, level: place[1], x, y, ground: y, z: hero.unit, smile: 1, yaw: 0 });
 	}
 }
 /** What a title says and how it breaks, from the page. */

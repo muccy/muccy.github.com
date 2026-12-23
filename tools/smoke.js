@@ -10,6 +10,8 @@ withSite(async (browser, origin) => {
 	/** A page that fails the run on any error or any request to somewhere else. */
 	async function visit(address, options = {}, prepare = async () => {}) {
 		const context = await browser.newContext({ viewport: DESKTOP, ...options }), page = await context.newPage(), wrong = [];
+		// without a graphics card a single picture can take a while
+		context.setDefaultTimeout(180000);
 		page.on("pageerror", error => wrong.push(error.message));
 		context.on("request", request => { if (!/^(blob|data):/.test(request.url()) && !request.url().startsWith(origin)) wrong.push(`asks ${request.url()}`); });
 		context.on("response", response => { if (response.status() >= 400) wrong.push(`${response.status()} ${response.url()}`); });

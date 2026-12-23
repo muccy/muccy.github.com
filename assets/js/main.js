@@ -1,9 +1,9 @@
 // Starts the show, keeps it running, and gives the plain page back if anything goes wrong.
-import { $, frame, idle } from "./util.js";
+import { $, calm, frame, idle } from "./util.js";
 import { boot, canvas, drawn, rehearse } from "./gpu.js";
 import { FACES, cut, fontOf } from "./glyphs.js";
 import { learn } from "./say.js";
-import { hero, sections, world } from "./world.js";
+import { hand, hero, sections, world } from "./world.js";
 import { layout } from "./stage.js";
 import { status, step } from "./show.js";
 import { compose, density, paint } from "./paint.js";
@@ -61,18 +61,25 @@ function govern(ms) {
 	world.quality = Math.max(COARSEST, kept * .8);
 }
 
+/** With reduced motion nothing moves by itself: a picture equal to the last one is not drawn again. */
+let last = "";
+function changed() {
+	if (!calm) return true;
+	const now = [scrollY, innerWidth, innerHeight, hand.x, hand.y, world.sway.toFixed(3), world.word, world.quality, ...sections.map(s => s.atlas ? !s.cutting : "")].join();
+	return now !== last && (last = now, true);
+}
+
 let resized = false;
 function run() {
-	let last = performance.now();
+	let then = performance.now();
 	const loop = now => {
-		if (world.paused) { last = now; requestAnimationFrame(loop); return; }
+		if (world.paused) { then = now; requestAnimationFrame(loop); return; }
 		try {
 			if (resized) { resized = false; layout(); }
-			step(Math.min(.05, Math.max(.001, (now - last) / 1000)));
-			paint();
-			govern(now - last);
+			step(Math.min(.05, Math.max(.001, (now - then) / 1000)));
+			if (changed()) { paint(); govern(now - then); }
 		} catch (error) { giveUp(error); }
-		last = now;
+		then = now;
 		requestAnimationFrame(loop);
 	};
 	requestAnimationFrame(loop);
@@ -86,7 +93,7 @@ function watch() {
 	canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); world.paused = true; });
 	canvas.addEventListener("webglcontextrestored", async () => {
 		await boot().catch(giveUp);
-		for (const s of sections) { s.atlas = null; s.sharp = false; }
+		for (const s of sections) Object.assign(s, { atlas: null, sharp: false, grid: null, filled: "" });
 		world.paused = false;
 	});
 }

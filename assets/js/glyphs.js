@@ -5,7 +5,8 @@ import { gl, texture } from "./gpu.js";
 /** Roboto Flex Black, from the widest cut to the narrowest. */
 export const FACES = ["Black 151", "Black 105", "Black 80", "Black 60", "Black 40"];
 const ruler = document.createElement("canvas").getContext("2d");
-const LEADING = .86;
+/** From one line to the next, in letter sizes: more when a tail could run into the line below. */
+const leading = lines => lines.slice(0, -1).some(line => /[gjpqyQ,]/.test(line)) ? 1 : .86;
 export const fontOf = (size, face) => `${size}px "${face}"`;
 
 /** The lines of a title share one letter width and one size: the widest cut that is as big as the box allows. */
@@ -14,7 +15,7 @@ export function fit(lines, width, height) {
 	for (const face of FACES) {
 		ruler.font = fontOf(100, face);
 		const longest = Math.max(...lines.map(line => ruler.measureText(line).width));
-		const size = Math.min(width / longest * 100, height / lines.length / LEADING);
+		const size = Math.min(width / longest * 100, height / lines.length / leading(lines));
 		if (!best || size > best.size * 1.02) best = { face, size };
 	}
 	return best;
@@ -33,16 +34,16 @@ export function balance(words, n) {
 
 /** Lays the lines out and returns one letter per glyph, in reading order: X, Y the centre, hx, hy half its box, bottom where its ink ends. */
 export function typeset(lines, width, height, left, top) {
-	const { face, size } = fit(lines, width, height), letters = [], pad = size * .05 + 9;
+	const { face, size } = fit(lines, width, height), letters = [], pad = size * .05 + 9, step = leading(lines);
 	ruler.font = fontOf(size, face);
 	for (const [row, line] of lines.entries()) {
-		const base = top + size * (row * LEADING + .74);
+		const base = top + size * (row * step + .74);
 		[...line].forEach((char, i, chars) => {
 			if (char === " ") return;
 			const m = ruler.measureText(char), x = left + ruler.measureText(chars.slice(0, i + 1).join("")).width - m.width;
 			const x0 = x - m.actualBoundingBoxLeft, x1 = x + m.actualBoundingBoxRight, y0 = base - m.actualBoundingBoxAscent, y1 = base + m.actualBoundingBoxDescent;
 			letters.push({
-				char, face, size, pad,
+				char, face, size, pad, row,
 				hx: (x1 - x0) / 2 + pad, hy: (y1 - y0) / 2 + pad,
 				originX: x - x0 + pad, originY: base - y0 + pad,
 				X: (x0 + x1) / 2, Y: (y0 + y1) / 2, bottom: y1,

@@ -1,16 +1,17 @@
 // The graphics card: one hidden WebGL2 canvas for the whole page, from which each section copies its picture.
 import { nap, thread } from "./util.js";
 import { FRAGMENT, VERTEX } from "./shaders.js";
+import { GRID } from "./things.js";
 
 const STRIDE = 36, MOST = 900;
 const ATTRIBUTES = { antialias: false, alpha: false, preserveDrawingBuffer: true };
-const UNIFORMS = ["R", "TY", "Lp", "D", "t", "F", "E", "eye", "Sky", "Bg", "Bl", "Rib", "Pad", "S"];
+const UNIFORMS = ["R", "TX", "Lp", "D", "F", "E", "eye", "Sky", "Bg", "Bl", "Ga", "Gb", "Dawn", "Pad", "Oc", "Om", "Ou", "S", "V"];
 export const canvas = document.createElement("canvas");
 export const gl = canvas.getContext("webgl2", ATTRIBUTES);
 export const ZERO = [0, 0, 0, 0], UPRIGHT = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 
 const instances = new Float32Array(STRIDE * MOST);
-let count = 0, uniforms, blank;
+let count = 0, uniforms, blank, nothing;
 
 /** Program, buffers and blending on any context: the page's and the rehearsal's have to be the same for the browser to reuse the work. */
 function rig(gl, stride, bytes, vertex, fragment) {
@@ -64,7 +65,9 @@ export async function boot() {
 	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(log());
 	gl.useProgram(program);
 	blank = texture(1, 1, new Float32Array([99, 0]));
+	nothing = grid(new Uint8Array(GRID ** 3));
 	uniforms = Object.fromEntries(UNIFORMS.map(name => [name, gl.getUniformLocation(program, name)]));
+	gl.uniform1i(uniforms.V, 1);
 }
 
 /** Resolves when everything asked so far has really been drawn. */
@@ -85,6 +88,22 @@ export function texture(width, height, data) {
 	return t;
 }
 
+/** Which cells of an object's grid are full (0 or 255), blurred by the card between one cell and the next: all its shadows come from here. */
+export function grid(cells, old = null) {
+	const t = old || gl.createTexture();
+	gl.activeTexture(gl.TEXTURE1);
+	gl.bindTexture(gl.TEXTURE_3D, t);
+	gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+	if (old) gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, GRID, GRID, GRID, gl.RED, gl.UNSIGNED_BYTE, cells);
+	else {
+		gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, GRID, GRID, GRID, 0, gl.RED, gl.UNSIGNED_BYTE, cells);
+		for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, side, gl.LINEAR);
+		for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, side, gl.CLAMP_TO_EDGE);
+	}
+	gl.activeTexture(gl.TEXTURE0);
+	return t;
+}
+
 /** Starts a new picture, at least this large. */
 export function begin(width, height) {
 	if (canvas.width < width || canvas.height < height) {
@@ -95,18 +114,22 @@ export function begin(width, height) {
 }
 
 /** Adds one object; the numbers are described in shaders.js. */
-export function put(box, centre, matrix, half, atlas, state, w, body = ZERO) {
+export function put(box, centre, matrix, half = ZERO, atlas = ZERO, state = ZERO, w = ZERO) {
 	if (count === MOST) throw Error(`more than ${MOST} objects in a section`);
-	instances.set([...box, ...centre, ...matrix[0], w[0], ...matrix[1], w[1], ...matrix[2], w[2], ...half, ...atlas, ...state, ...body], STRIDE * count++);
+	instances.set([...box, ...centre, ...matrix[0], 0, ...matrix[1], 0, ...matrix[2], 0, ...half, ...atlas, ...state, ...w], STRIDE * count++);
 }
 
 /** Draws what has been put; the picture ends up in the bottom left corner of the canvas. */
-export function finish(width, height, letters, values) {
+export function finish(width, height, letters, cells, values) {
 	gl.viewport(0, 0, width, height);
+	gl.activeTexture(gl.TEXTURE1);
+	gl.bindTexture(gl.TEXTURE_3D, cells || nothing);
+	gl.activeTexture(gl.TEXTURE0);
 	gl.bindTexture(gl.TEXTURE_2D, letters || blank);
 	gl.bufferSubData(gl.ARRAY_BUFFER, 0, instances, 0, STRIDE * count);
 	for (const [name, value] of Object.entries(values)) {
-		if (Array.isArray(value)) gl[`uniform${value.length}f`](uniforms[name], ...value);
+		if (value.length === 9) gl.uniformMatrix3fv(uniforms[name], false, value);
+		else if (Array.isArray(value)) gl[`uniform${value.length}f`](uniforms[name], ...value);
 		else gl.uniform1f(uniforms[name], value);
 	}
 	gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);

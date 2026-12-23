@@ -6,8 +6,11 @@ import { hand, hero, sections, team } from "./world.js";
 import { setWord } from "./stage.js";
 import { hurt, pop, strike } from "./letters.js";
 import { blast } from "./cubes.js";
+import { act } from "./acts.js";
 import { topple } from "./crew.js";
 
+/** Whether a point of the section is on its object. */
+const onObject = (s, x, y) => s.cubes.some(b => b.st === "set" && b.seen && Math.abs(b.seen[0] - x) < s.cube * 1.4 && Math.abs(b.seen[1] - y) < s.cube * 1.6);
 const busy = target => target.closest?.("a, button, input");
 
 /** The section at a point of the window, the point in it, and the letter there. */
@@ -29,17 +32,19 @@ function move(e) {
 		}
 		hand.letter = l;
 	}
-	hand.x = e.clientX;
-	hand.y = e.clientY;
+	Object.assign(hand, { x: e.clientX, y: e.clientY, seen: true });
+	// a pointer that comes over the object asks for its act; a finger is there to scroll or to knock it down
+	const there = e.pointerType === "mouse" && !busy(e.target) && under(hand.x, hand.y), over = there && onObject(there.s, there.X, there.Y) ? there.s : null;
+	if (over && over !== hand.object) act(over);
+	hand.object = over;
 }
 
 function tap(e) {
-	hand.x = e.clientX;
-	hand.y = e.clientY;
+	Object.assign(hand, { x: e.clientX, y: e.clientY, seen: true });
 	const hit = !calm && !busy(e.target) && under(e.clientX, e.clientY);
 	if (!hit) return;
 	const { s, l, X, Y } = hit, S = s.unit, crew = team.filter(m => m.sec === s);
-	if (s.cubes.some(b => b.st === "set" && b.seen && Math.abs(b.seen[0] - X) < s.cube * 1.4 && Math.abs(b.seen[1] - Y) < s.cube * 1.6)) blast(s, X, Y);
+	if (onObject(s, X, Y)) blast(s, X, Y);
 	else if (s.hero && crew.some(m => m.st === "on" && Math.abs(m.x - X) < S * .6 && Math.abs(s.floor + m.y - S * .4 - Y) < S * .8)) topple(s, X);
 	else if (l) hurt(s, l, l.x - X);
 	else if (Y > s.floor - S * 1.2 && Y < s.floor + 60) for (const m of crew) if (Math.abs(m.x - X) < S * .5) m.vy = -S * 6;

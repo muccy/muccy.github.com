@@ -61,7 +61,7 @@ Where each visible fact comes from. Order of authority: CONTEXT.md and ADR-0001,
 | `say_sound_off` | Turn sound on | Accendi il suono | Interface text |
 | `say_letters_to_inflate` | Letters to inflate: {n} | Lettere da gonfiare: {n} | Interface text |
 | `say_team_up` | {n} of 15 up | In piedi: {n} su 15 | Profile.pdf Summary: 'team of 15' |
-| `say_done` | Shipped. Pop a letter, or topple them. | In produzione. Scoppia una lettera o falli cadere. | Interface text |
+| `say_done` | Shipped. Go on, pop a letter. | In produzione. Tocca una lettera. | Interface text |
 | `say_done_still` | Shipped. | In produzione. | Interface text |
 
 ## Jobs

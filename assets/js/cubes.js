@@ -2,7 +2,7 @@
 import { clamp, mix, random, toward } from "./util.js";
 import { noise } from "./sound.js";
 import { inRoom } from "./world.js";
-import { seat } from "./stage.js";
+import { seat } from "./acts.js";
 
 const GRAVITY = 2300;
 
