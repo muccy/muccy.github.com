@@ -119,9 +119,11 @@ export function put(box, centre, matrix, half = ZERO, atlas = ZERO, state = ZERO
 	instances.set([...box, ...centre, ...matrix[0], 0, ...matrix[1], 0, ...matrix[2], 0, ...half, ...atlas, ...state, ...w], STRIDE * count++);
 }
 
-/** Draws what has been put; the picture ends up in the bottom left corner of the canvas. */
-export function finish(width, height, letters, cells, values) {
+/** Draws what has been put, only from pixel row "from" to "to"; the picture ends up in the bottom left corner of the canvas. */
+export function finish(width, height, [from, to], letters, cells, values) {
 	gl.viewport(0, 0, width, height);
+	gl.enable(gl.SCISSOR_TEST);
+	gl.scissor(0, height - to, width, to - from);
 	gl.activeTexture(gl.TEXTURE1);
 	gl.bindTexture(gl.TEXTURE_3D, cells || nothing);
 	gl.activeTexture(gl.TEXTURE0);
@@ -133,4 +135,5 @@ export function finish(width, height, letters, cells, values) {
 		else gl.uniform1f(uniforms[name], value);
 	}
 	gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+	gl.disable(gl.SCISSOR_TEST);
 }

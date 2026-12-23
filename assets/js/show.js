@@ -40,7 +40,7 @@ function date(s) {
 	const look = s.looks[s.shown - 1], silent = calm || !s.shown || s.looks[0] === GLASS;
 	s.caption.classList.toggle("on", !silent);
 	if (silent) return;
-	const line = s.shown === 1 ? say("era_first", Math.floor(s.from)) : look === GLASS ? say("era_last") : say("era_mid", arrivalYear(look));
+	const line = look === GLASS ? say("era_today") : say("era", s.shown === 1 ? Math.floor(s.from) : arrivalYear(look));
 	if (s.caption.textContent !== line) s.caption.textContent = line;
 }
 /** Moves the front of each look, and works out how far each one covers the section. */
@@ -105,6 +105,17 @@ function goingBack() {
 	const { top } = hero.rect;
 	if (Math.abs(top - scrolled) > 4) { back = top > scrolled; scrolled = top; }
 	return back;
+}
+
+/** Nothing on the screen moves but the breath of the team: half the pictures are enough. */
+export const quiet = () => sections.every(s => !s.visible || (s.built || s !== world.active) && s.act === null && s.party <= 0 && !s.wave && s.dawn === 1 && s.wipe.every(k => k === 0 || k === 1))
+	&& team.every(m => m.run < .05) && still() > .4;
+let from = "", since = 0;
+/** For how many seconds neither the page nor the hand has moved. */
+function still() {
+	const now = [scrollY, hand.x, hand.y].join();
+	if (now !== from) { from = now; since = world.time; }
+	return world.time - since;
 }
 
 export function step(dt) {

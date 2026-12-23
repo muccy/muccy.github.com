@@ -46,9 +46,8 @@
     "word_hint": "ui",
     "word_go": "ui",
     "sound_label": "ui",
-    "say_era_first": "ui",
-    "say_era_mid": "ui",
-    "say_era_last": "ui",
+    "say_era": "ui",
+    "say_era_today": "ui",
     "say_sound_on": "ui",
     "say_sound_off": "ui",
     "say_letters_to_inflate": "ui",
@@ -57,7 +56,7 @@
     "say_done_still": "ui"
   },
   "jobs": {
-    "imagonist": "Profile.pdf Timeware: Head of iOS Development from January 2021 ('Native iOS framework development', 'Flutter app development', 'Flutter plugin development'); Frontend Tech Leader from April 2024 ('Lead a team in developing and maintaining Flutter applications for iOS, Android, and Windows', 'mobile and kiosk app architecture'); Zucchetti Technical Lead from June 2026. CONTEXT.md: one continuous engagement since 2021. The April 2025 – May 2026 title is omitted per ADR-0001; the role line names earlier titles without dating them; the current title is undated too, tenure is carried by 'since 2021' (ADR-0001); 'Today I set the technical direction for a team of 15': Zucchetti role 'I set the technical direction', team of 15 per the Summary. Role line order follows the CV's chronology; Zucchetti role bullets (architecture, code review, release coordination; legacy code and greenfield builds; 'Hands-on across the stack, deepest in Flutter (Dart)'; 'same product, same people, new owners')",
+    "imagonist": "Profile.pdf Timeware: Head of iOS Development from January 2021 ('Native iOS framework development', 'Flutter app development', 'Flutter plugin development'); Frontend Tech Leader from April 2024 ('Lead a team in developing and maintaining Flutter applications for iOS, Android, and Windows', 'mobile and kiosk app architecture'); Zucchetti Technical Lead from June 2026. CONTEXT.md: one continuous engagement since 2021. The April 2025 – May 2026 title is omitted per ADR-0001; the line 'Earlier' names the previous titles without dating them; the current title is undated too, tenure is carried by '2021–today' (ADR-0001); team of 15 per the Summary; Zucchetti role bullets ('Loyalty and ordering apps for QSR brands, plus the web and backend behind them'; architecture, code review, release coordination; legacy code and greenfield builds; 'Hands-on across the stack, deepest in Flutter (Dart)'; 'same product, same people, new owners')",
     "tannico": "Profile.pdf Tannico: Mobile Apps Engineer, May 2021 – Present: 'Supervise and maintain deployed apps', 'Design and implement enhancements', 'Streamline apps lifecycle, especially using Flutter'",
     "fascino": "Profile.pdf Fascino PGT: iOS Developer March – June 2015 'Designed WittyTV iOS app'; Mobile Apps Engineer November 2017 – March 2021 'Design and implement iOS and Android app for WittyTV'",
     "tmw": "Profile.pdf TuttoMercatoWeb.com: 'Head of iOS Apps Line', January 2010 – January 2021, 'Design, develop and manage TuttoMercatoWeb's network sport apps for iPhone and iPad'; Summary: 'sports apps, millions of users, the Objective-C era'",
@@ -73,7 +72,7 @@
     "JSON-LD knowsLanguage": "Profile.pdf Languages",
     "JSON-LD alumniOf": "Profile.pdf Education",
     "JSON-LD sameAs": "Profile.pdf Contact (LinkedIn, Medium); owner's GitHub account",
-    "humans.txt and ai.txt": "Same facts as the pages: Profile.pdf headline, Summary (expertise, AI-assisted development, team of 15, 20+ QSR brands), Contact; iOS since September 2008 (Stewed Pears Kingdom)",
+    "humans.txt and ai.txt": "Same facts as the pages: Profile.pdf headline, Summary (expertise, AI-assisted development, team of 15, 20+ QSR brands), Contact; 'a cross-functional team of 15 across mobile, web, backend and design'; iOS since September 2008 (Stewed Pears Kingdom)",
     "the look of each section (what app interfaces looked like in the years of that job)": "The month-level dates in the jobs' sources above; the look of each year is iOS history, not a fact about Marco"
   }
 }

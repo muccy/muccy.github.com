@@ -19,8 +19,11 @@
 		// "js" hides what the show is about to draw; still() gives the plain page back, with an image in place of each drawing
 		(root => {
 			window.still = () => { root.className = ""; for (const n of document.querySelectorAll("noscript")) n.outerHTML = n.textContent; };
-			if ("noModule" in HTMLScriptElement.prototype && window.WebGL2RenderingContext) root.className = "js";
-			else document.addEventListener("DOMContentLoaded", still);
+			if ("noModule" in HTMLScriptElement.prototype && window.WebGL2RenderingContext && !matchMedia("(forced-colors: active)").matches) {
+				root.className = "js";
+				// until the show has loaded and answers for itself (main.js)
+				window.onerror = () => still();
+			} else document.addEventListener("DOMContentLoaded", still);
 		})(document.documentElement);
 	</script>
 	<link rel="preload" href="/assets/fonts/roboto-flex.woff2" as="font" type="font/woff2" crossorigin>

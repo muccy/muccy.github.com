@@ -9,13 +9,13 @@ const ruler = document.createElement("canvas").getContext("2d");
 const leading = lines => lines.slice(0, -1).some(line => /[gjpqyQ,]/.test(line)) ? 1 : .86;
 export const fontOf = (size, face) => `${size}px "${face}"`;
 
-/** The lines of a title share one letter width and one size: the widest cut that is as big as the box allows. */
-export function fit(lines, width, height) {
+/** The lines of a title share one letter width and one size: the widest cut that is as big as the box, and "most", allow. */
+export function fit(lines, width, height, most = Infinity) {
 	let best = null;
 	for (const face of FACES) {
 		ruler.font = fontOf(100, face);
 		const longest = Math.max(...lines.map(line => ruler.measureText(line).width));
-		const size = Math.min(width / longest * 100, height / lines.length / leading(lines));
+		const size = Math.min(width / longest * 100, height / lines.length / leading(lines), most);
 		if (!best || size > best.size * 1.02) best = { face, size };
 	}
 	return best;
@@ -33,8 +33,8 @@ export function balance(words, n) {
 }
 
 /** Lays the lines out and returns one letter per glyph, in reading order: X, Y the centre, hx, hy half its box, bottom where its ink ends. */
-export function typeset(lines, width, height, left, top) {
-	const { face, size } = fit(lines, width, height), letters = [], pad = size * .05 + 9, step = leading(lines);
+export function typeset(lines, width, height, left, top, most) {
+	const { face, size } = fit(lines, width, height, most), letters = [], pad = size * .05 + 9, step = leading(lines);
 	ruler.font = fontOf(size, face);
 	for (const [row, line] of lines.entries()) {
 		const base = top + size * (row * step + .74);

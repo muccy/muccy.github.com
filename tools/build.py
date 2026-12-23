@@ -75,7 +75,7 @@ ATTRIBUTE_KEYS = {
 
 def typeset(text, lang):
     """Escape for HTML and keep lines from ending badly: hyphenated words, year
-    ranges and the title "Tech Lead" stay whole, a figure stays with what it counts, and short
+    ranges and titles such as "Tech Lead" stay whole, a figure stays with what it counts, and short
     function words (EN "I", "the", "to"…; IT "il", "nel", one-letter words…) and a
     sentence's short first word stay with the word after them. Where no rule
     fits, the copy in src/ carries a hand-placed no-break space (U+00A0)."""
@@ -86,7 +86,7 @@ def typeset(text, lang):
     # A figure stays with the word it counts ("15 people", "20+ brands")
     text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w|<)","\\1\u00a0", text)
     # Names and titles stay whole (a company name may break like any phrase)
-    text = re.sub(r"\b(Tech Lead|Marco Muccinelli)\b",
+    text = re.sub(r"\b(Tech Lead|Frontend Tech Leader|Head of iOS Development|Marco Muccinelli)\b",
                   lambda m: f'<span class="nb">{m.group(1)}</span>', text)
     # ...and a short function word stays with the word after it, so no line ends on "the" or "il"
     if lang == "en":
@@ -101,7 +101,18 @@ def typeset(text, lang):
         text = re.sub(r"(?<=\s)([ieaèo]) ", "\\1\u00a0", text)
     # A sentence never ends a line on its first short word ("…sostengono. Mi")
     text = re.sub(r"(?<=[.:;] )(\w{1,2}) ", "\\1\u00a0", text)
-    return text
+    # A paragraph never ends on a line with one short word
+    text = re.sub(r" (?=[^\s<>]{1,9}$)", "\u00a0", text)
+    return " ".join(loosened(chunk) for chunk in text.split(" "))
+
+
+def loosened(chunk, longest=18):
+    """Rules that meet can glue half a line together, and leave a gap before it: such a chunk breaks again after its longest word."""
+    words = chunk.split("\u00a0")
+    if len(chunk) <= longest or len(words) < 3 or "<" in chunk:
+        return chunk
+    at = max(range(len(words) - 1), key=lambda i: len(words[i])) + 1
+    return "\u00a0".join(words[:at]) + " " + "\u00a0".join(words[at:])
 
 
 def pick(value, lang):
@@ -137,12 +148,13 @@ def render_jobs(work, lang):
         narrow = job.get("lines_narrow")
         if narrow:
             spaced(name, narrow)
+        earlier = f' <small>{text(job["earlier"])}</small>' if "earlier" in job else ""
         story = "".join(f"<p>{typeset(p, lang)}</p>" for p in job["story"][lang])
         sections.append(
             f'<section class="job" id="{job["id"]}" data-from="{job["from"]}" data-to="{end}">\n'
             f'{heading(job["id"], spaced(name, job["lines"]), narrow)}\n'
             f"{still(job['id'])}\n"
-            f'<div class="body"><p class="role" data-t="{job["id"]}_role">{text(job["role"])} <small>{text(job["when"])}</small></p>\n'
+            f'<div class="body"><p class="role" data-t="{job["id"]}_role">{text(job["role"])} <small>{text(job["when"])}</small>{earlier}</p>\n'
             f'<div class="story" data-t="{job["id"]}_story">{story}</div></div>\n</section>'
         )
     return "\n\n".join(sections)
@@ -243,7 +255,8 @@ def render_claims(copies, work, sources):
     lines += ["", "## Jobs", "", "| Job | English | Italiano | Source |", "| --- | --- | --- | --- |"]
     for job in work["jobs"]:
         def text(lang):
-            return " ".join([f"{job['org']}; {pick(job['role'], lang)}; {pick(job['when'], lang)}.", *job["story"][lang]])
+            return " ".join([f"{job['org']}; {pick(job['role'], lang)}; {pick(job['when'], lang)}.",
+                             *([pick(job["earlier"], lang) + "."] if "earlier" in job else []), *job["story"][lang]])
         lines.append(f"| `{job['id']}` | {cell(text('en'))} | {cell(text('it'))} | {cell(sources['jobs'][job['id']])} |")
     lines += ["", "## Fixed in the template", "", "| Text | Source |", "| --- | --- |"]
     lines += [f"| {cell(k)} | {cell(v)} |" for k, v in sources["template"].items()]

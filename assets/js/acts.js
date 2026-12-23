@@ -18,7 +18,7 @@ const PROGRAMMES = [
 	["TTTTTTTTT", "TTWWTWWTT", "TWWWWWWWT", "TWWWWWWWT", "TTWWWWWTT", "TTTTWTTTT"],
 ];
 
-/** lasts: seconds; pose(t): up, roll, pitch, yaw, around the height "pivot"; cube([x, y, z, colour], t): [dx, dy, dz, dye]; lands: when it touches the floor. */
+/** lasts: seconds; pose(t): up, roll, pitch, yaw, around the height "pivot"; cube([x, y, z, colour], t): [dx, dy, dz, dye]; lands: when it touches the floor; peak: how high it leaps, kept lower where a title is above. */
 const ACTS = {
 	// the layers spring apart, and drop back one after the other
 	imagonist: { lasts: 1.9, lands: [1.0, 1.15, 1.3, 1.45], cube: ([, y], t) => {
@@ -40,13 +40,13 @@ const ACTS = {
 		return [0, 0, 0, dye(n < PROGRAMMES.length ? PROGRAMMES[n][row][column] : BARS[column] || c)];
 	} },
 	// kicked up, it spins and bounces
-	tmw: { lasts: 2.6, pivot: 5.5, lands: [1.05, 1.66, 2.0], pose: t => ({ up: bounce(t, .1, 5.2, .95), pitch: -Math.PI * 2 * ease(t / 2.4) }) },
+	tmw: { lasts: 2.6, peak: 5.2, pivot: 5.5, lands: [1.05, 1.66, 2.0], pose: t => ({ up: bounce(t, .1, 5.2, .95), pitch: -Math.PI * 2 * ease(t / 2.4) }) },
 	// three dots: somebody is typing
 	blogo: { lasts: 3.6, lands: [], cube: ([x, , z, c], t) => c === "W" && z === 0 ? [0, 0, .9 * Math.max(0, Math.sin(t * 5.2 - (x + 3) * .3)) * hold(t, 0, 3.2, .3)] : null },
 	// the crown never sits quite still
 	spk: { lasts: 2.3, lands: [1.05, 1.6], pose: t => ({ roll: .10 * Math.sin(t * 7) * Math.exp(-t * 1.4) }), cube: ([, , , c], t) => c !== "L" ? [0, bounce(t, .1, 2.6, .9), 0] : null },
 	// thrown in the air, as on the day
-	ds: { lasts: 2.4, pivot: 2, lands: [1.5, 2.1], pose: t => ({ up: bounce(t, .15, 7, 1.3), yaw: Math.PI * 2 * ease((t - .15) / 1.3), pitch: .5 * leap(t, .15, 1.45) }) },
+	ds: { lasts: 2.4, peak: 7, pivot: 2, lands: [1.5, 2.1], pose: t => ({ up: bounce(t, .15, 7, 1.3), yaw: Math.PI * 2 * ease((t - .15) / 1.3), pitch: .5 * leap(t, .15, 1.45) }) },
 	// lift-off, and back on its own flame
 	good: { lasts: 5.6, lands: [4.9], pose: t => {
 		const shake = hold(t, .1, 1.0, .2) * .03 * Math.sin(t * 70);
@@ -76,8 +76,9 @@ export function moveObject(s, dt, turn) {
 	}
 	const on = s.act !== null, { up = 0, roll = 0, pitch = 0, yaw = 0 } = on && script.pose?.(s.act) || STILL;
 	const matrix = euler(pitch, turn + yaw, roll), pivot = (script.pivot || 0) * size;
+	const { beside, high } = s.stage, low = script.peak && !beside ? clamp((s.floor - s.base - high) / size / script.peak, .3, 1) : 1;
 	// it turns around its pivot, which is that high above the floor
-	const origin = [s.stage.cx + matrix[1][0] * pivot, s.floor - pivot + matrix[1][1] * pivot - up * size, s.stage.z + matrix[1][2] * pivot];
+	const origin = [s.stage.cx + matrix[1][0] * pivot, s.floor - pivot + matrix[1][1] * pivot - up * size * low, s.stage.z + matrix[1][2] * pivot];
 	s.pose = { matrix, origin };
 	for (const b of s.cubes) {
 		const moved = on && script.cube?.(b.cell, s.act) || null;

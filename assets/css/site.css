@@ -50,7 +50,7 @@ section { position: relative; min-height: 100svh; display: flex; flex-direction:
 section > canvas { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: pointer; }
 section > * { position: relative; z-index: 1; }
 
-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.6em; padding: 22px var(--gutter); font-weight: 650; }
+header { display: flex; justify-content: space-between; gap: .8em; padding: 22px var(--gutter); font-weight: 650; white-space: nowrap; }
 nav { display: flex; gap: 1.6em; }
 nav a { text-decoration: none; }
 nav a:hover { text-decoration: underline; }
@@ -101,16 +101,17 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	.dock { flex-direction: column; right: calc(var(--gutter) / 2 - 23px); }
 }
 
-.era { position: absolute; left: var(--gutter); top: clamp(26px, 5.5vh, 52px); font-weight: 650; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.era { position: absolute; left: var(--gutter); margin: 0; font-weight: 650; pointer-events: none; opacity: 0; transition: opacity .3s; }
 .era.on { opacity: 1; }
 .body { padding: 0 var(--gutter) clamp(44px, 7vh, 72px); display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px 24px; }
 .role { grid-column: 1 / 6; font-weight: 800; font-size: clamp(23px, 2.35vw, 38px); line-height: 1.12; letter-spacing: -.012em; text-wrap: balance; }
+.role small + small { margin-top: .15em; }
 .role small { display: block; margin-top: .5em; font-size: clamp(16px, 1.2vw, 19px); font-weight: 600; letter-spacing: 0; }
 .story { grid-column: 7 / 13; max-width: 58ch; text-wrap: pretty; }
 .story p + p { margin-top: .8em; }
 .points, .facts { grid-column: 1 / 13; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
-.points { padding: 0; list-style: none; }
-.points li { font-weight: 700; font-size: clamp(20px, 1.65vw, 27px); line-height: 1.2; letter-spacing: -.008em; text-wrap: pretty; }
+.points { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; list-style: none; }
+.points li { max-width: 23em; font-weight: 700; font-size: clamp(20px, 1.65vw, 27px); line-height: 1.2; letter-spacing: -.008em; text-wrap: pretty; }
 .facts dt { font-weight: 800; }
 .facts dd { margin: .2em 0 0; text-wrap: pretty; }
 .points + .facts { margin-top: 14px; }
@@ -124,7 +125,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 
 @media (max-width: 1100px) {
 	.status { flex: 1 0 100%; margin: 0; }
-	.points, .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	#good .facts > div { grid-column: auto; }
 }
 @media (max-width: 999px) {
@@ -135,10 +136,14 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	.buttons { justify-content: flex-start; }
 	.status { text-align: left; }
 }
-@media (max-width: 760px) {
+/* one column, and the object under its title instead of beside it (util.js has the same condition) */
+@media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
 	:root { --floor: 84px; }
-	nav { gap: 1.1em; }
+	header { font-size: clamp(13px, 3.72vw, 17px); }
+	nav { gap: .8em; }
 	.role, .story { grid-column: 1 / 13; }
+	/* on a short line "pretty" leaves gaps worse than what it mends */
+	:is(.lede, .story, .points li, .facts dd) { text-wrap: wrap; }
 	.points { grid-template-columns: 1fr; gap: 18px; }
 	.facts { grid-template-columns: 1fr; gap: 18px; }
 	#good .facts > div { grid-column: auto; }
@@ -167,13 +172,19 @@ html:not(.js) h1 { line-height: 1; }
 html:not(.js) .job { justify-content: flex-end; min-height: min(78svh, 720px); }
 html:not(.js) .job h2 { margin-top: auto; padding-top: max(66px, var(--still) + 80px - .9em - clamp(40px, 9vh, 90px)); font-size: clamp(46px, 9.4vw, 150px); }
 .still { position: absolute; z-index: 0; right: var(--gutter); top: 48px; width: auto; height: var(--still); }
-#top .still { inset: auto 0 clamp(120px, 20vh, 190px); margin: auto; height: min(33svh, 60vw, 360px); }
-@media (max-width: 760px) {
+/* the text on the left, the team on the right, as in the show */
+html:not(.js) .low { flex-direction: column; align-items: flex-start; }
+html:not(.js) .lede { max-width: min(34em, 46%); }
+#top .still { inset: auto var(--gutter) clamp(30px, 6vh, 60px) auto; height: min(46svh, 36vw, 460px); }
+@media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
+	html:not(.js) .lede { max-width: 58ch; }
 	html:not(.js) .job { min-height: 0; }
 	html:not(.js) .job h2 { padding-top: 48px; margin-bottom: 20px; }
 	.still { position: static; align-self: center; margin-bottom: 28px; height: min(34svh, 62vw); }
 	#top .still { position: relative; inset: auto; margin: 0 auto 28px; }
 }
+
+@media (forced-colors: active) { :is(h1, h2) span { background: none !important; } }
 
 @media print {
 	body { font-size: 10.5pt; }

@@ -114,7 +114,7 @@ function hoist(m, s, S, lean, dt) {
 
 const ready = (b, st) => b.st === st && !b.by && (st === "spec" || b.rest > .22);
 /** How many cubes one worker carries on the head, and how many workers build: fewer with more on a small screen, where fifteen would hide what they are doing. */
-const load = () => narrow() ? 6 : 4, builders = () => narrow() ? 9 : TEAM + 1;
+const crowded = () => innerWidth < 600, load = () => crowded() ? 6 : 4, builders = () => crowded() ? 9 : TEAM + 1;
 /** An armful for one trip: loose ones nearby first, then new ones for the next gap in the object. */
 function armful(s, m) {
 	const loose = s.cubes.filter(b => ready(b, "fall"));
@@ -139,11 +139,11 @@ const lane = (m, S) => S * (.15 + m.i * 7 % TEAM / TEAM * .85);
  */
 const SCENES = {
 	imagonist: { sit: [.46, .97], stand: [.14, .26] },
-	tannico: { sit: [.30], stand: [.80, .92] },
+	tannico: { sit: [.52], stand: [.80, .92] },
 	// an audience for the television
 	fascino: { sit: [.62, .82, .98], stand: [] },
-	tmw: { sit: [.10], stand: [.62] },
-	blogo: { sit: [.05, .97], stand: [.42, .54] },
+	tmw: { sit: [.58], stand: [.62] },
+	blogo: { sit: [.60, .97], stand: [.42, .54] },
 	// a job done alone
 	spk: { sit: [], stand: [] },
 	ds: { sit: [.72, .97], stand: [.30] },
@@ -153,7 +153,7 @@ const SCENES = {
 };
 /** The nearest x in front of the title where nobody covers the tail of a letter. */
 function clearOf(s, x) {
-	const reach = s.unit * .75, tails = s.letters.filter(l => l.row === s.letters.at(-1).row && /[gjpqyQ,]/.test(l.char));
+	const reach = s.unit * .75, tails = s.letters.filter(l => l.row === s.letters[s.letters.length - 1].row && /[gjpqyQ,]/.test(l.char));
 	for (const l of tails) if (Math.abs(x - l.X) < l.hx + reach * .6) x = l.X + (x < l.X ? -1 : 1) * (l.hx + reach * .6);
 	return x;
 }
@@ -162,7 +162,11 @@ function markOf(s, { i, lead }) {
 	const { stage } = s, S = s.unit, slot = (i + s.n * 4) % TEAM;
 	const post = Math.max(stage.cx - stage.half - S * .55, S * .7);
 	if (lead) return { x: post, z: S * 1.35, watch: stage.cx };
-	if (narrow()) return slot === 0 ? { x: s.w - S * 1.75, z: S * 1.7, watch: s.w - S * .6 } : slot === 1 ? { x: s.w - S * .68, z: S * 1.45, watch: s.w - S * 1.75 } : null;
+	if (narrow()) {
+		// two of them on the other side of the object, talking
+		const far = Math.min(stage.cx + stage.half + S * 1.9, s.w - S * .68), close = far - S * 1.07;
+		return slot === 0 ? { x: close, z: S * 1.7, watch: far + S } : slot === 1 ? { x: far, z: S * 1.45, watch: close } : null;
+	}
 	const { sit, stand } = SCENES[s.id], at = share => s.titleLeft + (s.titleRight - s.titleLeft) * share, n = slot - sit.length;
 	if (n >= 0) return n < stand.length ? { x: Math.min(clearOf(s, at(stand[n])), post - S * (.2 + 1.1 * (stand.length - n))), z: S * (n % 2 ? 1.45 : 1.7), watch: stand.length > 1 ? at(stand[1 - n]) : stage.cx } : null;
 	const row = s.letters.filter(l => l.row === 0), letter = row[Math.round((row.length - 1) * sit[slot])];
@@ -246,6 +250,16 @@ function build(m, s, S, dt) {
 		m.wait = .03;
 	}
 	return stay(m);
+}
+
+/** The page has another size: whoever sits stays on its letter, everybody else looks for a new place. */
+export function resettle() {
+	for (const m of team) if (m.mark) {
+		const { stage } = m.sec;
+		if (!m.seat) m.mark = null;
+		else if (stage.beside) { m.x = m.mark.x = m.seat.X; m.mark.watch = stage.cx; }
+		else release(m);
+	}
 }
 
 /* ---------- the hero's formation: the fifteen are the construction ---------- */
@@ -347,7 +361,7 @@ function face(m, s, moving, dt) {
 }
 
 export function act(m, dt) {
-	const s = m.sec, S = s.unit, speed = clamp(s.w * .52, 330, 820);
+	const s = m.sec, S = s.unit, speed = clamp(s.w * .52, 440, 820);
 	m.wait -= dt;
 	const [x, z, haste] = s !== world.active && m.st !== "toss" ? leave(m, s) : work(m, s, S, dt);
 	let v = 0;

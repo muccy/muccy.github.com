@@ -116,6 +116,7 @@ withSite(async (browser, origin) => {
 	}
 
 	await run("fallback-no-module", name => plain(name, "/", {}, page => page.route("**/main.js", route => route.abort())));
+	await run("fallback-old-browser", name => plain(name, "/", {}, page => page.route("**/looks.js", route => route.fulfill({ contentType: "text/javascript", body: "throw Error('too old')" }))));
 	await run("fallback-no-webgl", name => plain(name, "/", {}, page => page.addInitScript(() => {
 		const get = HTMLCanvasElement.prototype.getContext;
 		HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" ? null : get.call(this, kind, ...rest); };
@@ -166,15 +167,71 @@ withSite(async (browser, origin) => {
 		const { page, wrong, close } = await visit("/it/");
 		await running(page);
 		await play(page, 24);
-		for (const [typed, letters] of [["Perché no?", "Perchéno?"], ["<b>💥 'Così'", "b’Così’"], ["wwwwwwwwwwwwwwwwwwwwww", "wwwwwwwwwwwwwwwwwwwwww"], ["", null]]) {
+		for (const [typed, letters] of [["Perché no?", "Perchéno?"], ["<b>💥 'Così'", "b’Così’"], ["wwwwwwwwwwwwwwwwwwwwww", "wwwwwwwwwwwwwwwwwwwwww"], ["", null], ["", null]]) {
 			await page.locator("input").fill(typed);
 			await page.locator("form button").click();
 			await sharp(page, "top");
 			assert.equal((await play(page, 40)).missing, 0, `${name} ${typed}`);
 			const now = await page.evaluate(async () => (await import("/assets/js/world.js")).hero.letters.map(l => l.char).join(""));
+			assert.ok(await page.evaluate(async () => {
+				const { TEAM, hero, team } = await import("/assets/js/world.js"), { formationOf, placeOf } = await import("/assets/js/stage.js");
+				return team.slice(0, TEAM).every(m => Math.abs(m.y - placeOf(hero, formationOf(hero)[m.spot]).y) < hero.unit);
+			}), `${name} ${typed}: somebody stands in the air`);
 			assert.equal(now, letters ?? (await heading(page, "h1")).replaceAll(" ", ""));
 			await shot(page, `${name}-${letters ? letters.length : "none"}`);
 		}
+		assert.deepEqual(wrong, [], name);
+		await close();
+		console.log("ok", name);
+	});
+
+	await run("hands", async name => {
+		const { page, wrong, close } = await visit("/", { viewport: PHONE, hasTouch: true, isMobile: true });
+		await running(page);
+		await goTo(page, "imagonist");
+		await sharp(page, "imagonist");
+		assert.equal((await play(page, 34)).missing, 0, name);
+		const at = await page.evaluate(async () => {
+			const { world } = await import("/assets/js/world.js"), s = world.active, { top } = s.el.getBoundingClientRect();
+			return [s.stage.cx, top + s.floor - s.stage.high / 2];
+		});
+		// a finger that scrolls knocks nothing down, one that taps does
+		const finger = await page.context().newCDPSession(page), touch = (type, y) => finger.send("Input.dispatchTouchEvent", { type, touchPoints: y === null ? [] : [{ x: at[0], y }] });
+		await touch("touchStart", at[1]);
+		for (let i = 1; i <= 8; i++) await touch("touchMove", at[1] - i * 12);
+		await touch("touchEnd", null);
+		assert.equal((await play(page, .1)).missing, 0, `${name}: scrolling knocked the object down`);
+		await goTo(page, "imagonist");
+		assert.equal((await play(page, .1)).missing, 0, name);
+		await page.touchscreen.tap(...at);
+		assert.ok((await play(page, .5)).missing > 0, `${name}: a tap did nothing`);
+		// turned on its side, everybody finds a place again
+		await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+		await page.evaluate(async () => { (await import("/assets/js/stage.js")).layout(); (await import("/assets/js/crew.js")).resettle(); });
+		await goTo(page, "imagonist");
+		assert.equal((await play(page, 50)).missing, 0, name);
+		const lost = await page.evaluate(async () => {
+			const { crewOf, world } = await import("/assets/js/world.js"), s = world.active;
+			return crewOf(s).filter(m => m.seat && Math.abs(m.x - m.seat.X) > 9 || m.x > 0 && m.x < s.w && !m.mark).length;
+		});
+		assert.equal(lost, 0, `${name}: somebody kept an old place`);
+		await shot(page, name);
+		assert.ok(await fits(page), `${name}: wider than the window`);
+		assert.deepEqual(wrong, [], name);
+		await close();
+		console.log("ok", name);
+	});
+
+	await run("impatient", async name => {
+		const { page, wrong, close } = await visit("/");
+		// asked before the show has started: the word waits, the page stays
+		await page.locator("input").fill("Hi");
+		await page.locator("form button").click();
+		await running(page);
+		await sharp(page, "top");
+		assert.equal((await play(page, 24)).missing, 0, name);
+		assert.equal(await page.evaluate(async () => (await import("/assets/js/world.js")).hero.letters.length), 2, name);
+		assert.equal(new URL(page.url()).search, "", name);
 		assert.deepEqual(wrong, [], name);
 		await close();
 		console.log("ok", name);

@@ -4,6 +4,7 @@ import { learn } from "./say.js";
 import { hero, world } from "./world.js";
 import { layout } from "./stage.js";
 import { pop } from "./letters.js";
+import { resettle } from "./crew.js";
 import { labelSound } from "./hands.js";
 
 /** The page being read; an address that differs only in its # is the same page. */
@@ -42,6 +43,7 @@ async function read(path) {
 	// the visitor's word is nobody's translation: it stays
 	if (!calm && world.word === null) { hero.built = false; for (const l of hero.letters) pop(hero, l); }
 	layout();
+	resettle();
 	return true;
 }
 

@@ -2,7 +2,7 @@
 export const BLUEPRINT = 0, GLOSS = 1, FLAT = 2, BOLD = 3, GLASS = 4;
 const ARRIVED = [[GLOSS, 2008], [FLAT, 2013.7], [BOLD, 2017.7], [GLASS, 2025.7]];
 
-const lookOf = year => (ARRIVED.findLast(([, arrived]) => arrived <= year) || ARRIVED[0])[0];
+const lookOf = year => (ARRIVED.filter(([, arrived]) => arrived <= year).pop() || ARRIVED[0])[0];
 
 /** The looks a job went through, oldest first. */
 export function looksBetween(from, to) {

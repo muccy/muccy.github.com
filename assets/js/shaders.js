@@ -6,7 +6,7 @@
 //   m0 m1 m2  its rotation
 //   ig half width, half height, half depth, scale (workers: puff, tall, stout, size)
 //   iu where the glyph lies in the atlas (workers: open mouth, smile, shade of blue, seated)
-//   is letters: shear, squash, flash, off its place; cubes: -, ghost, flash, colour; workers: run, squash, eyes up, stride
+//   is letters: shear, squash, flash, how far behind it the wall is; cubes: -, ghost, flash, colour; workers: run, squash, eyes up, stride
 //   ib cubes: half size; workers: arms up, eyes aside, eyelids, 0 plain, 1 glasses, 2 the lead
 // Kinds: 0 ground, 1 letter, 2 worker, 3 letter's shadow on the floor, 4 letter's shadow on the wall,
 //        5 soft round shadow, 6 a letter's empty place, 7 cube, 8 the object's shadow on the floor
@@ -55,6 +55,9 @@ vec3 cellOf(vec3 X){vec3 l=transpose(Om)*(X-Oc)/Ou;return vec3(l.x,-l.y-.5,l.z);
 float full(vec3 q){vec3 u=(q+vec3(12.5,.5,12.5))/25.;return u==clamp(u,0.,1.)?texture(V,u).r:0.;}
 /** How much of the light from the lamp reaches this cell, 0 to 1. */
 float lit(vec3 q,vec3 l,float steps){float k=0.;for(float i=0.;i<steps;i++){vec3 a=q+l*(.35+i*.72);k=max(k,smoothstep(.18,.85,full(a))*(1.-i/steps*.45));}return 1.-k;}
+/** The same from a point outside: it starts where the way to the lamp enters the grid, however high the object has jumped. */
+float reached(vec3 q,vec3 l){vec3 a=(vec3(-12.5,-.5,-12.5)-q)/l,b=(vec3(12.5,24.5,12.5)-q)/l,m=min(a,b);q+=l*max(0.,max(m.x,max(m.y,m.z)));
+ float k=0.;for(float i=0.;i<26.;i++)k=max(k,smoothstep(.18,.85,full(q+l*(.3+i*.8))));return 1.-k;}
 vec3 toCells(vec3 v){v=transpose(Om)*v;return vec3(v.x,-v.y,v.z);}
 
 /* ---------- letters: a distance field extruded and rounded; how much depends on the look ---------- */
@@ -94,7 +97,7 @@ vec4 letter(vec2 p,int e){
  if(e==1)k=gel(n,rw,vec3(.52,0.,.10),vec3(.93,.02,.16),vec3(1.,.42,.36),rim*step(.3,fz));
  else if(e==4)k=glass(n,rw,p,tint(p.x),rim);
  else if(e==2)k=vec3(.23,.02,.62);
- else if(e==3)k=fz>.6?Bl:mix(Bl*.34,Bl*.66,clamp(.5-n.y*.5,0.,1.));
+ else if(e==3)k=fz>.6?Bl:mix(Bl*.50,Bl*.78,clamp(.5-n.y*.5,0.,1.));
  else{k=fz>.6?vec3(1):vec3(.86,.84,.92);k=mix(k,ink,max(aa(abs(v.x)-1.)*step(.6,fz),aa(abs(abs(u.z)-TT)-.8)*step(fz,.6)));}
  return vec4(mix(k,vec3(1),s.z*.45),1)*cov;}
 
@@ -176,10 +179,10 @@ vec4 worker(vec2 p,int e){
 vec4 shade(int e,float k){vec4 q=e==0?vec4(ink,.13):e==1?vec4(.30,.10,.36,.42):e==2?vec4(.72,.05,.42,.28):e==3?vec4(Bg*vec3(.62,.50,.62),.72):vec4(Sky*Sky*vec3(.42,.36,.55),.52);float a=q.a*clamp(k,0.,1.);return vec4(q.rgb*a,a);}
 /** Where the ray through this pixel meets the floor. */
 vec3 onFloor(vec2 p){vec3 r=vec3(p,0)-eye;if(r.y<1.)discard;return eye+r*((F-eye.y)/r.y);}
-vec4 shadowOf(vec2 p,int e,bool wall){vec3 X,Ld;if(wall){vec3 rw=vec3(p,0)-eye;X=eye+rw*((-46.-eye.z)/rw.z);Ld=vec3(.16,.36,-1);}else{X=onFloor(p);if(X.z<-560.)discard;Ld=FALL;}
+vec4 shadowOf(vec2 p,int e,bool wall){vec3 X,Ld;if(wall){vec3 rw=vec3(p,0)-eye;X=eye+rw*((-s.w-eye.z)/rw.z);Ld=vec3(.16,.36,-1);}else{X=onFloor(p);if(X.z<-560.)discard;Ld=FALL;}
  vec3 n=M[2];float dn=dot(n,Ld);if(abs(dn)<.06)discard;float k=dot(n,X-c.xyz)/dn;vec3 q=transpose(M)*(X-Ld*k-c.xyz);if(k<-g.z)discard;vec2 u=undo(q).xy;float d=atl(u).x;
- float so=wall?17.:4.+k*(e==4?.15:.045);if(e==2)so=1.;
- float a=smoothstep(so,-so*.7,d)*(wall?(e==2||e==0||e==4?0.:.95):1./(1.+max(k,0.)*(e==4?.013:.0035)));
+ float so=wall?s.w*.37:4.+k*(e==4?.15:.045);if(e==2)so=1.;
+ float a=smoothstep(so,-so*.7,d)*(wall?(e==2||e==0||e==4?0.:.95):1.*exp(-max(k-6.,0.)*(e==4?.016:.010)));
  if(e!=4)return shade(e,a);
  // light that has gone through coloured glass leaves its colour on the floor
  vec3 col=mix(tint(c.x),vec3(1),.10);a*=.62;return vec4(col*a,a);}
@@ -190,6 +193,6 @@ void main(){vec2 p=vec2(gl_FragCoord.x,R.y*D-gl_FragCoord.y)/D;int e=era(p.x),k=
  else if(k==3)o=shadowOf(p,e,false);
  else if(k==4)o=shadowOf(p,e,true);
  else if(k==7)o=brick(p,e);
- else if(k==8){vec3 q=cellOf(onFloor(p));float sun=1.-lit(q,toCells(-normalize(FALL)),15.),near=full(q+vec3(0,.45,0));if(e==3||e==2)sun=smoothstep(.3,.42,sun);o=shade(e,max(sun*(e==4||e==1?.85:1.),near));}
+ else if(k==8){vec3 q=cellOf(onFloor(p));float sun=1.-reached(q,toCells(-normalize(FALL))),near=full(q+vec3(0,.45,0));if(e==3||e==2)sun=smoothstep(.3,.42,sun);o=shade(e,max(sun*(e==4||e==1?.85:1.),near));}
  else if(k==5){vec3 X=onFloor(p);float d=length((X.xz-c.xz)/vec2(g.w*.36,g.w*.34)),u=1.+max(F-c.y,0.)*.012;o=shade(e,(1.-smoothstep(e==2?.95:.30,u,d))/u*1.15);}
  else{float d=atl(p-c.xy).x;vec4 f=vec4(1)*aa(d)*(e==0?.92:.42);float l=aa(abs(d)-.85);o=mix(f,vec4(ink,1),l)*s.z;}}`;

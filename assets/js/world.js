@@ -36,7 +36,8 @@ export const sections = [...document.querySelectorAll("section")].map((el, n) =>
 		from: +el.dataset.from, looks: hero ? looksBetween(Infinity, Infinity) : looksBetween(+el.dataset.from, +el.dataset.to),
 		/** how many of its looks have arrived, how long ago the last did, and how far each has wiped across (0 to 1) */
 		shown: 0, since: 0, wipe: [], edges: [0, 0, 0, 0],
-		letters: [], cubes: [],
+		/** size: of the title's letters; no other title is bigger than the first page's on a phone */
+		letters: [], cubes: [], size: 0,
 		/** the object: where it stands, how far into its act it is and how long until the next, which cells the light knows of */
 		pose: null, act: null, rest: 0, grid: null, filled: "",
 		/** which formation the team makes; how much of the studio's light is on */

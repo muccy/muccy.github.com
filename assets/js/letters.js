@@ -76,7 +76,8 @@ function moveSolid(s, l, dt) {
 		l.vy += GRAVITY * dt;
 		l.x = inRoom(s, l.x + l.vx * dt, l.hx);
 		l.y += l.vy * dt;
-		l.z = Math.min(l.z + l.vz * dt, 34);
+		// they come to rest at three depths, so they can still be told apart
+		l.z = Math.min(l.z + l.vz * dt, 34 + l.i % 3 * s.unit * .55);
 		if (l.y > ground) {
 			l.y = ground;
 			if (l.vy > 240) { l.vy *= -.34; l.squashing -= 2.5; note(lookAt(s.edges, l.x), l.midi - 24, .35, l.x); } else l.vy = 0;

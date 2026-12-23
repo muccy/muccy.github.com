@@ -7,7 +7,11 @@ import { DISTANCE, hand, projection, sections, team, world } from "./world.js";
 import { seat } from "./acts.js";
 import { shreds } from "./letters.js";
 
-const TILT = .30, WALL = -46;
+const TILT = .30;
+/** How far behind a letter the wall is: closer for a small one, or its shadow would be as big as itself (shaders.js gets it with each letter). */
+const wallOf = l => Math.min(46, l.size * .24);
+/** A letter higher than this above the floor leaves no shadow on it, nor does one that has another line under it: it would look like a word nobody can read. */
+const HIGH = 330;
 /** Where a shadow falls on the floor for each pixel of height, as in shaders.js. */
 const FALL = { x: .30, z: -.42 };
 /** How many pixels per CSS pixel: as many as the screen has, and a few more on a coarse one, up to what a graphics card draws comfortably. */
@@ -24,10 +28,10 @@ function letter(s, l, at) {
 	const matrix = euler(l.rx, l.ry, l.rz), half = [l.hx * l.k, l.hy * l.k, l.thick * l.k, l.k];
 	const ex = half[0] * 1.06 + Math.abs(l.shear), ey = half[1] * (1 + Math.abs(l.squash));
 	const corners = SIDES.flatMap(a => SIDES.map(b => [l.x, l.y, l.z].map((v, i) => v + matrix[0][i] * a * ex + matrix[1][i] * b * ey)));
-	const state = [l.shear, l.squash, l.flash, l.st === "set" ? 0 : 1];
+	const state = [l.shear, l.squash, l.flash, wallOf(l)];
 	const shadow = (kind, box) => put(box, [l.x, l.y, l.z, kind], matrix, half, l.atlas, state);
-	shadow(4, around(corners.map(([x, y, z]) => { const k = z - WALL; return at(x + .16 * k, y + .36 * k, WALL); }), 20));
-	shadow(3, around(corners.map(([x, y, z]) => { const k = Math.max(0, s.floor - y); return at(x + FALL.x * k, s.floor, z + FALL.z * k); }), 70));
+	shadow(4, around(corners.map(([x, y, z]) => { const k = z + wallOf(l); return at(x + .16 * k, y + .36 * k, -wallOf(l)); }), 20));
+	if (s.floor - l.y - l.hy < HIGH && !(l.st === "set" && l.row < s.letters[s.letters.length - 1].row)) shadow(3, around(corners.map(([x, y, z]) => { const k = Math.max(0, s.floor - y); return at(x + FALL.x * k, s.floor, z + FALL.z * k); }), 70));
 	const box = around(corners.flatMap(p => SIDES.map(q => at(...p.map((v, i) => v + matrix[2][i] * q * half[2] * 1.4)))), 3);
 	return { z: l.st === "carried" ? l.z - .5 : l.z, order: 0, draw: () => put(box, [l.x, l.y, l.z, 1], matrix, half, l.atlas, state) };
 }
@@ -63,10 +67,12 @@ function fill(s) {
 }
 /** The cubes of the object, its drawing where one is missing, and their shadows. */
 function thing(s, at, bare, eye) {
-	const half = s.cube, things = [], { matrix, origin } = s.pose, front = s.stage.z + s.stage.radius;
+	const half = s.cube, things = [], { matrix, origin } = s.pose,
+		// under a title the act passes behind the letters, never over them
+		front = s.act !== null && !s.stage.beside ? -1 : s.stage.z + s.stage.radius;
 	fill(s);
 	if (!bare) {
-		const r = s.stage.radius * 1.3, high = s.stage.high * 1.1 + Math.max(0, s.floor - origin[1]);
+		const r = Math.max(s.stage.radius, s.stage.half) * 1.3, high = s.stage.high * 1.1 + Math.max(0, s.floor - origin[1]);
 		put(around([[-r, 0], [r, 0], [-r, high], [r, high]].flatMap(([x, h]) => SIDES.map(j => at(origin[0] + x + FALL.x * h, s.floor, origin[2] + j * r + FALL.z * h))), 10), [...origin, 8], UPRIGHT);
 	}
 	const depth = place => ({ front, order: -Math.hypot(...place.map((v, i) => v - eye[i])) });
@@ -88,12 +94,13 @@ const crumbs = (f, at) => Array.from({ length: 14 }, (_, i) => {
 });
 
 const NOWHERE = [0, 1e6, 0];
+const sizeOf = (s, D) => [Math.round(s.w * D), Math.round(s.height * D)];
 /**
  * Leaves the picture on the graphics card's canvas and returns its size in pixels.
- * bare: only the object and the team, without ground, letters and shadows (tools/stills.js).
+ * rows: the only pixel rows to draw. bare: only the object and the team, without ground, letters and shadows (tools/stills.js).
  */
-export function compose(s, D, bare = false) {
-	const width = Math.round(s.w * D), height = Math.round(s.height * D), { eye, at } = projection(s), S = s.unit, scene = [];
+export function compose(s, D, { rows, bare = false } = {}) {
+	const [width, height] = sizeOf(s, D), { eye, at } = projection(s), S = s.unit, scene = [];
 	begin(width, height);
 	if (!bare) {
 		put([0, 0, s.w, s.height], [0, 0, 0, 0], UPRIGHT);
@@ -108,7 +115,7 @@ export function compose(s, D, bare = false) {
 	for (const m of crew) scene.push(worker(s, m, at));
 	scene.sort((a, b) => a.z - b.z || a.order - b.order);
 	for (const { draw } of scene) draw();
-	finish(width, height, s.atlas, s.grid, {
+	finish(width, height, rows || [0, height], s.atlas, s.grid, {
 		R: [s.w, s.height], TX: [s.titleLeft, s.titleRight], Lp: [hand.x - s.rect.left, hand.y - s.rect.top],
 		D, F: s.floor, E: s.edges, eye, Dawn: s.dawn, Pad: s.id === "blogo" ? 1 : 0,
 		Sky: s.colours.sky, Bg: s.colours.bold, Bl: s.colours.boldLetters, Ga: s.colours.glass, Gb: s.colours.glassEnd,
@@ -117,18 +124,23 @@ export function compose(s, D, bare = false) {
 	return [width, height];
 }
 
-/** Gives the section's own canvas this size, if it has another. */
+/** Gives the section's own canvas this size, if it has another; says whether it had, because then it is blank. */
 export function resize(s, width, height) {
-	if (s.canvas.width !== width || s.canvas.height !== height) Object.assign(s.canvas, { width, height });
+	if (s.canvas.width === width && s.canvas.height === height) return false;
+	Object.assign(s.canvas, { width, height });
+	return true;
 }
+/** What is drawn above and below the window, as a share of it: the browser scrolls before it asks for a new picture. */
+const SPARE = .25;
 export function paint() {
 	for (const s of sections) if (s.visible) {
 		cut(s);
 		// the plain title stays until its letters can take its place
 		if (!s.atlas && !s.shownOnce) continue;
-		const [width, height] = compose(s, density());
-		resize(s, width, height);
-		s.pen.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
+		const D = density(), [width, height] = sizeOf(s, D), blank = resize(s, width, height) || !s.shownOnce, spare = innerHeight * SPARE;
+		const from = blank ? 0 : Math.max(0, Math.floor((-s.rect.top - spare) * D)), to = blank ? height : Math.min(height, Math.ceil((innerHeight - s.rect.top + spare) * D));
+		compose(s, D, { rows: [from, to] });
+		s.pen.drawImage(canvas, 0, canvas.height - height + from, width, to - from, 0, from, width, to - from);
 		reveal(s);
 	}
 }

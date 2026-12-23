@@ -60,7 +60,8 @@ function roomForWord(top) {
  */
 function setTitle(s, lines, { typed = false, measure = false } = {}) {
 	const gutter = gutterOf(s), width = setStage(s, gutter), { stage } = s, top = s.title.offsetTop;
-	const { letters, bottom } = typeset(lines, width, s.hero ? roomForWord(top) : innerHeight * (narrow() ? .30 : .42), gutter, top);
+	const { letters, bottom } = typeset(lines, width, s.hero ? roomForWord(top) : innerHeight * (narrow() ? .30 : .42), gutter, top, narrow() && !s.hero ? hero.size : Infinity);
+	if (s.hero && !typed) s.size = letters[0].size;
 	if (!typed && spread(s)) {
 		s.title.style.height = bottom - top + 2 + "px";
 		s.title.style.marginBottom = "";
@@ -150,6 +151,11 @@ function pose() {
 		Object.assign(m, { st: "on", spot: m.i, level: place[1], x, y, ground: y, z: hero.unit, smile: 1, yaw: 0 });
 	}
 }
+/** The line that dates a look stands on its title. */
+function placeCaption(s) {
+	const ink = Math.min(...s.letters.map(l => l.Y - l.hy + l.pad));
+	s.caption.style.top = Math.max(12, ink - s.caption.offsetHeight - s.letters[0].size * .10 - 6) + "px";
+}
 /** What a title says and how it breaks, from the page. */
 function linesOf(s) {
 	const { narrow: other } = s.title.dataset;
@@ -165,6 +171,7 @@ function canvasFor(s) {
 	s.caption = document.createElement("p");
 	s.caption.className = "era";
 	s.caption.setAttribute("aria-hidden", "true");
+	s.caption.textContent = "\u00a0";
 	s.el.append(s.caption);
 }
 
@@ -175,6 +182,7 @@ export function layout() {
 		setTitle(s, linesOf(s), { measure: s.hero && world.word !== null });
 		if (!s.hero) setThing(s);
 		if (!s.canvas) canvasFor(s);
+		placeCaption(s);
 	}
 	regroup();
 	for (const s of sections) s.height = s.el.clientHeight;

@@ -2,7 +2,7 @@
 import { $, calm, clamp } from "./util.js";
 import { isOn, toggle } from "./sound.js";
 import { say } from "./say.js";
-import { hand, hero, sections, team } from "./world.js";
+import { crewOf, hand, hero, release, sections, team } from "./world.js";
 import { setWord } from "./stage.js";
 import { hurt, pop, strike } from "./letters.js";
 import { blast } from "./cubes.js";
@@ -39,9 +39,17 @@ function move(e) {
 	hand.object = over;
 }
 
+/** Where the pointer went down. */
+const pressed = { x: 0, y: 0 };
+/** A pointer that moved more than this before it was lifted was not tapping. */
+const STILL = 12;
+function press({ clientX: x, clientY: y }) {
+	Object.assign(pressed, { x, y });
+	Object.assign(hand, { x, y, seen: true });
+}
+/** A click, so a finger that starts to scroll knocks nothing down. */
 function tap(e) {
-	Object.assign(hand, { x: e.clientX, y: e.clientY, seen: true });
-	const hit = !calm && !busy(e.target) && under(e.clientX, e.clientY);
+	const hit = !calm && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < STILL && !busy(e.target) && under(e.clientX, e.clientY);
 	if (!hit) return;
 	const { s, l, X, Y } = hit, S = s.unit, crew = team.filter(m => m.sec === s);
 	if (onObject(s, X, Y)) blast(s, X, Y);
@@ -52,12 +60,12 @@ function tap(e) {
 
 /** Only what the display face can draw: letters, digits and a little punctuation. */
 const clean = text => text.normalize("NFC").replace(/[^\p{Script=Latin}\p{Nd}.,'’!?&\- ]/gu, "").replace(/'/g, "’").replace(/\s+/g, " ").trim();
-function ask(e) {
-	e.preventDefault();
-	const field = $("input", e.target);
+function ask(field) {
 	hero.built = false;
 	if (!calm) {
 		for (const l of hero.letters) pop(hero, l);
+		// they all come down, and stand together again in another way
+		crewOf(hero).forEach(release);
 		hero.formation++;
 	}
 	setWord(clean(field.value) || null);
@@ -72,9 +80,13 @@ export function labelSound() {
 	}
 }
 
-export function listen() {
-	addEventListener("pointermove", move);
-	addEventListener("pointerdown", tap);
-	$("form").addEventListener("submit", ask);
+/** The form and the sound answer at once, though a word waits for the show to have started; everything else can only be touched then. */
+export function listen(started) {
+	started.then(() => {
+		addEventListener("pointermove", move);
+		addEventListener("pointerdown", press);
+		addEventListener("click", tap);
+	});
+	$("form").addEventListener("submit", e => { e.preventDefault(); started.then(() => ask($("input", e.target))); });
 	for (const button of document.querySelectorAll(".sound")) button.addEventListener("click", () => { toggle(); labelSound(); });
 }

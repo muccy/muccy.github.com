@@ -11,7 +11,9 @@ export const idle = () => new Promise(done => window.requestIdleCallback ? reque
 
 /** The visitor asked for less motion: everything stands already in its place. */
 export const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-export const narrow = () => innerWidth < 760;
+/** Too narrow for an object beside its title: the same condition as in site.css. */
+const small = matchMedia("(max-width: 760px), (max-width: 900px) and (orientation: portrait)");
+export const narrow = () => small.matches;
 
 /** Rotation matrix (columns) for angles around x, y and z. */
 export function euler(rx, ry, rz) {
