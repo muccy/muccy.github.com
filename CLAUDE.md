@@ -4,67 +4,45 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a static personal portfolio website for Marco Muccinelli (Senior iOS & Flutter Developer) hosted on GitHub Pages at www.muccy.it. The site uses the "Dimension" template from HTML5 UP, featuring a single-page design with modal-based content sections.
+Static personal portfolio for Marco Muccinelli (hands-on Tech Lead, iOS and Flutter), served by GitHub Pages at www.muccy.it, in English (`/`) and Italian (`/it/`). Hand-built: no template, no framework, no libraries, no external requests at runtime.
+
+Fifteen workers build the title and a cube object of every section ("the show", words in CONTEXT.md). The show only decorates: every page is complete, readable by robots and good-looking without scripts, without WebGL2 and with reduced motion.
 
 ## Architecture
 
-### Static Site Structure
-- **index.html**: Main landing page with header, navigation, and footer
-- **index.orig.html**: Original unmodified HTML5 UP template (preserved as reference only - DO NOT modify or deploy, blocked from search engines via robots.txt)
-- **assets/**: All static assets organized by type
-  - **css/**: Compiled CSS files (main.css, noscript.css, fontawesome-all.min.css)
-  - **sass/**: SCSS source files organized into base/, components/, layout/, and libs/
-  - **js/**: JavaScript files including jQuery and custom modal/navigation logic
-  - **webfonts/**: Font Awesome icon fonts
-- **images/**: Image assets for the site
-
-### SEO and Discoverability
-- **robots.txt**: Configures search engine crawlers (blocks index.orig.html from indexing)
-- **sitemap.xml**: XML sitemap for search engines
-- **humans.txt**: Human-readable info about the site creator and tech stack
-- **ai.txt**: Instructions for LLM crawlers (OpenAI, Anthropic, Google, Meta)
-- **Meta tags**: Comprehensive SEO tags including Open Graph and Twitter Card
-- **JSON-LD**: Structured data for Person schema
-
-### Key Behavioral Components
-
-**Modal Navigation System** (assets/js/main.js):
-- Uses hash-based routing to show/hide modal "pages"
-- `$main._show(id)` and `$main._hide()` handle article visibility with 325ms transition delays
-- Locking mechanism prevents concurrent animations
-- Supports browser back/forward navigation via hashchange events
-- ESC key closes active modals
-
-**Responsive Design**:
-- Breakpoints defined in main.js: xxsmall (≤360px), xsmall (361-480px), small (481-736px), medium (737-980px), large (981-1280px), xlarge (1281-1680px)
-- IE-specific flexbox height fix implemented
-
-**Styling System**:
-- SCSS organized modularly in assets/sass/
-- Main entry points: main.scss and noscript.scss
-- Font Awesome icons used throughout for visual elements
+- **src/page.html**, **src/buttons.html**: the page template, `{{key}}` placeholders. `data-t` marks what changes with the language: the show swaps those elements, in page order, with the other page's
+- **src/copy.json**: every visible string, per language (`en`, `it`); both languages must have the same keys. `|` breaks a title in lines; `say_*` is what the show says while it runs
+- **src/jobs.json**: one section per job, newest first; its years decide which looks it goes through
+- **src/sources.json**: the source of every copy key and job (CONTEXT.md and ADR-0001, then Profile.pdf)
+- **tools/build.py**: renders `index.html`, `it/index.html` and `docs/redesign/claims.md`; refuses a missing source or a forbidden term (confidential client names, the title omitted by ADR-0001, social-card meta)
+- **assets/css/site.css**: the only stylesheet, hand-written. The section colours live only here; `.js` rules are for the show, `html:not(.js)` rules for the plain page
+- **assets/js/**: native modules, no bundler. `main.js` starts and gives the plain page back on any error. State in `world.js`, places in `stage.js`, one instant in `show.js` (`letters.js`, `cubes.js`, `crew.js` do the moving), one picture in `paint.js` (`gpu.js`, `shaders.js`, `glyphs.js`), the visitor in `hands.js`, `language.js`, `sound.js`
+- **assets/img/**: the stills of the plain page, drawn by `tools/stills.js` with the show's own code
+- **assets/fonts/**: Roboto Flex (OFL), a variable cut for the text and five widths of its black for the titles, Latin-1 only
+- **assets/sounds/**: CC0 recordings, loaded only when the visitor turns the sound on
+- **robots.txt, sitemap.xml, humans.txt, ai.txt, CNAME**: keep in step with the pages
 
 ## Development Workflow
 
-### Making Content Changes
-Edit index.html directly to update:
-- Personal information in the header section
-- Navigation links to external profiles (LinkedIn, Medium, GitHub)
-- Contact information
+1. Edit `src/`, `assets/css/site.css` or `assets/js/`
+2. Run `python3 tools/build.py` and commit the generated files with the sources
+3. `python3 tools/build.py --check` fails when a committed page is stale
+4. `NODE_PATH=<node_modules with playwright> node tools/smoke.js [part of a test's name]` goes through every section, size, language and fallback in Chromium; `SHOTS=<directory>` keeps the pictures
+5. After changing an object in `things.js`: `node tools/stills.js`, then the build
 
-### Making Style Changes
-1. Edit SCSS files in assets/sass/
-2. Compile SCSS to CSS (place output in assets/css/)
-3. The compiled CSS is what the browser loads
+Look at the site through a web server (`python3 -m http.server`): addresses start with `/` and modules do not load from files.
+
+`now` in `src/jobs.json` and the date in the sitemap, `humans.txt` and `ai.txt` are updated with each content change.
+
+Never edit `index.html`, `it/index.html` or `docs/redesign/claims.md` by hand. Never add a fact that is not in `src/sources.json`'s sources.
 
 ### Deployment
-This is a GitHub Pages site. Changes pushed to the master branch are automatically deployed to www.muccy.it (configured via CNAME file).
+GitHub Pages serves master as committed: no build runs on the server.
 
 ## Branch Strategy
 - **master**: Production branch (deployed to GitHub Pages)
 - **develop**: Development branch for staging changes
 
-Current branch: develop
 
 ## Agent skills
 
