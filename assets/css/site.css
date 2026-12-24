@@ -123,6 +123,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 .era.on { opacity: 1; }
 .body { padding: 0 var(--gutter) clamp(44px, 7vh, 72px); display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px 24px; }
 .role { grid-column: 1 / 6; font-weight: 800; font-size: clamp(1.4375rem, 2.35vw, 2.375rem); line-height: 1.12; letter-spacing: -.012em; text-wrap: balance; }
+.role h3 { font: inherit; }
 .role small + small { margin-top: .15em; }
 .role small { display: block; margin-top: .5em; font-size: clamp(1rem, 1.2vw, 1.1875rem); font-weight: 600; letter-spacing: 0; }
 .story { grid-column: 7 / 13; max-width: 58ch; text-wrap: pretty; }
@@ -162,7 +163,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 /* one column, and the object under its title instead of beside it (util.js has the same condition) */
 @media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
 	:root { --floor: 84px; }
-	header { font-size: clamp(13px, 3.72vw, 17px); }
+	header { font-size: clamp(.8125rem, 3.72vw, 1.0625rem); }
 	nav { gap: .8em; }
 	.role, .story { grid-column: 1 / 13; }
 	/* beside the buttons: the height it leaves is for the title */

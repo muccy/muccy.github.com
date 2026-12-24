@@ -61,7 +61,7 @@ async function prepare() {
 }
 
 /** Whatever a still picture depends on. */
-const scene = () => [scrollY, innerWidth, innerHeight, hand.x, hand.y, world.word, world.quality, ...sections.map(s => s.atlas ? !s.cutting : "")].join();
+const scene = () => [scrollY, innerWidth, innerHeight, hand.x, hand.y, world.word, world.quality, ...sections.map(s => [s.height, s.atlas ? !s.cutting : ""])].join();
 /** With reduced motion nothing moves by itself: a picture equal to the last one is not drawn again. */
 let last = "";
 function changed() {
@@ -70,7 +70,7 @@ function changed() {
 	return now !== last && (last = now, true);
 }
 /** Milliseconds after the last change: by then even the buttons that show to whoever scrolls back have gone. */
-const DOZE = 4000;
+const DOZE = 6000;
 let before = "", woken = 0;
 /** With reduced motion, once nothing has happened for a while there is nothing to work out either. */
 function dozing(now) {

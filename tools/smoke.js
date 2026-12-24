@@ -386,8 +386,8 @@ withSite(async (browser, origin) => {
 	});
 
 	// the reader's own text size changes the height of every text while the show runs: the drawing follows, never stretched
-	await run("taller", async name => {
-		const { page, wrong, close } = await visit("/", { viewport: PHONE });
+	for (const reducedMotion of ["no-preference", "reduce"]) await run(`taller-${reducedMotion}`, async name => {
+		const { page, wrong, close } = await visit("/", { viewport: PHONE, reducedMotion });
 		await running(page);
 		await play(page, 0);
 		const high = () => page.evaluate(() => document.querySelector("#lede").offsetHeight), before = await high();
@@ -396,9 +396,10 @@ withSite(async (browser, origin) => {
 		const stretched = () => page.evaluate(async () => {
 			const { world, sections } = await import("/assets/js/world.js");
 			world.paused = false;
-			for (let i = 0; i < 100 && sections.some(s => s.el.clientHeight !== s.height); i++) await new Promise(done => setTimeout(done, 50));
+			const wrong = () => sections.filter(({ el, visible, canvas }) => visible && Math.abs(canvas.height / canvas.width / (el.clientHeight / el.clientWidth) - 1) > .01).map(s => s.id);
+			for (let i = 0; i < 200 && wrong().length; i++) await new Promise(done => setTimeout(done, 50));
 			world.paused = true;
-			return sections.filter(s => s.el.clientHeight !== s.height).map(s => s.id);
+			return wrong();
 		});
 		assert.deepEqual(await stretched(), [], `${name}: drawn at an old height`);
 		await sharp(page, "top");

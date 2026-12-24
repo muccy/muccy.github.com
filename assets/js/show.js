@@ -103,7 +103,7 @@ function celebrate(s, dt) {
 }
 
 /** Seconds the buttons stay after that, where they have no strip of their own. */
-const LINGER = 3;
+const LINGER = 5;
 /** The page has just scrolled upwards. */
 function goingBack() {
 	const { top } = hero.rect;
@@ -114,7 +114,7 @@ function goingBack() {
 /** Whether the buttons would stand over words. */
 function covering() {
 	const a = dock.getBoundingClientRect();
-	return sections.some(s => s.visible && [...s.el.querySelectorAll(".body :is(p, li, dt, dd, .mail)")].some(text => {
+	return sections.some(s => s.visible && [...s.el.querySelectorAll(".body :is(h3, small, p, li, dt, dd, .mail)")].some(text => {
 		const b = text.getBoundingClientRect();
 		return b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top;
 	}));

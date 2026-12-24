@@ -100,7 +100,8 @@ vec3 ground(int look, vec2 p) {
 		if (Pad > .5) { // the yellow notepad
 			float q = mod(p.y, 34.);
 			vec3 k = mix(vec3(1., .965, .70), vec3(.62, .76, .90), aa(abs(q - 17.) - .7) * (p.y > Floor + 40. ? .3 : .8));
-			float m = min(abs(p.x - Room.x * .955), abs(p.x - Room.x * .955 - 6.));
+			// the margin runs outside the text, and outside the buttons beside it
+			float m = min(abs(p.x - Room.x + 8.), abs(p.x - Room.x + 3.));
 			return mix(k, vec3(.88, .32, .36), aa(m - .8) * .7);
 		}
 		float q = mod(p.y, 4.);
@@ -114,13 +115,14 @@ vec3 ground(int look, vec2 p) {
 vec3 lamp() {
 	return normalize(vec3((Hand - Room * .5) / Room.x * .7 + vec2(-.42, -.80), .95));
 }
-/** The studio seen in a shiny surface: a large soft window that follows the hand, and a strip light on the right. */
-float mirror(vec3 r) {
-	vec2 k = r.xy / (1.05 + r.z);
+/** The studio seen in a shiny surface: a large soft window that follows the hand... */
+float window(vec3 r) {
 	vec3 l = lamp();
-	vec2 a = k - l.xy / (1. + l.z);
-	a = mat2(.97, -.24, .24, .97) * a;
-	return .95 * box(a, vec2(.17, .10), .025) + .55 * box(k - vec2(.60, .02), vec2(.035, .34), .03);
+	return .95 * box(mat2(.97, -.24, .24, .97) * (r.xy / (1.05 + r.z) - l.xy / (1. + l.z)), vec2(.17, .10), .025);
+}
+/** ...and a strip light on the right. */
+float mirror(vec3 r) {
+	return window(r) + .55 * box(r.xy / (1.05 + r.z) - vec2(.60, .02), vec2(.035, .34), .03);
 }
 /** Where a ray enters a box around the origin, and where it leaves it: it has missed when the second comes first. */
 vec2 through(vec3 from, vec3 way, vec3 reach) {
@@ -260,7 +262,8 @@ vec4 letter(vec2 p, int look) {
 		vec3 nh = normalize(vec3(-gr, (sqrt(2. * max(v.y, 0.)) + .6) * (rd.z < 0. ? 1. : -1.)));
 		n = normalize(mix(n, nh, .94));
 	}
-	float fz = abs(n.z);
+	// how much it is the face of the letter: the back shows only as a thin edge, and belongs to the sides
+	float fz = n.z * rd.z < 0. ? abs(n.z) : 0.;
 	n = Turn * n;
 	rw = normalize(mix(rw, vec3(0, 0, -1), .85));
 	if (dot(n, rw) > 0.) n = normalize(n - 1.02 * dot(n, rw) * rw);
@@ -379,8 +382,9 @@ vec3 own(vec3 p) {
 // (the inside of a mouth is as dark as a boot; the eyes are painted on the body)
 const int BODY = 0, BOOT = 1, HELMET = 2, EYE = 3, GLOVE = 4;
 int part;
-/** The distance of the helmet alone: the body is so close behind its brim that the nearest of all never tells. */
-float brim;
+/** The distance of what is worn alone: the body is so close behind it that the nearest of all never tells. */
+float worn;
+int piece;
 float wmap(vec3 p) {
 	vec3 q = own(p);
 	float ph = state.w, am = more.x, side = q.x < 0. ? -1. : 1., b;
@@ -403,7 +407,8 @@ float wmap(vec3 p) {
 	hat = min(hat, max(ell(h, vec3(.055, .222, .285)), -h.y));
 	hat = min(hat, ell(h - vec3(0, .006, .055), vec3(.292, .026, .325)));
 	float scale = size.w * (1. - abs(state.y) * .5) * .92;
-	brim = hat * scale;
+	worn = min(hat, min(gl, f)) * scale;
+	piece = hat < min(gl, f) ? HELMET : gl < f ? GLOVE : BOOT;
 	if (hat < b) { b = hat; part = HELMET; }
 	if (extra.x > .01) {
 		float mo = ell(q - vec3(0, .385, .232), vec3(.054, .058, .07) * extra.x);
@@ -419,10 +424,10 @@ vec3 wnorm(vec3 q) {
 	}
 	return normalize(n);
 }
-/** The colour of a worker at a point of it. */
-vec3 paintOf(vec3 q, vec3 rw, int look) {
+/** The colour of a worker at a point of it, of the part that is there or of another that begins right beside it. */
+vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	vec3 n = wnorm(q);
-	int pt = part;
+	int pt = beside < 0 ? part : beside;
 	vec3 q2 = own(q), nw = Turn * n;
 	float px = 1.2 / (size.w * Density);
 	vec3 skin = mix(vec3(.15, .31, .90), extra.z > 0. ? vec3(.13, .45, .93) : vec3(.29, .24, .84), abs(extra.z)),
@@ -473,32 +478,33 @@ vec3 paintOf(vec3 q, vec3 rw, int look) {
 	float fr = pow(1. - f, 3.);
 	k += air * fr * (pt == BODY ? .42 : .18);
 	if (pt == BODY) k += vec3(.10, .14, .10) * smoothstep(.72, 1., di) * under;
-	k = mix(k, vec3(1), min(1., mirror(reflect(rw, nw))) * (pt == EYE || pt == HELMET ? .75 : pt == BOOT ? .40 : .14) * under);
+	k = mix(k, vec3(1), min(1., pt == BODY ? window(reflect(rw, nw)) : mirror(reflect(rw, nw))) * (pt == EYE || pt == HELMET ? .75 : pt == BOOT ? .40 : .14) * under);
 	k = mix(k, vec3(1), glow);
 	return k;
 }
 vec4 worker(vec2 p, int look) {
 	mat3 I = transpose(Turn);
 	vec3 rw = normalize(vec3(p, 0) - Eye), ro = I * (Eye - place.xyz), rd = I * rw;
-	float a = length(Eye - place.xyz) - size.w * 1.5, z = a + size.w * 3., m = 1e5, tm = a, last = 1e5, near = 1e5, tn = a, was = a, hat = 1e5, th = a;
-	for (int i = 0; i < 38; i++) {
+	float a = length(Eye - place.xyz) - size.w * 1.5, z = a + size.w * 3., m = 1e5, tm = a, last = 1e5, near = 1e5, tn = a, was = a, edging = 1e5, te = a;
+	int beside = -1, edgy = -1;
+	for (int i = 0; i < 44; i++) {
 		float f = wmap(ro + rd * a);
 		if (f < m) { m = f; tm = a; }
 		// past the edge of a hat or a hand, on the way to what is behind it
 		if (f > last && last < near) { near = last; tn = was; }
 		last = f; was = a;
-		if (brim < hat) { hat = brim; th = a; }
+		if (worn < edging) { edging = worn; te = a; edgy = piece; }
 		if (f < .1) break;
-		a += max(f * .9, .25);
+		a += max(f * .9, .4 / Density);
 		if (a > z) break;
 	}
 	float cov = m < .1 ? 1. : clamp(1. - (m - .1) * Density, 0., 1.);
 	if (cov <= 0.) discard;
-	vec3 k = paintOf(ro + rd * tm, rw, look);
+	vec3 k = paintOf(ro + rd * tm, rw, look, -1);
 	// that edge is as smooth as the outline
-	if (part != HELMET && hat < near) { near = hat; tn = th; }
+	if (part == BODY && edging < near) { near = edging; tn = te; beside = edgy; }
 	float edge = clamp(1. - (near - .1) * Density, 0., 1.);
-	if (m < .1 && edge > 0.) k = mix(k, paintOf(ro + rd * tn, rw, look), edge);
+	if (m < .1 && edge > 0.) k = mix(k, paintOf(ro + rd * tn, rw, look, beside), edge);
 	return vec4(k, 1) * cov;
 }
 

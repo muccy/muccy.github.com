@@ -158,7 +158,7 @@ def render_jobs(work, lang):
             f'<section class="job" id="{job["id"]}" data-from="{job["from"]}" data-to="{end}">\n'
             f'{heading(job["id"], spaced(name, job["lines"]), narrow)}\n'
             f"{still(job['id'])}\n"
-            f'<div class="body"><p class="role" data-t="{job["id"]}_role">{text(job["role"])} <small>{text(job["when"])}</small>{earlier}</p>\n'
+            f'<div class="body"><div class="role" data-t="{job["id"]}_role"><h3>{text(job["role"])}</h3> <small>{text(job["when"])}</small>{earlier}</div>\n'
             f'<div class="story" data-t="{job["id"]}_story">{story}</div></div>\n</section>'
         )
     return "\n\n".join(sections)
