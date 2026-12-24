@@ -148,6 +148,19 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	.dock { flex-direction: column; right: max(10px, var(--gutter) / 2 - 23px); }
 	.js .job .body { padding-right: max(var(--gutter), 68px); }
 }
+/* where there is room for an object beside its title: some stand on the left of it, and the last one in the middle, under it */
+@media (min-width: 901px), (min-width: 761px) and (orientation: landscape) {
+	[data-stage=left] h2 { padding-left: calc(var(--gutter) + (100% - 2 * var(--gutter) + 24px) * 5 / 12); }
+	[data-stage=left] .story { grid-column: 6 / 13; }
+	[data-stage=middle] h2 { text-align: center; }
+	[data-stage=middle] :is(.mail, .more, .colophon) { justify-self: center; justify-content: center; text-align: center; }
+	[data-stage=middle] .colophon { padding: 0; }
+	html:not(.js) .job[data-stage=left] h2 { font-size: clamp(34px, 8vw, 114px); }
+	html:not(.js) [data-stage=left] .still { right: auto; left: var(--gutter); }
+	html:not(.js) .job[data-stage=middle] h2:not(:has(span + span)) { padding-top: 0; margin: 48px 0 24px; }
+	html:not(.js) [data-stage=middle] h2 span { margin-inline: auto; }
+	html:not(.js) [data-stage=middle] .still { position: static; align-self: center; margin-bottom: 40px; }
+}
 @media (max-width: 1100px) {
 	.status { flex: 1 0 100%; margin: 0; }
 	.facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -165,6 +178,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 @media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
 	:root { --floor: 84px; }
 	header { font-size: clamp(.8125rem, 3.72vw, 1.0625rem); }
+	header .wide { display: none; }
 	nav { gap: .8em; }
 	.role, .story { grid-column: 1 / 13; }
 	/* beside the buttons: the height it leaves is for the title */

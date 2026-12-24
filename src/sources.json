@@ -41,6 +41,7 @@
     "good_title": "Profile.pdf Summary: 'What I'm good at'",
     "background_title": "ui",
     "contact_title": "ui",
+    "contact_title_narrow": "ui",
     "word_label": "ui",
     "word_hint": "ui",
     "word_go": "ui",
@@ -69,6 +70,7 @@
   },
   "template": {
     "name, email, LinkedIn and Medium links": "Profile.pdf Contact",
+    "'Tech Lead' beside the name": "CONTEXT.md 'Tech Lead'",
     "meta keywords": "Profile.pdf Summary skills (iOS, Swift, Objective-C, Flutter, Dart, mobile architecture) and headline (Tech Lead); iOS kept as a keyword per ADR-0001",
     "JSON-LD jobTitle": "CONTEXT.md 'Tech Lead'",
     "JSON-LD worksFor and address": "CONTEXT.md 'Imagonist (Zucchetti Group)'; Profile.pdf Summary 'Milan'",

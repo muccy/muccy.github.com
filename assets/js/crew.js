@@ -6,8 +6,8 @@ import { formationOf, leadPlace, placeOf } from "./stage.js";
 import { seat } from "./acts.js";
 
 const stay = m => [null, m.z, 1];
-/** The way out: always on the side of the object where that stands beside the title, so nobody carries cubes across the letters. */
-const exit = (s, m, far) => s.hero || s.stage.beside || m.x > s.w * .5 ? s.w + far : -far;
+/** The way out: always on the side of the object when that stands beside the title, so nobody carries cubes across the letters. */
+const exit = (s, m, far) => (s.hero ? 1 : s.stage.side || m.x - s.w * .5) > 0 ? s.w + far : -far;
 
 /* ---------- letters: the team never leaves one out of its word ---------- */
 
@@ -154,7 +154,7 @@ const SCENES = {
 	blogo: { sit: [.60, .97], stand: [.42, .54], phone: PAIR },
 	// a job done alone
 	spk: { sit: [], stand: [], phone: [LEFT], alone: true },
-	ds: { sit: [1], stand: [.30], phone: [{ who: 0, at: .5, z: 1.5 }] },
+	ds: { sit: [1], stand: [.30], phone: [{ who: LEAD, at: .5, z: 1.5 }] },
 	// everybody on the same side: nobody stands where it lands
 	good: { sit: [.04, .97], stand: [.70, .82], phone: [{ who: LEAD, at: -.5, z: 1.35, next: 1 }, { who: 0, at: -1.6, z: 1.6 }] },
 	background: { sit: [.38, .52], stand: [], phone: [{ who: 0, at: -.5, z: 1.5 }, { who: LEAD, at: .6, z: 1.4 }] },
@@ -177,8 +177,9 @@ const before = (s, share) => ({ x: s.stage.cx + s.stage.half * share, z: s.unit 
 /** The place in the line: the lead in the middle, as many of the others on its sides as there is room for (who stands nearer looks wider apart). */
 function inRow(s, slot, lead) {
 	const { stage } = s, S = s.unit, left = Math.min(s.titleLeft, stage.x0), room = Math.max(stage.x1, s.titleRight) - left;
-	const most = Math.floor(room / (S * .92)), n = most > TEAM ? TEAM + 1 : most - 1 | 1, middle = n >> 1, i = lead ? middle : slot < middle ? slot : slot + 1;
-	return i < n ? { x: left + room / 2 + (i - (n - 1) / 2) * Math.min(room * .95 / n, S * 1.12), z: S * 2, row: true } : null;
+	const share = narrow() ? .95 : .85; // clear of the buttons
+	const most = Math.floor(room * share / (S * .87)), n = most > TEAM ? TEAM + 1 : most - 1 | 1, middle = n >> 1, i = lead ? middle : slot < middle ? slot : slot + 1;
+	return i < n ? { x: left + room / 2 + (i - (n - 1) / 2) * Math.min(room * share / n, S * 1.12), z: S * 2.4, row: true } : null;
 }
 /** Around the object, under its title. */
 function aroundObject(s, me) {
@@ -197,13 +198,14 @@ function markOf(s, { i, lead }) {
 	const { stage } = s, S = s.unit, slot = (i + s.n * 4) % TEAM, { sit, stand, front = [], row, alone } = SCENES[s.id];
 	if (row) return inRow(s, slot, lead);
 	if (narrow()) return aroundObject(s, lead ? LEAD : slot);
-	const post = Math.max(stage.cx - stage.half - S * .55, S * .7);
-	// never in front of the last letter
-	if (lead) return { x: stage.beside ? Math.max(post, s.titleRight + S * .45) : post, z: S * 1.35, watch: stage.cx };
+	const { side } = stage, post = clamp(stage.cx - side * (stage.half + S * .55), S * .7, s.w - S * .7);
+	// never in front of the nearest letter
+	if (lead) return { x: side < 0 ? Math.min(post, s.titleLeft - S * .45) : Math.max(post, s.titleRight + S * .45), z: S * 1.35, watch: stage.cx };
 	if (alone) return null;
 	const at = share => s.titleLeft + (s.titleRight - s.titleLeft) * share, n = slot - sit.length, last = n - stand.length;
 	if (last >= 0) return last < front.length ? before(s, front[last]) : null;
-	if (n >= 0) return { x: Math.min(clearOf(s, at(stand[n])), post - S * (.2 + 1.1 * (stand.length - n))), z: S * (n % 2 ? 1.45 : 1.7), watch: stand.length > 1 ? at(stand[1 - n]) : stage.cx };
+	const inFront = side < 0 ? Math.max : Math.min;
+	if (n >= 0) return { x: inFront(clearOf(s, at(stand[n])), post - side * S * (.2 + 1.1 * (stand.length - n))), z: S * (n % 2 ? 1.45 : 1.7), watch: stand.length > 1 ? at(stand[1 - n]) : stage.cx };
 	const upper = skyline(s), wanted = Math.round((upper.length - 1) * sit[slot]);
 	const flat = upper.filter(l => !SHARP.test(l.char)), far = l => Math.abs(upper.indexOf(l) - wanted);
 	if (!flat.length) return null;
@@ -223,7 +225,9 @@ function rest(m, s, S, dt) {
 	if (mark.off) return [exit(s, m, 90), m.z, 1.1];
 	if (letter && letter.st !== "set") { release(m); m.mark = { off: true }; return stay(m); }
 	if (m.st === "free") {
-		if (letter && m.z > mark.z + 8 && m.x > s.titleRight) return [s.titleRight + S * .7, mark.z, .85];
+		// around the end of the title that is nearer to the object, then behind it
+		const end = s.stage.side < 0 ? s.titleLeft : s.titleRight;
+		if (letter && m.z > mark.z + 8 && (m.x - end) * s.stage.side > 0) return [end + s.stage.side * S * .7, mark.z, .85];
 		if (!letter || Math.abs(m.x - mark.x) > 6 || Math.abs(m.z - mark.z) > 8) return [mark.x, mark.z, .85];
 		Object.assign(m, { st: "climb", t: 0, start: [m.y, m.z], seat: letter });
 		m.squashing -= 4;
@@ -256,7 +260,7 @@ function conduct(m, s, S, dt) {
 		m.called = 0;
 	}
 	for (m.called += dt * CALLED; m.called >= 1 && missing.length; m.called--) {
-		const b = missing.shift(), from = b.st === "fall" ? [b.x, b.y, b.z] : [s.w + 60, s.floor - S * random(.4, 3.6), S * random(0, 1.5)];
+		const b = missing.shift(), from = b.st === "fall" ? [b.x, b.y, b.z] : [exit(s, m, 60), s.floor - S * random(.4, 3.6), S * random(0, 1.5)];
 		Object.assign(b, { st: "fly", t: 0, start: from, duration: random(.6, .85) });
 	}
 	return stay(m);
@@ -399,7 +403,7 @@ function leave(m, s) {
 	const x = exit(s, m, 90);
 	if (m.x < -60 || m.x > s.w + 60 || m.wait < 0) {
 		const { active } = world;
-		const right = active.hero || active.stage.beside || m.i % 2, queue = 70 + m.i * clamp(active.w * .02, 12, 30);
+		const right = active.hero || (active.stage.side || m.i % 2) > 0, queue = 70 + m.i * clamp(active.w * .02, 12, 30);
 		Object.assign(m, { sec: active, z: near(active, m), x: right ? active.w + queue : -queue, st: "free", wait: m.i * .03 });
 	}
 	return [x, m.z, 1.7];

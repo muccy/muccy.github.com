@@ -28,7 +28,7 @@ function pitch(s, i, n) {
 	return NOTES[s.n % NOTES.length] + SCALE[step % 5] + 12 * Math.floor(step / 5);
 }
 
-const gutterOf = s => parseFloat(getComputedStyle(s.title).paddingLeft);
+const gutterOf = s => parseFloat(getComputedStyle(s.title).paddingRight);
 /** Height the floor needs below the letters' feet for the team to walk on. */
 const depth = s => { const z = s.unit * 2.65; return EYE * z / (DISTANCE - z) + 10; };
 /** The first page has its text on the left and the team on the right. */
@@ -36,18 +36,22 @@ const twoColumns = s => s.hero && wide();
 /** How much of the height of its stage an object beside a title takes. */
 const FILL = .93;
 
+/** The object stands under its title: everywhere on a narrow screen, and at the end of the page. */
+const under = s => !s.hero && (narrow() || s.staging === "middle");
+
 /**
  * The stage is where the team works: on the right of the first page, beside a job's title on wide screens, under the title on narrow ones.
  * Beside a title of one line it is lower, or the title would stand under a large empty space. Returns the width left for the title.
+ * side: of the title, 1 on its right, -1 on its left, 0 under it.
  */
 function setStage(s, gutter, lines) {
-	const small = narrow(), room = s.w - 2 * gutter, beside = !s.hero && !small;
-	const width = twoColumns(s) ? room * .52 : beside ? room * .37 : small ? room : room * .8;
-	const height = s.hero ? innerHeight * (small ? .23 : .32) : small ? innerHeight * .31 : Math.min(innerHeight * (lines > 1 ? .45 : .38), width * 1.15, unitFor(s, width) * shapeOf(s).tall / FILL);
-	const x1 = beside || twoColumns(s) ? s.w - gutter : s.w / 2 + width / 2;
-	s.stage = { height, beside, x0: x1 - width, x1 };
+	const small = narrow(), room = s.w - 2 * gutter, beside = !s.hero && !under(s), left = beside && s.staging === "left";
+	const width = twoColumns(s) ? room * .52 : beside ? room * .37 : s.hero && !small ? room * .8 : room;
+	const height = s.hero ? innerHeight * (small ? .23 : .32) : under(s) ? innerHeight * .31 : Math.min(innerHeight * (lines > 1 ? .45 : .38), width * 1.15, unitFor(s, width) * shapeOf(s).tall / FILL);
+	const x1 = left ? gutter + width : beside || twoColumns(s) ? s.w - gutter : s.w / 2 + width / 2;
+	s.stage = { height, beside, side: left ? -1 : beside ? 1 : 0, x0: x1 - width, x1 };
 	if (!twoColumns(s)) s.unit = s.hero ? clamp(Math.min(height / 4.7, width / 5.6), 28, 96) : clamp(innerHeight * .084, 42, 78);
-	return beside ? room * .60 : room;
+	return left ? s.w - gutter - parseFloat(getComputedStyle(s.title).paddingLeft) : beside ? room * .60 : room;
 }
 /** Height left for the hero's word once the team and the text have theirs. */
 function roomForWord(top) {
@@ -62,7 +66,7 @@ function roomForWord(top) {
  */
 function setTitle(s, lines, { typed = false, measure = false } = {}) {
 	const gutter = gutterOf(s), width = setStage(s, gutter, lines.length), { stage } = s, top = s.title.offsetTop;
-	const { letters, bottom } = typeset(lines, width, s.hero ? roomForWord(top) : innerHeight * (narrow() ? .30 : .42), gutter, top, s.hero ? { tight: true } : { most: narrow() ? hero.size : Infinity });
+	const { letters, bottom } = typeset(lines, width, s.hero ? roomForWord(top) : innerHeight * (under(s) ? .30 : .42), parseFloat(getComputedStyle(s.title).paddingLeft), top, s.hero ? { tight: true } : { most: narrow() ? hero.size : Infinity });
 	if (s.hero && !typed) s.size = letters[0].size;
 	if (!typed && twoColumns(s)) {
 		s.title.style.height = bottom - top + 2 + "px";
@@ -81,8 +85,9 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 	if (measure) return;
 	s.sharp = false;
 	// a word of the visitor's on fewer lines stands in the middle of the room the title has made
+	const across = stage.side || s.hero || narrow() ? 0 : (s.w - Math.max(...letters.map(l => l.X + l.hx - l.pad)) - Math.min(...letters.map(l => l.X - l.hx + l.pad))) / 2;
 	const down = typed ? (s.base - bottom) / 2 : (stage.beside ? s.floor - 2 : s.base) - bottom;
-	for (const l of letters) { l.Y += down; l.bottom += down; l.thick = l.size * .085; }
+	for (const l of letters) { l.X += across; l.Y += down; l.bottom += down; l.thick = l.size * .085; }
 	s.titleLeft = Math.min(...letters.map(l => l.X - l.hx + l.pad));
 	s.titleRight = Math.max(...letters.map(l => l.X + l.hx - l.pad));
 	const text = list => list.map(l => l.char).join("");
@@ -108,15 +113,15 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 
 /* ---------- the object ---------- */
 
-/** The object idles on a slow turntable, so its solid sides show. */
-export const turn = s => TURNED[s.id] + (calm ? 0 : .16 * Math.sin(world.time * .45 + s.n));
+/** The object idles on a slow turntable, so its solid sides show; over the heads of a whole line it has to turn less. */
+export const turn = s => TURNED[s.id] + (calm ? 0 : (s.id === "contact" ? .07 : .16) * Math.sin(world.time * .45 + s.n));
 /** How big the object is as it stands there turned, in cells. */
 function shapeOf(s) {
 	const cells = THINGS[s.id](), most = i => Math.max(...cells.map(cell => Math.abs(cell[i]))) + .5;
 	const X = most(0), Z = most(2), high = Math.max(...cells.map(cell => cell[1])) + 1, c = Math.cos(TURNED[s.id]), n = Math.abs(Math.sin(TURNED[s.id]));
 	const wide = 2 * (X * c + Z * n), deep = X * n + Z * c;
 	// seen from above, what is deep is tall as well: a flat object that is very deep would leave no room for its leap
-	return { wide, deep, high, tall: narrow() ? high + deep * .8 : Math.max(high + deep * .52, (high + deep * 1.1) / 1.35) };
+	return { wide, deep, high, tall: under(s) ? high + deep * .8 : Math.max(high + deep * .52, (high + deep * 1.1) / 1.35) };
 }
 /** The biggest cell for an object this wide; on a big screen the object does not grow for ever. */
 const unitFor = (s, width) => Math.min(width / shapeOf(s).wide, innerHeight * .05);
@@ -125,7 +130,7 @@ function setThing(s) {
 	const { stage } = s, cells = THINGS[s.id](), was = s.cubes, { wide, deep, high, tall } = shapeOf(s), width = stage.x1 - stage.x0;
 	const unit = Math.min(unitFor(s, width), stage.height * (stage.beside ? FILL : 1) / tall);
 	const middle = (stage.x0 + stage.x1) / 2;
-	stage.cx = stage.beside ? Math.min(stage.x1 - wide * unit / 2, middle + wide * unit * .1) : middle;
+	stage.cx = clamp(middle + stage.side * wide * unit * .1, stage.x0 + wide * unit / 2, stage.x1 - wide * unit / 2);
 	stage.radius = deep * unit;
 	stage.half = wide * unit / 2;
 	stage.high = high * unit;
@@ -174,11 +179,11 @@ function regroup() {
 		Object.assign(m, { x, z: hero.unit, y, ground: y, climbing: null });
 	}
 }
-/** With reduced motion the team stands already in place. */
+/** With reduced motion the team stands already in place; whoever is at another section stays there. */
 function pose() {
 	hero.formation = 0;
-	Object.assign(team[TEAM], { ...leadPlace(hero), arms: 0, smile: 1, yaw: .5 });
-	for (const m of team.slice(0, TEAM)) {
+	if (team[TEAM].sec === hero) Object.assign(team[TEAM], { ...leadPlace(hero), arms: 0, smile: 1, yaw: .5 });
+	for (const m of team.slice(0, TEAM)) if (m.sec === hero) {
 		const place = FORMATIONS[0][m.i], { x, y } = placeOf(hero, place);
 		Object.assign(m, { st: "on", spot: m.i, level: place[1], x, y, ground: y, z: hero.unit, smile: 1, yaw: 0 });
 	}
@@ -186,6 +191,7 @@ function pose() {
 /** The line that dates a look stands on its title. */
 function placeCaption(s) {
 	const ink = Math.min(...s.letters.map(l => l.Y - l.hy + l.pad));
+	s.caption.style.left = getComputedStyle(s.title).paddingLeft;
 	s.caption.style.top = Math.max(12, ink - s.caption.offsetHeight - s.letters[0].size * .10 - 6) + "px";
 }
 /** What a title says and how it breaks, from the page. */

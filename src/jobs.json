@@ -34,6 +34,7 @@
     },
     {
       "id": "tannico",
+      "stage": "left",
       "org": "Tannico",
       "lines": [
         "Tannico"
@@ -93,6 +94,7 @@
     },
     {
       "id": "tmw",
+      "stage": "left",
       "org": "TuttoMercatoWeb.com",
       "lines": [
         "TuttoMercato",
@@ -146,6 +148,7 @@
     },
     {
       "id": "spk",
+      "stage": "left",
       "org": "Stewed Pears Kingdom",
       "lines": [
         "Stewed Pears",

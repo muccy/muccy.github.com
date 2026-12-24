@@ -12,7 +12,7 @@ Fifteen workers build the title and a cube object of every section ("the show", 
 
 - **src/page.html**, **src/buttons.html**: the page template, `{{key}}` placeholders. `data-t` marks what changes with the language: the show swaps those elements, in page order, with the other page's
 - **src/copy.json**: every visible string, per language (`en`, `it`); both languages must have the same keys. `|` breaks a title in lines; `say_*` is what the show says while it runs
-- **src/jobs.json**: one section per job, newest first; its years decide which looks it goes through
+- **src/jobs.json**: one section per job, newest first; its years decide which looks it goes through, `stage` where its object stands on wide screens when that is not the right of the title
 - **src/sources.json**: the source of every copy key and job (CONTEXT.md and ADR-0001, then Profile.pdf)
 - **tools/build.py**: renders `index.html`, `it/index.html` and `docs/redesign/claims.md`; refuses a missing source or a forbidden term (confidential client names, the title omitted by ADR-0001, social-card meta)
 - **assets/css/site.css**: the only stylesheet, hand-written. The colours of a section, for every look it goes through, live only here (`--glass` and `--glass-end` are the two ends of a title's colour today); the materials, the red gloss of 2008 included, are in `shaders.js`. `.js` rules are for the show, `html:not(.js)` rules for the plain page

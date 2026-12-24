@@ -277,6 +277,20 @@ withSite(async (browser, origin) => {
 		assert.equal(restless, 0, `${name}: somebody is frozen half-way`);
 		await page.waitForTimeout(500);
 		await shot(page, `${name}-good`);
+		// on another size of the window or in another language everybody stays by the object, and nobody forms the pyramid over it
+		await page.evaluate(async () => { (await import("/assets/js/world.js")).world.paused = false; });
+		const strays = change => page.evaluate(async change => {
+			const { crewOf, world } = await import("/assets/js/world.js"), s = world.active, { w } = s, nap = ms => new Promise(done => setTimeout(done, ms));
+			if (change === "language") document.querySelector(".dock .language").click();
+			while (change === "language" ? document.documentElement.lang !== "it" : s.w === w && innerWidth !== w) await nap(50);
+			await nap(1000);
+			while (world.restless) await nap(50);
+			return [s.id, crewOf(s).filter(m => m.st === "on" || m.x > 0 && m.x < s.w && !m.mark).length];
+		}, change);
+		await page.setViewportSize({ width: DESKTOP.width - 120, height: DESKTOP.height });
+		assert.deepEqual(await strays("size"), ["good", 0], `${name}: after another size`);
+		assert.deepEqual(await strays("language"), ["good", 0], `${name}: after another language`);
+		await shot(page, `${name}-changed`);
 		// left alone it stops working altogether, until something happens
 		const steps = await page.evaluate(async () => {
 			const { world } = await import("/assets/js/world.js"), nap = ms => new Promise(done => setTimeout(done, ms));
@@ -392,11 +406,12 @@ withSite(async (browser, origin) => {
 				for (let t = 0; t < seconds * 1000; t += ms(world.quality)) if (govern(ms(world.quality))) return "hopeless";
 				return world.quality;
 			};
-			return [after(10, () => 16), after(30, q => 40 * q * q), after(30, () => 33), after(60, () => 400), after(60, () => 3000)];
+			return [after(10, () => 16), after(30, q => 40 * q * q), after(30, q => Math.ceil(28 * q * q / 16.7) * 16.7), after(30, () => 33), after(60, () => 400), after(60, () => 3000)];
 		});
-		const [fast, slower, saving, ...hopeless] = seen;
+		const [fast, slower, beats, saving, ...hopeless] = seen;
 		assert.equal(fast, 1, name);
 		assert.ok(slower < 1, `${name}: a machine that coarser pictures help stays at ${slower}`);
+		assert.ok(beats < 1, `${name}: a screen that shows pictures at even beats stays at ${beats}`);
 		assert.equal(saving, 1, `${name}: coarser pictures that do not help`);
 		assert.deepEqual(hopeless, ["hopeless", "hopeless"], name);
 		await close();

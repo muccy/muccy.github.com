@@ -40,6 +40,8 @@ export const sections = [...document.querySelectorAll("section")].map((el, n) =>
 	const hero = n === 0, title = $("h1, h2", el);
 	return {
 		el, n, id: el.id, hero, title, colours: coloursOf(el),
+		/** where the object is on wide screens: on the right of the title unless the page says "left" of it, or in the "middle", under it */
+		staging: el.dataset.stage || "right",
 		from: +el.dataset.from, looks: hero ? looksBetween(Infinity, Infinity) : looksBetween(+el.dataset.from, +el.dataset.to),
 		/** how many of its looks have arrived, how long ago the last did, and how far each has wiped across (0 to 1) */
 		shown: 0, since: 0, wipe: [], edges: [0, 0, 0, 0],

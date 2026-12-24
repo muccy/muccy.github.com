@@ -99,9 +99,9 @@ vec3 ground(int look, vec2 p) {
 	if (look == GLOSS) {
 		if (Pad > .5) { // the yellow notepad
 			float q = mod(p.y, 34.);
-			vec3 k = mix(vec3(1., .965, .70), vec3(.62, .76, .90), aa(abs(q - 17.) - .7) * (p.y > Floor + 40. ? .3 : .8));
-			// the margin runs outside the text, and outside the buttons beside it
-			float m = min(abs(p.x - Room.x + 8.), abs(p.x - Room.x + 3.));
+			vec3 k = mix(vec3(1., .965, .70), vec3(.62, .76, .90), aa(abs(q - 17.) - .7) * .8 * smoothstep(Floor + 90., Floor + 20., p.y)); // no lines behind the text
+			// the margin runs just outside the text
+			float x = p.x - Title.x + min(14., Title.x * .5), m = min(abs(x), abs(x + 5.));
 			return mix(k, vec3(.88, .32, .36), aa(m - .8) * .7);
 		}
 		float q = mod(p.y, 4.);

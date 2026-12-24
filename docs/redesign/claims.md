@@ -48,7 +48,8 @@ Where each visible fact comes from. Order of authority: CONTEXT.md and ADR-0001,
 | `other_lang_name` | Passa all’italiano | Switch to English | Interface text |
 | `good_title` | What I’m\|good at | Cosa so\|fare meglio | Profile.pdf Summary: 'What I'm good at' |
 | `background_title` | Background | Formazione\|e lingue | Interface text |
-| `contact_title` | Write\|to me | Scrivimi | Interface text |
+| `contact_title` | Write to me | Scrivimi | Interface text |
+| `contact_title_narrow` | Write\|to me | Scrivimi | Interface text |
 | `word_label` | Give the team a word to build | Dai al team una parola da costruire | Interface text |
 | `word_hint` | Give them a word | Dai loro una parola | Interface text |
 | `word_go` | Build it | Costruisci | Interface text |
@@ -83,6 +84,7 @@ Where each visible fact comes from. Order of authority: CONTEXT.md and ADR-0001,
 | Text | Source |
 | --- | --- |
 | name, email, LinkedIn and Medium links | Profile.pdf Contact |
+| 'Tech Lead' beside the name | CONTEXT.md 'Tech Lead' |
 | meta keywords | Profile.pdf Summary skills (iOS, Swift, Objective-C, Flutter, Dart, mobile architecture) and headline (Tech Lead); iOS kept as a keyword per ADR-0001 |
 | JSON-LD jobTitle | CONTEXT.md 'Tech Lead' |
 | JSON-LD worksFor and address | CONTEXT.md 'Imagonist (Zucchetti Group)'; Profile.pdf Summary 'Milan' |

@@ -171,10 +171,12 @@ def render_jobs(work, lang):
         narrow = job.get("lines_narrow")
         if narrow:
             spaced(name, narrow)
+        # where the object stands on wide screens, when that is not the right (assets/js/world.js)
+        stage = f' data-stage="{job["stage"]}"' if "stage" in job else ""
         earlier = f' <small>{text(job["earlier"])}</small>' if "earlier" in job else ""
         story = "".join(f"<p>{typeset(p, lang)}</p>" for p in job["story"][lang])
         sections.append(
-            f'<section class="job" id="{job["id"]}" data-from="{job["from"]}" data-to="{end}">\n'
+            f'<section class="job" id="{job["id"]}" data-from="{job["from"]}" data-to="{end}"{stage}>\n'
             f'{heading(job["id"], spaced(name, job["lines"]), narrow)}\n'
             f"{still(job['id'])}\n"
             f'<div class="body"><div class="role" data-t="{job["id"]}_role"><h3>{text(job["role"])}</h3> <small>{text(job["when"])}</small>{earlier}</div>\n'
@@ -202,6 +204,8 @@ def render_jsonld(copy):
     person = {
         "@context": "https://schema.org",
         "@type": "Person",
+        # the same on both pages: one person, described twice
+        "@id": "https://www.muccy.it/#person",
         "name": "Marco Muccinelli",
         "jobTitle": "Tech Lead",
         "description": copy["jsonld_description"],
