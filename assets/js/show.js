@@ -1,12 +1,12 @@
 // One instant of the whole show: where the reader is, which look each section wears, what the team is doing.
-import { $, calm, clamp, ease, toward, wide } from "./util.js";
+import { $, calm, clamp, ease, setCalm, toward, wide } from "./util.js";
 import { GLASS, arrivalYear } from "./looks.js";
 import { say } from "./say.js";
-import { TEAM, hand, hero, lettersOut, membersOut, missing, sections, team, world } from "./world.js";
-import { turn } from "./stage.js";
+import { TEAM, hand, hero, lettersOut, membersOut, missing, sections, release, team, world } from "./world.js";
+import { inPlace, layout, turn } from "./stage.js";
 import { moveLetter, shreds, strike } from "./letters.js";
-import { moveCube, spread } from "./cubes.js";
-import { act, summon } from "./crew.js";
+import { moveCube, pushApart } from "./cubes.js";
+import { moveWorker, resettle, summon } from "./crew.js";
 import { moveObject } from "./acts.js";
 
 /** The physics goes in steps of at most this, however slow the screen is. */
@@ -35,7 +35,7 @@ function choose(s, top, dt) {
 }
 /** The line that dates the look; a section that only knows today's needs none. */
 function date(s) {
-	const look = s.looks[s.shown - 1], silent = calm || !s.shown || s.looks[0] === GLASS;
+	const look = s.looks[s.shown - 1], silent = !s.shown || s.looks[0] === GLASS;
 	s.caption.classList.toggle("on", !silent);
 	if (silent) return;
 	const line = look === GLASS ? say("era_today") : say("era", s.shown === 1 ? Math.floor(s.from) : arrivalYear(look));
@@ -140,7 +140,7 @@ export function step(dt) {
 	const { active } = world, n = Math.ceil(dt / STEP), q = dt / n;
 	for (let i = 0; i < n; i++) {
 		summon(active);
-		for (const m of team) act(m, q);
+		for (const m of team) moveWorker(m, q);
 		for (const s of sections) if (s.visible || s === active) {
 			for (const l of s.letters) moveLetter(s, l, q);
 			for (const b of s.cubes) moveCube(s, b, q);
@@ -149,7 +149,7 @@ export function step(dt) {
 	}
 	for (const shred of shreds) shred.t += dt / .4;
 	while (shreds[0]?.t > 1) shreds.shift();
-	for (const s of sections) if (s.cubes.length) { s.yaw = turn(s); moveObject(s, s.visible ? dt : 0, s.yaw); spread(s); }
+	for (const s of sections) if (s.cubes.length) { s.yaw = turn(s); moveObject(s, s.visible ? dt : 0, s.yaw); pushApart(s); }
 	finish(active);
 	for (const s of sections) celebrate(s, dt);
 	const text = status();
@@ -164,4 +164,26 @@ export function settle() {
 	for (let i = 0; i < 180; i++) step(1 / 60);
 	world.time = time;
 	world.restless = false;
+}
+
+const RESTING = { st: "set", by: null, z: 0, rx: 0, ry: 0, rz: 0, flash: 0 };
+/** Nothing moves by itself any more: whatever was going on is found done, and everybody in place. */
+export function freeze() {
+	setCalm(true);
+	shreds.length = 0;
+	world.sway = 0;
+	for (const s of sections) {
+		Object.assign(s, { act: null, party: 0, wave: 0, pause: 0, dawn: 1, shown: s.looks.length });
+		s.wipe.fill(1);
+		for (const l of s.letters) Object.assign(l, RESTING, { x: l.X, y: l.Y, k: 1, to: 1, swelling: 0, slot: 0, empty: 0, shear: 0, shearing: 0, squash: 0, squashing: 0 });
+		for (const b of s.cubes) Object.assign(b, RESTING);
+	}
+	for (const m of team) { release(m); m.sec = hero; }
+	inPlace(layout);
+	resettle();
+}
+/** Everything goes on from where it is. */
+export function thaw() {
+	setCalm(false);
+	resettle();
 }

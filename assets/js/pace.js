@@ -5,7 +5,7 @@ import { world } from "./world.js";
  * On a machine that cannot keep up the pictures get coarser, unless that does not help: a browser may be saving power.
  * Where even that is a slide show, usually for want of a graphics card, the plain page is better. Times are milliseconds per picture.
  */
-const SLOW = 24, HOPELESS = 110, COARSEST = .5;
+const SLOW = 24, HOPELESS = 75, COARSEST = .5;
 const SAMPLE = { pictures: 45, time: 1800, least: 4 };
 let sample = [], sum = 0, before = 0, kept = 1, settled = false;
 

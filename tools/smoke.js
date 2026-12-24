@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict"), path = require("node:path");
 const { running, withSite } = require("./browser.js");
 
-const DESKTOP = { width: 1440, height: 900 }, TABLET = { width: 700, height: 900 }, PHONE = { width: 390, height: 844 }, SMALL = { width: 320, height: 568 };
+const DESKTOP = { width: 1440, height: 900 }, TABLET = { width: 700, height: 900 }, PHONE = { width: 390, height: 844 }, SMALL = { width: 320, height: 568 }, LARGE = { width: 1728, height: 1117 };
 const { SHOTS } = process.env;
 
 withSite(async (browser, origin) => {
@@ -97,6 +97,22 @@ withSite(async (browser, origin) => {
 	for (const [lang, address] of [["en", "/"], ["it", "/it/"]]) for (const [size, viewport] of [["desktop", DESKTOP], ["phone", PHONE], ["tablet", TABLET]])
 		await run(`show-${lang}-${size}`, name => show(name, address, viewport));
 
+	// the most pixels the show ever draws: a large window of a sharp screen
+	await run("large", async name => {
+		const { page, wrong, close } = await visit("/it/", { viewport: LARGE, deviceScaleFactor: 2 });
+		await running(page);
+		for (const id of ["top", "imagonist"]) {
+			await goTo(page, id);
+			await sharp(page, id);
+			assert.equal((await play(page, 34)).missing, 0, `${name} ${id}: not built`);
+			await shot(page, `${name}-${id}`);
+		}
+		assert.ok(await fits(page), `${name}: wider than the window`);
+		assert.deepEqual(wrong, [], name);
+		await close();
+		console.log("ok", name);
+	});
+
 	for (const [lang, address] of [["en", "/"], ["it", "/it/"]]) for (const [size, viewport] of [["desktop", DESKTOP], ["phone", PHONE]])
 		await run(`plain-${lang}-${size}`, async name => assert.deepEqual(await plainNoScript(name, address, viewport), []));
 
@@ -156,6 +172,9 @@ withSite(async (browser, origin) => {
 		assert.equal(await page.locator("canvas, .era").count(), 0, `${name}: the show has started anyway`);
 		await close();
 	});
+	await run("fallback-no-worker", name => plain(name, "/", {}, page => page.addInitScript(() => {
+		window.Worker = class extends EventTarget { postMessage() { setTimeout(() => this.onerror?.(new Event("error"))); } terminate() {} };
+	})));
 	await run("fallback-no-font", name => plain(name, "/", {}, page => page.route("**/roboto-flex-black-60.woff2", route => route.abort())));
 
 	// whatever fails while the show ends, the plain page comes back
@@ -184,20 +203,27 @@ withSite(async (browser, origin) => {
 		const still = async () => { await running(page); await play(page, 0); };
 		await still();
 		await goTo(page, "fascino");
-		// the place is kept once the page has been still for a while (main.js)
-		await page.waitForFunction(() => history.state?.reading);
-		const place = () => page.evaluate(() => document.querySelector("#fascino .body").getBoundingClientRect().top);
-		const calm = () => page.evaluate(async () => (await import("/assets/js/util.js")).calm);
-		const before = await place();
-		assert.equal(await calm(), false, name);
+		await page.evaluate(() => { document.querySelector(".dock .sound").click(); });
+		const state = () => page.evaluate(async () => {
+			const { calm } = await import("/assets/js/util.js"), { isOn } = await import("/assets/js/sound.js");
+			return { calm, sound: isOn(), focused: document.activeElement.matches(".dock .motion"), top: document.querySelector("#fascino .body").getBoundingClientRect().top };
+		});
+		const button = page.locator(".dock .motion"), before = await state();
+		assert.equal(before.calm, false, name);
+		await play(page, .1);
+		await button.waitFor({ state: "visible" });
+		await button.focus();
 		for (const stopped of [true, false]) {
-			await Promise.all([page.waitForEvent("load"), page.locator(".dock .motion").dispatchEvent("click")]);
-			await still();
-			assert.equal(await calm(), stopped, name);
-			assert.ok(Math.abs(await place() - before) < 4, `${name}: the reader has lost the place`);
+			await page.keyboard.press("Enter");
+			assert.equal((await play(page, stopped ? 3 : 14)).missing, 0, `${name}: something is not in its place`);
+			const now = await state();
+			assert.deepEqual([now.calm, now.sound, now.focused], [stopped, true, true], name);
+			assert.ok(Math.abs(now.top - before.top) < 4, `${name}: the reader has lost the place`);
 			await sharp(page, "fascino");
-			await play(page, stopped ? .1 : 14);
+			await play(page, .1);
 			await shot(page, `${name}-${stopped ? "stopped" : "started"}`);
+			// the choice holds on the next page as well
+			assert.equal(await page.evaluate(() => sessionStorage.getItem("calm")), String(stopped), name);
 		}
 		assert.deepEqual(wrong, [], name);
 		await close();
@@ -266,7 +292,7 @@ withSite(async (browser, origin) => {
 			const { page, wrong, close } = await visit("/", { viewport });
 			await running(page);
 			await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-			await page.waitForFunction(async () => (await import("/assets/js/world.js")).world.active.id === "contact");
+			await page.evaluate(async () => { const { world } = await import("/assets/js/world.js"); while (world.active.id !== "contact") await new Promise(done => setTimeout(done, 30)); });
 			const before = await reading(page), same = async what => { const now = await reading(page); assert.ok(Math.abs(now - before) < 40, `${name} ${viewport.width}: ${what} moved the text from ${before} to ${now}`); };
 			// on a phone the buttons are there only for whoever scrolls back
 			await page.locator(".dock .language").evaluate(link => link.click());
@@ -301,6 +327,13 @@ withSite(async (browser, origin) => {
 			await page.waitForTimeout(500);
 			const now = await where();
 			assert.ok(Math.abs(now - before) < 40, `${name} ${viewport.width} ${address}: the text went from ${before} to ${now}`);
+			// started again right after a scroll, it does not go back to the place that was read before
+			await page.evaluate(() => { document.querySelector("#tannico .body").scrollIntoView({ block: "center", behavior: "instant" }); });
+			await page.waitForTimeout(100);
+			await page.evaluate(() => sessionStorage.clear());
+			await page.reload();
+			await running(page);
+			assert.ok(await page.evaluate(() => { const { top, bottom } = document.querySelector("#tannico").getBoundingClientRect(); return top < innerHeight && bottom > 0; }), `${name} ${viewport.width} ${address}: back at an old place`);
 			assert.deepEqual(wrong, [], name);
 			await close();
 		}

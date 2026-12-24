@@ -1,10 +1,8 @@
 // What cubes do by themselves: they ride on a head, fly to their place, fall, and never lie inside each other.
 import { clamp, mix, random, toward } from "./util.js";
 import { noise } from "./sound.js";
-import { inRoom } from "./world.js";
+import { GRAVITY, inRoom } from "./world.js";
 import { seat } from "./acts.js";
-
-const GRAVITY = 2300;
 
 /** Knocks out the cubes around a point of the canvas; the team puts them back. */
 export function blast(s, x, y) {
@@ -64,7 +62,7 @@ export function moveCube(s, b, dt) {
 }
 
 /** Cubes on the floor push each other apart, and out of the lane where the team walks. */
-export function spread(s) {
+export function pushApart(s) {
 	const lying = s.cubes.filter(b => b.st === "fall" && b.rest > 0), gap = s.cube * 2.35, margin = s.cube * 1.3;
 	for (const [i, a] of lying.entries()) {
 		a.z = Math.max(a.z, Math.min(a.z + 3, s.unit * 1.25));

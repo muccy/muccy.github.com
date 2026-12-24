@@ -82,16 +82,18 @@ input::placeholder { color: color-mix(in srgb, var(--ink) 62%, transparent); opa
 button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font: inherit; white-space: nowrap; cursor: pointer; }
 .buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; }
 .status { min-height: 1.45em; margin-right: 6px; text-align: right; font-variant-numeric: tabular-nums; }
-.round { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border-radius: 99px; background: var(--card); color: var(--ink); transition: background .15s, color .15s; }
-.round[hidden] { display: none; }
+.round { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border-radius: 99px; background: var(--card); color: var(--ink); transition: background .15s, color .15s, box-shadow .15s; }
 .round:focus-visible { border-radius: 99px; }
-.round:hover, .round[aria-pressed=true] { background: var(--ink); color: #fff; }
+.round[aria-pressed=true] { background: var(--ink); color: #fff; }
+/* a finger leaves its hover behind: only a mouse has one, and it does not look like a sound that is on */
+@media (hover: hover) { .round:hover { box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--card); } }
 .round .waves, .round[aria-pressed=true] .cross { display: none; }
 .round[aria-pressed=true] .waves { display: inline; }
 .motion:not(.stopped) .play, .motion.stopped .pause { display: none; }
 /* The same buttons, once the first page has scrolled away */
 .dock { position: fixed; right: var(--gutter); bottom: 18px; z-index: 9; display: flex; gap: 8px; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
-.dock:is(.on, :hover, :focus-within) { opacity: 1; visibility: visible; }
+.dock:is(.on, :has(:focus-visible)) { opacity: 1; visibility: visible; }
+@media (hover: hover) { .dock:hover { opacity: 1; visibility: visible; } }
 
 @media (min-width: 1000px), (min-width: 700px) and (max-height: 520px) {
 	/* the team works on the right (util.js has the same condition), the text stands on the left between the title and the floor */
@@ -162,6 +164,8 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	header { font-size: clamp(13px, 3.72vw, 17px); }
 	nav { gap: .8em; }
 	.role, .story { grid-column: 1 / 13; }
+	/* beside the buttons: the height it leaves is for the title */
+	.js .status { order: 1; flex: 1; min-height: 0; margin: 0 0 0 4px; line-height: 1.25; }
 	/* on a short line "pretty" leaves gaps worse than what it mends */
 	:is(.lede, .story, .points li, .facts dd) { text-wrap: wrap; }
 	.more span { flex-basis: 100%; }

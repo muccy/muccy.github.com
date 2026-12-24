@@ -97,7 +97,7 @@ export const THINGS = {
 	contact: () => [
 		...carve(-7, 7, 0, 9, 0, 0, (x, y) => {
 			const fold = 8 - Math.round(Math.abs(Math.abs(x) - 7) * .72);
-			return Math.abs(x) <= 1 && y > 1 && y < 5 && !(Math.abs(x) === 1 && y === 2) && !(x === 0 && y === 4) ? "R" : y === fold ? "P" : y > fold ? "C" : "W";
+			return Math.abs(x) <= 2 && Math.abs(y - 4) <= 2 && !(Math.abs(x) === 2 && Math.abs(y - 4) === 2) ? "R" : y === fold ? "P" : y > fold ? "C" : "W";
 		}),
 		...carve(-7, 7, 0, 9, -1, -1, (x, y) => (Math.abs(x) > 5 || y > 7 || y < 2) && "W"),
 	],

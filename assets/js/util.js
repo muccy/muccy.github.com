@@ -12,11 +12,12 @@ export const idle = () => new Promise(done => window.requestIdleCallback ? reque
 /** The visitor asked for less motion, in the settings of the system or with the button of the page: everything stands already in its place. */
 const CHOICE = "calm";
 function chosen() { try { return sessionStorage.getItem(CHOICE); } catch { return null; } }
-/** Whether a choice would be kept until the page starts again. */
-export const canChoose = (() => { try { return !!sessionStorage; } catch { return false; } })();
-export const calm = (chosen() ?? String(matchMedia("(prefers-reduced-motion: reduce)").matches)) === "true";
-/** Stops everything that moves, or lets it move again, for this visit. */
-export const chooseCalm = calm => sessionStorage.setItem(CHOICE, calm);
+export let calm = (chosen() ?? String(matchMedia("(prefers-reduced-motion: reduce)").matches)) === "true";
+/** Whoever is calm finds everything already there: use freeze and thaw (show.js), which see to that. */
+export function setCalm(now) { calm = now; }
+/** What the visitor chose with the button holds for the whole visit, where the browser keeps anything. */
+export function rememberCalm() { try { sessionStorage.setItem(CHOICE, calm); } catch { /* then it holds for this page */ } }
+export const hasChosen = () => chosen() !== null;
 /** Too narrow for an object beside its title: the same condition as in site.css. */
 const small = matchMedia("(max-width: 760px), (max-width: 900px) and (orientation: portrait)");
 export const narrow = () => small.matches;

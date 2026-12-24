@@ -1,5 +1,5 @@
 // The visitor's hands: touching letters makes them ring, a tap knocks things down, and the form asks for another word.
-import { $, calm, canChoose, chooseCalm, clamp } from "./util.js";
+import { $, calm, clamp, rememberCalm } from "./util.js";
 import { isOn, toggle } from "./sound.js";
 import { say } from "./say.js";
 import { crewOf, hand, hero, release, sections, team } from "./world.js";
@@ -8,6 +8,7 @@ import { hurt, pop, strike } from "./letters.js";
 import { blast } from "./cubes.js";
 import { act } from "./acts.js";
 import { topple } from "./crew.js";
+import { freeze, thaw } from "./show.js";
 
 /** Whether a point of the section is on its object. */
 const onObject = (s, x, y) => s.cubes.some(b => b.st === "set" && b.seen && Math.abs(b.seen[0] - x) < s.cube * 1.4 && Math.abs(b.seen[1] - y) < s.cube * 1.6);
@@ -87,16 +88,15 @@ export function label() {
 		button.title = say(isOn() ? "sound_on" : "sound_off");
 	}
 	for (const button of buttons(".motion")) {
-		button.hidden = !canChoose;
 		button.classList.toggle("stopped", calm);
 		button.title = say(calm ? "motion_on" : "motion_off");
 		button.setAttribute("aria-label", button.title);
 	}
 }
-/** Everything stands differently when nothing moves: the page starts again, at the same words (main.js). */
 function changeMotion() {
-	chooseCalm(!calm);
-	location.reload();
+	if (calm) thaw(); else freeze();
+	rememberCalm();
+	label();
 }
 
 /** The form and the sound answer at once, though a word waits for the show to have started; everything else can only be touched then. */
@@ -112,6 +112,6 @@ export function listen(started, signal) {
 	// asked before there was anybody to listen (src/page.html)
 	if (window.asked) build();
 	for (const button of buttons(".sound")) button.addEventListener("click", () => { toggle(); label(); });
-	for (const button of buttons(".motion")) button.addEventListener("click", changeMotion);
+	for (const button of buttons(".motion")) button.addEventListener("click", () => started.then(changeMotion));
 	label();
 }

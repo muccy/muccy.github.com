@@ -9,14 +9,14 @@ const ruler = document.createElement("canvas").getContext("2d");
 const leading = lines => lines.slice(0, -1).some(line => /[gjpqyQ,]/.test(line)) ? 1 : .86;
 export const fontOf = (size, face) => `${size}px "${face}"`;
 
-/** The lines of a title share one letter width and one size: the widest cut that is as big as the box, and "most", allow. */
+/** The lines of a title share one letter width and one size: the widest cut that is as big as the box, and "most", allow; ink is the area it covers. */
 export function fit(lines, width, height, most = Infinity) {
 	let best = null;
 	for (const face of FACES) {
 		ruler.font = fontOf(100, face);
-		const longest = Math.max(...lines.map(line => ruler.measureText(line).width));
+		const widths = lines.map(line => ruler.measureText(line).width), longest = Math.max(...widths);
 		const size = Math.min(width / longest * 100, height / lines.length / leading(lines), most);
-		if (!best || size > best.size * 1.02) best = { face, size };
+		if (!best || size > best.size * 1.02) best = { face, size, ink: size * size * widths.reduce((a, b) => a + b) };
 	}
 	return best;
 }
@@ -111,9 +111,10 @@ function grind(pixels, W, H, k) {
 	if (!mill) {
 		mill = thread(`const clamp = ${clamp}; ${distanceLine} ${distances} ${solid}
 			onmessage = ({ data }) => { const out = solid(...data); postMessage(out, [out.buffer]); }`);
-		mill.onmessage = e => orders.shift()(e.data);
+		mill.onmessage = e => orders.shift().done(e.data);
+		mill.onerror = () => { for (const { fail } of orders.splice(0)) fail(Error("no letters")); };
 	}
-	const answer = new Promise(done => orders.push(done));
+	const answer = new Promise((done, fail) => orders.push({ done, fail }));
 	mill.postMessage([pixels, W, H, k], [pixels.buffer]);
 	return answer;
 }

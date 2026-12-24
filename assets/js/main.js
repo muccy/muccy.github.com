@@ -1,16 +1,16 @@
 // Starts the show, keeps it running, and gives the plain page back if anything goes wrong.
-import { $, calm, frame, idle } from "./util.js";
-import { boot, canvas, drawn, rehearse } from "./gpu.js";
+import { $, calm, frame, hasChosen, idle } from "./util.js";
+import { boot, canvas, drawn, gl, rehearse } from "./gpu.js";
 import { FACES, cut, fontOf } from "./glyphs.js";
 import { learn } from "./say.js";
 import { hand, hero, sections, world } from "./world.js";
 import { inPlace, layout, readAgain, reading } from "./stage.js";
 import { resettle } from "./crew.js";
-import { quiet, settle, status, step } from "./show.js";
+import { freeze, quiet, settle, status, step, thaw } from "./show.js";
 import { compose, density, paint } from "./paint.js";
 import { forget, govern } from "./pace.js";
 import { trace } from "./pen.js";
-import { listen } from "./hands.js";
+import { label, listen } from "./hands.js";
 import { hush } from "./sound.js";
 import { listenToLanguage } from "./language.js";
 
@@ -61,7 +61,7 @@ async function prepare() {
 /** With reduced motion nothing moves by itself: a picture equal to the last one is not drawn again. */
 let last = "";
 function changed() {
-	if (!calm) return true;
+	if (!calm) { last = ""; return true; }
 	const now = [world.active.id, scrollY, innerWidth, innerHeight, hand.x, hand.y, world.sway.toFixed(3), world.word, world.quality, ...sections.map(s => s.atlas ? !s.cutting : "")].join();
 	return now !== last && (last = now, true);
 }
@@ -100,8 +100,8 @@ function watch() {
 	/** A page in the background gets no graphics card: only the time in front of the reader counts. */
 	const wait = () => { clearTimeout(patience); if (lost && !document.hidden) patience = setTimeout(stop, PATIENCE); };
 	document.addEventListener("visibilitychange", () => { forget(); hush(document.hidden); wait(); }, { signal });
-	// everything stands differently with reduced motion
-	matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => location.reload(), { signal });
+	// the visitor's own choice, made with the button, comes before that of the system
+	matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", ({ matches }) => { if (!hasChosen()) { (matches ? freeze : thaw)(); label(); } }, { signal });
 	canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); world.paused = lost = true; wait(); });
 	canvas.addEventListener("webglcontextrestored", async () => {
 		lost = false;
@@ -113,18 +113,21 @@ function watch() {
 	});
 }
 
-/** Milliseconds without scrolling after which the page counts as being read; browsers refuse a page that writes its history too often. */
-const HALT = 400;
-/** Keeps the words being read with the page's place in the history: once the page is going away it is too late. */
+/** Milliseconds between two notes of the reader's place: browsers refuse a page that writes its history too often. */
+const NOTE = 400;
+/** Keeps the words being read with the page's place in the history, as soon as they change: once the page is going away it is too late. */
 function remember() {
-	let halt;
-	addEventListener("scroll", () => {
-		clearTimeout(halt);
-		halt = setTimeout(() => history.replaceState(scrollY > 0 ? { reading: reading() } : null, ""), HALT);
-	}, { passive: true });
+	let resting, moved = false;
+	const note = () => {
+		moved = false;
+		history.replaceState(scrollY > 0 ? { reading: reading() } : null, "");
+		resting = setTimeout(() => { resting = 0; if (moved) note(); }, NOTE);
+	};
+	addEventListener("scroll", () => { if (resting) moved = true; else note(); }, { passive: true });
 }
 
 async function start() {
+	if (!gl) throw Error("no WebGL2");
 	learn();
 	let begin;
 	// before anything that can take long: whoever is quick is not left without an answer

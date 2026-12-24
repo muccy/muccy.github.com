@@ -6,6 +6,8 @@ import { coloursOf, looksBetween } from "./looks.js";
 export const TEAM = 15;
 /** The eye is this far in front of the letters and this high above the floor. */
 export const DISTANCE = 2300, EYE = 1380;
+/** How fast whatever is dropped gets faster, in pixels per second, each second. */
+export const GRAVITY = 2300;
 
 export const world = {
 	/** seconds since the show began, and length of the last frame */
@@ -41,6 +43,8 @@ export const sections = [...document.querySelectorAll("section")].map((el, n) =>
 		shown: 0, since: 0, wipe: [], edges: [0, 0, 0, 0],
 		/** size: of the title's letters; no other title is bigger than the first page's on a phone */
 		letters: [], cubes: [], stuffing: [], size: 0,
+		/** the side of a cell of the object, and half the side of the cube in it */
+		cell: 0, cube: 0,
 		/** the object: where it stands, how far into its act it is, how long until the next and how many it has done, how much of its leap there is room for, which cells the light knows of */
 		pose: null, act: null, rest: 0, acts: 0, leap: 1, grid: null, filled: "",
 		/** which formation the team makes; how much of the studio's light is on */

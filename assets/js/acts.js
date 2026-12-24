@@ -65,7 +65,7 @@ const REST = 9, ENCORES = 2;
 export function act(s) {
 	if (calm || !s.built || s.act !== null || !s.cubes.length) return;
 	s.act = 0;
-	s.leap = headroom(s, ACTS[s.id], s.cube / .485);
+	s.leap = headroom(s, ACTS[s.id], s.cell);
 }
 
 /** The least distance of an act from the upper edge of its section, in pixels. */
@@ -83,7 +83,7 @@ function headroom(s, { peak, tilt = 0 }, size) {
 const STILL = { up: 0, roll: 0, pitch: 0, yaw: 0 };
 /** Moves the act on and works out where the object stands: its rotation, and the point of the floor its cubes are counted from. */
 export function moveObject(s, dt, turn) {
-	const script = ACTS[s.id], size = s.cube / .485;
+	const script = ACTS[s.id], size = s.cell;
 	if (!s.built) { s.act = null; s.rest = 1.6; s.acts = 0; } else if (s.act === null && s === world.active && s.acts < ENCORES && (s.rest -= dt) < 0) act(s);
 	if (s.act !== null) {
 		const before = s.act;
@@ -105,6 +105,6 @@ export function moveObject(s, dt, turn) {
 }
 /** Where a cube belongs right now. */
 export function seat(s, b) {
-	const { matrix, origin } = s.pose, size = s.cube / .485, [dx, dy, dz] = b.live || [0, 0, 0], local = [b.X + dx * size, b.Y - dy * size, b.Z + dz * size];
+	const { matrix, origin } = s.pose, size = s.cell, [dx, dy, dz] = b.live || [0, 0, 0], local = [b.X + dx * size, b.Y - dy * size, b.Z + dz * size];
 	return origin.map((v, i) => v + matrix[0][i] * local[0] + matrix[1][i] * local[1] + matrix[2][i] * local[2]);
 }

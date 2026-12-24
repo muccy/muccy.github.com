@@ -39,7 +39,10 @@ async function withSite(task) {
 /** Resolves once the pen has finished and the show has begun. */
 const running = page => page.evaluate(async () => {
 	const { world } = await import("/assets/js/world.js");
-	while (world.time < .1) await new Promise(done => setTimeout(done, 100));
+	while (world.time < .1) {
+		if (!document.documentElement.classList.contains("js")) throw Error("the page has gone back to its plain self");
+		await new Promise(done => setTimeout(done, 100));
+	}
 });
 
 module.exports = { ROOT, running, withSite };

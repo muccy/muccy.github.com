@@ -14,6 +14,9 @@
 // In the functions: p a point of the canvas, q one of the shape, n its normal, ro and rd the ray in the shape's own
 // space, rw the ray in the room, cov how much of the pixel is covered, k the colour so far.
 
+/** What a rectangle can be. HOLLOW: the place of a letter that is not there yet. */
+export const KIND = { GROUND: 0, LETTER: 1, WORKER: 2, LETTER_ON_FLOOR: 3, LETTER_ON_WALL: 4, SOFT_SHADOW: 5, HOLLOW: 6, CUBE: 7, OBJECT_ON_FLOOR: 8 };
+
 export const VERTEX = `#version 300 es
 layout(location = 0) in vec2 a;
 layout(location = 1) in vec4 r;
@@ -63,7 +66,7 @@ uniform sampler2D Atlas;
 flat in vec4 place, size, extra, state, more;
 flat in mat3 Turn;
 const int BLUEPRINT = 0, GLOSS = 1, FLAT = 2, BOLD = 3, GLASS = 4;
-const int GROUND = 0, LETTER = 1, WORKER = 2, LETTER_ON_FLOOR = 3, LETTER_ON_WALL = 4, SOFT_SHADOW = 5, CUBE = 7, OBJECT_ON_FLOOR = 8;
+const int ${Object.entries(KIND).map(([name, value]) => `${name} = ${value}`).join(", ")};
 const vec3 INK = vec3(.133, .024, .18), SUN = vec3(-.36, -.83, .43), FALL = vec3(.30, 1., -.42);
 int era(float x) {
 	return x < Edges.w ? GLASS : x < Edges.z ? BOLD : x < Edges.y ? FLAT : x < Edges.x ? GLOSS : BLUEPRINT;
@@ -199,21 +202,31 @@ vec3 gel(vec3 n, vec3 rd, vec3 deep, vec3 mid, vec3 bright, float rim) {
 	q = mix(q, deep * .7, rim * .55);
 	return mix(q, vec3(1., .95, .96), min(1., mirror(reflect(rd, n))));
 }
-/** Coloured glass: dark where it is seen edge on, glowing where the light that came in from above gathers. */
+/** What is behind the glass, seen through its colour: the light of the studio falls across the whole title in slanting beams, one broad and one thin, and between them comes the colour of the title's other end. They move a little with the hand. */
+vec3 beams(vec2 p, vec3 col, vec3 other, float much) {
+	float x = fract((p.x * .62 + p.y * .78 + (Hand.x / Room.x - .5) * 90.) / (size.z * 15. + 70.));
+	vec3 k = mix(col, other, .36 * much * smoothstep(.02, .10, x) * smoothstep(.46, .30, x));
+	float broad = smoothstep(.50, .53, x) * smoothstep(.76, .73, x), thin = smoothstep(.81, .825, x) * smoothstep(.875, .86, x);
+	return mix(k, mix(min(col * 1.2 + .06, vec3(1)), vec3(1), .42), max(broad * .85, thin) * much);
+}
+/** Coloured glass, thick and clear: like a lens it bends what is behind it, each colour a little differently, and gathers the light at its lower edge. */
 vec3 glass(vec3 n, vec3 rd, vec2 p, vec3 col, float rim) {
 	float f = max(dot(n, -rd), 0.);
-	vec3 deep = col * col * .62;
-	vec3 q = mix(deep, col, smoothstep(.10, .80, f));
-	float gather = pow(clamp(.5 + .5 * dot(n, normalize(vec3(.38, .86, .12))), 0., 1.), 2.6);
-	// a colour that is light by itself glows less, or it would fade into the sky
-	float glow = 1. - .75 * smoothstep(.10, .24, dot(col * col, vec3(.21, .72, .07)));
-	q = mix(q, mix(col, vec3(1), .46) * mix(vec3(1), Sky, .25), gather * .80 * glow * smoothstep(.08, .5, f));
-	q += col * .22 * glow * smoothstep(.75, 1., f);
-	q = mix(q, studio(p - n.xy * 30.), .10);
-	q = mix(q, mix(Sky, vec3(1), .6), pow(1. - f, 4.) * .55);
+	vec2 k = -n.xy * size.z * 4.2;
+	vec3 other = GlassEnd + Glass - col;
+	// small letters have no room for as much, and on the walls it would only show how coarse their field is
+	float much = mix(.55, 1., smoothstep(4., 9., size.z)) * smoothstep(.30, .62, f);
+	vec3 q = vec3(beams(p + k * .88, col, other, much).r, beams(p + k, col, other, much).g, beams(p + k * 1.12, col, other, much).b);
+	// seen edge on, one looks through more of it
+	vec3 deep = col * col * .70;
+	q = mix(deep, q, smoothstep(.08, .50, f));
+	// the light that entered from above comes out below
+	float gather = pow(clamp(dot(n, normalize(vec3(.30, .86, .42))), 0., 1.), 5.);
+	q = mix(q, mix(col, vec3(1), .74), gather * .80);
+	q = mix(q, mix(Sky, vec3(1), .7), pow(1. - f, 3.) * .55);
 	// the lamps come last: a dark edge over them would leave grey chips
-	q = mix(q, deep * .75, rim * .5);
-	return mix(q, vec3(1), min(1., mirror(reflect(rd, n))) * .94);
+	q = mix(q, deep * .75, rim * .60);
+	return mix(q, vec3(1), min(1., mirror(reflect(rd, n))) * mix(.45, .94, smoothstep(3.5, 7., size.z)));
 }
 
 vec4 letter(vec2 p, int look) {
@@ -426,7 +439,7 @@ vec4 worker(vec2 p, int look) {
 		vec2 k = q2.xy - vec2(.100 * sd, .530), pu = k - vec2(more.y * .030 - .008 * sd, state.z * .028);
 		// cheeks push the lower edge up in a smile; a closed lid comes down to it
 		float cheek = mix(-.13, -.062, extra.y), low = cheek - k.x * k.x * 3.;
-		float lid = mix(.12, max(cheek, -.088) + .004, more.z) - k.x * k.x * 4.;
+		float lid = mix(.12, max(cheek, -.088) + .004, more.z) - k.x * k.x * mix(4., 16., 4. * more.z * (1. - more.z));
 		float white = (length(k / vec2(.076, .094)) - 1.) * .082, open = max(white, max(k.y - lid, low - k.y));
 		col = mix(col, vec3(.98, .98, 1.), smoothstep(px, -px, open));
 		if (open < 0.) pt = EYE;
@@ -448,7 +461,8 @@ vec4 worker(vec2 p, int look) {
 	}
 	float f = max(dot(nw, -rw), 0.), di = dot(nw, SUN) * .5 + .5;
 	if (look == BLUEPRINT) return vec4(mix(INK, pt == BOOT || col == INK ? INK : pt == EYE ? col : vec3(1), smoothstep(.22, .34, f)), 1) * cov;
-	if (look == FLAT) return vec4(col, 1) * cov;
+	// without shading a white glove would melt into a white helmet
+	if (look == FLAT) return vec4(col * (pt == GLOVE ? vec3(.84, .85, .95) : vec3(1)), 1) * cov;
 	if (look == BOLD) return vec4(mix(col * vec3(.42, .42, .62), col, smoothstep(.50, .54, di)), 1) * cov;
 	// soft vinyl: the shade is a deeper blue, not a grey one, and the floor sends its colour back up
 	float under = mix(.45, 1., smoothstep(.0, .13, abs(q2.y - .655) + step(.66, q2.y))), low = mix(.55, 1., smoothstep(.0, .30, q2.y));

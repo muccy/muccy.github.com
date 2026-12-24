@@ -19,7 +19,7 @@ Where each visible fact comes from. Order of authority: CONTEXT.md and ADR-0001,
 | `nav_label` | Sections | Sezioni | Interface text |
 | `nav_contact` | Contact | Contatti | Interface text |
 | `hero_line1` | From spec | Dalla specifica | Profile.pdf headline: 'building products from spec to production' |
-| `hero_line2` | to production. | alla produzione. | Profile.pdf headline: 'building products from spec to production' |
+| `hero_line2` | to production | alla produzione | Profile.pdf headline: 'building products from spec to production' |
 | `hero_lede` | I’m Marco Muccinelli, a hands-on Tech Lead across iOS, Flutter, web and backend. I lead a team of 15 that ships for 20+ quick-service restaurant brands, and I’ve been building mobile apps since 2008. | Sono Marco Muccinelli, Tech Lead hands-on su iOS, Flutter, web e backend. Guido un team di 15 persone che sviluppa per oltre 20 marchi della ristorazione veloce, e realizzo app mobile dal 2008. | Profile.pdf name and headline ('Hands-on Tech Lead ... across iOS, Flutter, web & backend'); Summary ('team of 15', '20+ QSR brands'; CONTEXT.md: QSR = Quick Service Restaurant); DS Group 'iPhone Developer' and Stewed Pears Kingdom 'Individual iOS Apps Developer' from September 2008 ('mobile apps': Summary 'building mobile apps'; CONTEXT.md keeps iOS as background, not the current stack) |
 | `good_1` | Turning chaotic, multi-platform codebases into something solid. | Trasformare codebase caotiche e multipiattaforma in qualcosa di solido. | Profile.pdf Summary, verbatim |
 | `good_2` | Leading the team’s move to AI-assisted development, in day-to-day work. | Guidare il team nel passaggio allo sviluppo assistito dall’AI, nel lavoro di tutti i giorni. | Profile.pdf Summary, verbatim |

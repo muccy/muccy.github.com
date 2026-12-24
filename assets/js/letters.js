@@ -2,11 +2,10 @@
 import { clamp, ease, euler, mix, random, toward } from "./util.js";
 import { inflated, lookAt } from "./looks.js";
 import { noise, note } from "./sound.js";
-import { inRoom } from "./world.js";
+import { GRAVITY, inRoom } from "./world.js";
 
 /** The shreds of a burst letter, for the time they fly (t from 0 to 1). */
 export const shreds = [];
-const GRAVITY = 2300;
 
 /** How far a tilted letter extends from its centre along one axis (0 x, 1 y, 2 z). */
 function reach(l, axis) {

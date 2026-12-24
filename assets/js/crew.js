@@ -426,13 +426,13 @@ function face(m, s, moving, dt) {
 	m.seated += ((m.st === "sit" ? 1 : 0) - m.seated) * toward(12, dt);
 	if (!calm) m.blink -= dt;
 	if (m.blink < -.12) m.blink = random(1.6, 6);
-	const lid = m.blink < 0 ? 1 : m.st === "blow" && m.blow > .5 ? .55 : m.arms > .5 ? 0 : .16;
+	const lid = m.blink < 0 ? 1 : m.st === "blow" && m.blow > .5 ? 1 : m.arms > .5 ? 0 : .16;
 	m.lid += (lid - m.lid) * toward(38, dt);
 }
 
 /** Turned to what is behind, but not quite: a cheek still shows. */
 const AWAY = 2.7;
-export function act(m, dt) {
+export function moveWorker(m, dt) {
 	const s = m.sec, S = s.unit, speed = clamp(s.w * .52, 440, 820);
 	m.wait -= dt;
 	const [x, z, haste] = s !== world.active && m.st !== "toss" ? leave(m, s) : work(m, s, S, dt);

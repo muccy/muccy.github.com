@@ -32,7 +32,9 @@ const gutterOf = s => parseFloat(getComputedStyle(s.title).paddingLeft);
 /** Height the floor needs below the letters' feet for the team to walk on. */
 const depth = s => { const z = s.unit * 2.65; return EYE * z / (DISTANCE - z) + 10; };
 /** The first page has its text on the left and the team on the right. */
-const spread = s => s.hero && wide();
+const twoColumns = s => s.hero && wide();
+/** How much of the height of its stage an object beside a title takes. */
+const FILL = .93;
 
 /**
  * The stage is where the team works: on the right of the first page, beside a job's title on wide screens, under the title on narrow ones.
@@ -40,18 +42,18 @@ const spread = s => s.hero && wide();
  */
 function setStage(s, gutter, lines) {
 	const small = narrow(), room = s.w - 2 * gutter, beside = !s.hero && !small;
-	const width = spread(s) ? room * .52 : beside ? room * .37 : small ? room : room * .8;
-	const height = s.hero ? innerHeight * (small ? .23 : .32) : small ? innerHeight * .31 : Math.min(innerHeight * (lines > 1 ? .45 : .38), width * 1.15);
-	const x1 = beside || spread(s) ? s.w - gutter : s.w / 2 + width / 2;
+	const width = twoColumns(s) ? room * .52 : beside ? room * .37 : small ? room : room * .8;
+	const height = s.hero ? innerHeight * (small ? .23 : .32) : small ? innerHeight * .31 : Math.min(innerHeight * (lines > 1 ? .45 : .38), width * 1.15, unitFor(s, width) * shapeOf(s).tall / FILL);
+	const x1 = beside || twoColumns(s) ? s.w - gutter : s.w / 2 + width / 2;
 	s.stage = { height, beside, x0: x1 - width, x1 };
-	if (!spread(s)) s.unit = s.hero ? clamp(Math.min(height / 4.7, width / 5.6), 28, 96) : clamp(innerHeight * .084, 42, 78);
+	if (!twoColumns(s)) s.unit = s.hero ? clamp(Math.min(height / 4.7, width / 5.6), 28, 96) : clamp(innerHeight * .084, 42, 78);
 	return beside ? room * .60 : room;
 }
 /** Height left for the hero's word once the team and the text have theirs. */
 function roomForWord(top) {
 	const text = $(".low").offsetHeight;
-	return spread(hero) ? clamp(innerHeight - top - text - 150, Math.min(120, innerHeight * .28), innerHeight * .40)
-		: clamp(innerHeight - top - depth(hero) - text - 24 - hero.stage.height, 110, innerHeight * (narrow() ? .38 : .47));
+	return twoColumns(hero) ? clamp(innerHeight - top - text - 150, Math.min(120, innerHeight * .28), innerHeight * .40)
+		: clamp(innerHeight - top - depth(hero) - text - 24 - hero.stage.height, Math.max(110, innerHeight * (narrow() ? .24 : 0)), innerHeight * (narrow() ? .38 : .47));
 }
 
 /**
@@ -62,7 +64,7 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 	const gutter = gutterOf(s), width = setStage(s, gutter, lines.length), { stage } = s, top = s.title.offsetTop;
 	const { letters, bottom } = typeset(lines, width, s.hero ? roomForWord(top) : innerHeight * (narrow() ? .30 : .42), gutter, top, narrow() && !s.hero ? hero.size : Infinity);
 	if (s.hero && !typed) s.size = letters[0].size;
-	if (!typed && spread(s)) {
+	if (!typed && twoColumns(s)) {
 		s.title.style.height = bottom - top + 2 + "px";
 		s.title.style.marginBottom = "";
 		s.base = bottom;
@@ -78,7 +80,8 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 	}
 	if (measure) return;
 	s.sharp = false;
-	const down = (stage.beside ? s.floor - 2 : s.base) - bottom;
+	// a word of the visitor's on fewer lines stands in the middle of the room the title has made
+	const down = typed ? (s.base - bottom) / 2 : (stage.beside ? s.floor - 2 : s.base) - bottom;
 	for (const l of letters) { l.Y += down; l.bottom += down; l.thick = l.size * .085; }
 	s.titleLeft = Math.min(...letters.map(l => l.X - l.hx + l.pad));
 	s.titleRight = Math.max(...letters.map(l => l.X + l.hx - l.pad));
@@ -107,20 +110,28 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 
 /** The object idles on a slow turntable, so its solid sides show. */
 export const turn = s => TURNED[s.id] + (calm ? 0 : .16 * Math.sin(world.time * .45 + s.n));
-/** Gives every cube of the section's object its place, bottom row first. */
-function setThing(s) {
-	const { stage } = s, cells = THINGS[s.id](), was = s.cubes, most = i => Math.max(...cells.map(cell => Math.abs(cell[i]))) + .5;
+/** How big the object is as it stands there turned, in cells. */
+function shapeOf(s) {
+	const cells = THINGS[s.id](), most = i => Math.max(...cells.map(cell => Math.abs(cell[i]))) + .5;
 	const X = most(0), Z = most(2), high = Math.max(...cells.map(cell => cell[1])) + 1, c = Math.cos(TURNED[s.id]), n = Math.abs(Math.sin(TURNED[s.id]));
 	const wide = 2 * (X * c + Z * n), deep = X * n + Z * c;
 	// seen from above, what is deep is tall as well: a flat object that is very deep would leave no room for its leap
-	const tall = narrow() ? high + deep * .8 : Math.max(high + deep * .52, (high + deep * 1.1) / 1.35);
-	const unit = Math.min((stage.x1 - stage.x0) / wide, stage.height * (stage.beside ? .93 : 1) / tall, innerHeight * .05);
+	return { wide, deep, high, tall: narrow() ? high + deep * .8 : Math.max(high + deep * .52, (high + deep * 1.1) / 1.35) };
+}
+/** The biggest cell for an object this wide; on a big screen the object does not grow for ever. */
+const unitFor = (s, width) => Math.min(width / shapeOf(s).wide, innerHeight * .05);
+/** Gives every cube of the section's object its place, bottom row first. */
+function setThing(s) {
+	const { stage } = s, cells = THINGS[s.id](), was = s.cubes, { wide, deep, high, tall } = shapeOf(s), width = stage.x1 - stage.x0;
+	const unit = Math.min(unitFor(s, width), stage.height * (stage.beside ? FILL : 1) / tall);
 	const middle = (stage.x0 + stage.x1) / 2;
 	stage.cx = stage.beside ? Math.min(stage.x1 - wide * unit / 2, middle + wide * unit * .1) : middle;
 	stage.radius = deep * unit;
 	stage.half = wide * unit / 2;
 	stage.high = high * unit;
 	stage.z = s.unit * .45 - stage.radius;
+	// a cube is a little smaller than its cell; its size is half its side, as for everything that is drawn
+	s.cell = unit;
 	s.cube = unit * .485;
 	const full = new Set(cells.map(cell => cell.slice(0, 3).join())), taken = (...cell) => full.has(cell.join());
 	const placed = ([x, y, z, colour]) => ({ cell: [x, y, z, colour], X: x * unit, Y: -unit * (y + .5), Z: z * unit, tint: COLOURS.indexOf(colour), live: null });
@@ -165,6 +176,7 @@ function regroup() {
 }
 /** With reduced motion the team stands already in place. */
 function pose() {
+	hero.formation = 0;
 	Object.assign(team[TEAM], { ...leadPlace(hero), arms: 0, smile: 1, yaw: .5 });
 	for (const m of team.slice(0, TEAM)) {
 		const place = FORMATIONS[0][m.i], { x, y } = placeOf(hero, place);
@@ -176,10 +188,13 @@ function placeCaption(s) {
 	const ink = Math.min(...s.letters.map(l => l.Y - l.hy + l.pad));
 	s.caption.style.top = Math.max(12, ink - s.caption.offsetHeight - s.letters[0].size * .10 - 6) + "px";
 }
-/** What a title says and how it breaks, from the page. */
+/** What a title says and how it breaks, from the page; on a phone the first one breaks elsewhere when that makes it much bigger. */
 function linesOf(s) {
-	const { narrow: other } = s.title.dataset;
-	return narrow() && other ? other.split("|") : [...s.title.children].map(line => line.textContent.trim());
+	const { narrow: other } = s.title.dataset, lines = [...s.title.children].map(line => line.textContent.trim());
+	if (!narrow()) return lines;
+	if (!s.hero) return other ? other.split("|") : lines;
+	setStage(s, gutterOf(s), lines.length);
+	return breakWord(lines.join(" "), lines);
 }
 function canvasFor(s) {
 	s.canvas = document.createElement("canvas");
@@ -210,18 +225,19 @@ export function layout() {
 	else if (calm) pose();
 }
 
-/** Asks the team for another word, over one to three lines, whichever makes it biggest; null gives the title back. */
+/** Asks the team for another word, over one to four lines, whichever makes it biggest; null gives the title back. */
 export function setWord(text) {
 	world.word = text;
 	setTitle(hero, text === null ? linesOf(hero) : breakWord(text), { typed: text !== null });
 	if (calm) pose();
 }
-function breakWord(text) {
+/** Over how many lines a text covers the most; it leaves the way it breaks now, if it has one, only for a clear gain. */
+function breakWord(text, now) {
 	const words = text.split(" "), width = innerWidth - 2 * gutterOf(hero), height = roomForWord(hero.title.offsetTop);
-	let best = null;
-	for (let n = 1; n <= Math.min(3, words.length); n++) {
-		const lines = balance(words, n), { size } = fit(lines, width, height);
-		if (!best || size > best.size) best = { size, lines };
+	let best = now ? { ink: fit(now, width, height).ink * 1.1, lines: now } : null;
+	for (let n = 1; n <= Math.min(4, words.length); n++) {
+		const lines = balance(words, n), { ink } = fit(lines, width, height);
+		if (!best || ink > best.ink * 1.04) best = { ink, lines };
 	}
 	return best.lines;
 }

@@ -11,7 +11,8 @@ const UNIFORMS = [
 	"ObjectAt", "ObjectTurn", "CellSize", "Cells", "Atlas",
 ];
 export const canvas = document.createElement("canvas");
-export const gl = canvas.getContext("webgl2", ATTRIBUTES);
+/** None on a page that has already decided to be plain (src/page.html). */
+export const gl = document.documentElement.classList.contains("js") ? canvas.getContext("webgl2", ATTRIBUTES) : null;
 export const ZERO = [0, 0, 0, 0], UPRIGHT = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 
 const instances = new Float32Array(STRIDE * MOST);

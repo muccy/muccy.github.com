@@ -1,6 +1,7 @@
 // One picture of a section: every object becomes a rectangle for the graphics card, from the back to the front.
 import { euler } from "./util.js";
 import { UPRIGHT, begin, canvas, finish, grid, put } from "./gpu.js";
+import { KIND } from "./shaders.js";
 import { cut } from "./glyphs.js";
 import { GRID, HALF } from "./things.js";
 import { DISTANCE, hand, projection, sections, team, world } from "./world.js";
@@ -14,8 +15,8 @@ const wallOf = l => Math.min(46, l.size * .24);
 const HIGH = 1.2;
 /** Where a shadow falls on the floor for each pixel of height, as in shaders.js. */
 const FALL = { x: .30, z: -.42 };
-/** How many pixels per CSS pixel: as many as the screen has, and a few more on a coarse one, up to what a graphics card draws comfortably. */
-export const density = () => Math.min(Math.max(devicePixelRatio || 1, 1.5), 2, Math.sqrt(3.2e6 / (innerWidth * innerHeight))) * world.quality;
+/** How many pixels per CSS pixel: as many as the screen has, and a few more on a coarse one, up to what a good graphics card draws comfortably; for the others there is pace.js. */
+export const density = () => Math.min(Math.max(devicePixelRatio || 1, 1.5), 2, Math.sqrt(7e6 / (innerWidth * innerHeight))) * world.quality;
 
 const SIDES = [-1, 1];
 function around(points, margin) {
@@ -30,16 +31,16 @@ function letter(s, l, at) {
 	const corners = SIDES.flatMap(a => SIDES.map(b => [l.x, l.y, l.z].map((v, i) => v + matrix[0][i] * a * ex + matrix[1][i] * b * ey)));
 	const state = [l.shear, l.squash, l.flash, wallOf(l)];
 	const shadow = (kind, box) => put(box, [l.x, l.y, l.z, kind], matrix, half, l.atlas, state);
-	shadow(4, around(corners.map(([x, y, z]) => { const k = z + wallOf(l); return at(x + .16 * k, y + .36 * k, -wallOf(l)); }), 20));
-	if (s.floor - l.y - l.hy < HIGH * l.size && !(l.st === "set" && l.row < s.letters[s.letters.length - 1].row)) shadow(3, around(corners.map(([x, y, z]) => { const k = Math.max(0, s.floor - y); return at(x + FALL.x * k, s.floor, z + FALL.z * k); }), 70));
+	shadow(KIND.LETTER_ON_WALL, around(corners.map(([x, y, z]) => { const k = z + wallOf(l); return at(x + .16 * k, y + .36 * k, -wallOf(l)); }), 20));
+	if (s.floor - l.y - l.hy < HIGH * l.size && !(l.st === "set" && l.row < s.letters[s.letters.length - 1].row)) shadow(KIND.LETTER_ON_FLOOR, around(corners.map(([x, y, z]) => { const k = Math.max(0, s.floor - y); return at(x + FALL.x * k, s.floor, z + FALL.z * k); }), 70));
 	const box = around(corners.flatMap(p => SIDES.map(q => at(...p.map((v, i) => v + matrix[2][i] * q * half[2] * 1.4)))), 3);
-	return { z: l.st === "carried" ? l.z - .5 : l.z, order: 0, draw: () => put(box, [l.x, l.y, l.z, 1], matrix, half, l.atlas, state) };
+	return { z: l.st === "carried" ? l.z - .5 : l.z, order: 0, draw: () => put(box, [l.x, l.y, l.z, KIND.LETTER], matrix, half, l.atlas, state) };
 }
 function worker(s, m, at) {
 	const S = s.unit, y = s.floor + m.y, c = at(m.x, y, m.z), k = DISTANCE / (DISTANCE - m.z) * S;
 	return {
 		z: m.z + (m.st === "on" || m.st === "climb" ? -m.y * .004 : 0), order: 0,
-		draw: () => put([c[0] - k * .68, c[1] - k * 1.42, c[0] + k * .68, c[1] + k * .26], [m.x, y, m.z, 2], euler(TILT, m.yaw, 0),
+		draw: () => put([c[0] - k * .68, c[1] - k * 1.42, c[0] + k * .68, c[1] + k * .26], [m.x, y, m.z, KIND.WORKER], euler(TILT, m.yaw, 0),
 			[m.puff, m.tall, m.stout, S], [m.blow, m.smile, m.shade, m.seated], [m.run, m.squash, m.up, m.stride], [m.arms, m.look, m.lid, m.lead ? 2 : m.glasses ? 1 : 0]),
 	};
 }
@@ -47,11 +48,11 @@ function cube([x, y, z], half, tint, matrix, { flash = 0, ghost = 0, front = z, 
 	const e = half * 1.75, back = [y - half * 1.05, z - half * 1.45];
 	// seen from above, the far edge of its top is higher on the screen than the near one
 	const box = around([at(x - e, y - e, z + half), at(x + e, y + e, z + half), at(x - e, ...back), at(x + e, ...back)], 2);
-	return { z: front, order, draw: () => put(box, [x, y, z, 7], matrix, undefined, undefined, [0, ghost, flash, tint], [half, 0, 0, 0]) };
+	return { z: front, order, draw: () => put(box, [x, y, z, KIND.CUBE], matrix, undefined, undefined, [0, ghost, flash, tint], [half, 0, 0, 0]) };
 }
 /** A soft round shadow on the floor, under something at this height. */
 function shade(s, x, y, z, reach, size, at) {
-	put(around(SIDES.flatMap(i => SIDES.map(j => at(x + i * reach, s.floor, z + j * reach))), 2), [x, y, z, 5], UPRIGHT, [0, 0, 0, size]);
+	put(around(SIDES.flatMap(i => SIDES.map(j => at(x + i * reach, s.floor, z + j * reach))), 2), [x, y, z, KIND.SOFT_SHADOW], UPRIGHT, [0, 0, 0, size]);
 }
 
 /** The cubes behind the gaps, where everything around them is in place. */
@@ -78,7 +79,7 @@ function thing(s, at, bare, eye) {
 	fill(s);
 	if (!bare) {
 		const r = Math.max(s.stage.radius, s.stage.half) * 1.3, high = s.stage.high * 1.1 + Math.max(0, s.floor - origin[1]);
-		put(around([[-r, 0], [r, 0], [-r, high], [r, high]].flatMap(([x, h]) => SIDES.map(j => at(origin[0] + x + FALL.x * h, s.floor, origin[2] + j * r + FALL.z * h))), 10), [...origin, 8], UPRIGHT);
+		put(around([[-r, 0], [r, 0], [-r, high], [r, high]].flatMap(([x, h]) => SIDES.map(j => at(origin[0] + x + FALL.x * h, s.floor, origin[2] + j * r + FALL.z * h))), 10), [...origin, KIND.OBJECT_ON_FLOOR], UPRIGHT);
 	}
 	const depth = place => ({ front, order: -Math.hypot(...place.map((v, i) => v - eye[i])) });
 	for (const b of s.cubes) {
@@ -109,9 +110,9 @@ export function compose(s, D, { rows, bare = false } = {}) {
 	const [width, height] = sizeOf(s, D), { eye, at } = projection(s), S = s.unit, scene = [];
 	begin(width, height);
 	if (!bare) {
-		put([0, 0, s.w, s.height], [0, 0, 0, 0], UPRIGHT);
+		put([0, 0, s.w, s.height], [0, 0, 0, KIND.GROUND], UPRIGHT);
 		for (const l of s.letters) if (l.empty > .02)
-			put([l.X - l.hx, l.Y - l.hy, l.X + l.hx, l.Y + l.hy], [l.X, l.Y, 0, 6], UPRIGHT, [l.hx, l.hy, l.thick, 1], l.atlas, [0, 0, l.empty, 0]);
+			put([l.X - l.hx, l.Y - l.hy, l.X + l.hx, l.Y + l.hy], [l.X, l.Y, 0, KIND.HOLLOW], UPRIGHT, [l.hx, l.hy, l.thick, 1], l.atlas, [0, 0, l.empty, 0]);
 		for (const l of s.letters) if (l.st !== "spec" && l.x + l.hx > -60 && l.x - l.hx < s.w + 60) scene.push(letter(s, l, at));
 	}
 	const crew = team.filter(m => m.sec === s && m.x > -S && m.x < s.w + S);
@@ -124,7 +125,7 @@ export function compose(s, D, { rows, bare = false } = {}) {
 	finish(width, height, rows || [0, height], s.atlas, s.grid, {
 		Room: [s.w, s.height], Floor: s.floor, Eye: eye, Hand: [hand.x - s.rect.left, hand.y - s.rect.top], Edges: s.edges, Dawn: s.dawn, Density: D,
 		Title: [s.titleLeft, s.titleRight], Pad: s.id === "blogo" ? 1 : 0, ...s.colours,
-		ObjectAt: s.pose?.origin || NOWHERE, ObjectTurn: (s.pose?.matrix || UPRIGHT).flat(), CellSize: s.cube ? s.cube / .485 : 1,
+		ObjectAt: s.pose?.origin || NOWHERE, ObjectTurn: (s.pose?.matrix || UPRIGHT).flat(), CellSize: s.cell || 1,
 	});
 	return [width, height];
 }
@@ -137,9 +138,12 @@ export function resize(s, width, height) {
 }
 /** What is drawn above and below the window, as a share of it: the browser scrolls before it asks for a new picture. */
 const SPARE = .25;
+/** What went wrong while letters were being cut: nobody was waiting for them. */
+let broken;
 export function paint() {
+	if (broken) throw broken;
 	for (const s of sections) if (s.visible) {
-		cut(s);
+		cut(s).catch(error => { broken = error; });
 		// the plain title stays until its letters can take its place
 		if (!s.atlas && !s.shownOnce) continue;
 		const D = density(), [width, height] = sizeOf(s, D), blank = resize(s, width, height) || !s.shownOnce, spare = innerHeight * SPARE;
