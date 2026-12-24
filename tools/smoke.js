@@ -444,16 +444,19 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	});
 
-	// where the object is on the left the title and its text share an edge, at the end they share a centre
+	// every line of a title shares an edge with its text, and at the end they share a centre
 	await run("aligned", async name => {
-		for (const [width, height] of [[740, 360], [844, 390], [1024, 768], [1280, 720], [1366, 768], [1440, 900], [1728, 1117]]) {
+		for (const [width, height] of [[390, 844], [700, 900], [740, 360], [844, 390], [1024, 768], [1280, 720], [1366, 768], [1440, 900], [1728, 1117]]) {
 			const { page, close } = await visit("/", { viewport: { width, height } });
 			await running(page);
 			const off = await page.evaluate(async () => {
-				const { sections } = await import("/assets/js/world.js"), { narrow } = await import("/assets/js/util.js");
+				const { sections } = await import("/assets/js/world.js");
 				const middle = ({ left, right }) => (left + right) / 2, box = el => el.getBoundingClientRect(), seen = [];
-				for (const s of sections.filter(s => s.staging === "left")) seen.push(s.titleLeft - box(s.el.querySelector(".story")).left, box(s.caption).left - box(s.el.querySelector(".story")).left);
-				if (!narrow()) for (const el of document.querySelectorAll("#contact :is(.mail, .more, .colophon)")) seen.push(middle(box(el)) - (sections.at(-1).titleLeft + sections.at(-1).titleRight) / 2);
+				for (const s of sections.filter(s => s.el.querySelector(".story"))) {
+					const text = box(s.el.querySelector(s.stage.side < 0 ? ".story" : ".role")).left;
+					seen.push(box(s.caption).left - text, ...s.letters.filter((l, i) => l.row !== s.letters[i - 1]?.row).map(l => l.X - l.hx + l.pad - text));
+				}
+				if (innerWidth >= 600) for (const el of document.querySelectorAll("#contact :is(.mail, .more, .colophon)")) seen.push(middle(box(el)) - (sections.at(-1).titleLeft + sections.at(-1).titleRight) / 2);
 				return Math.max(...seen.map(Math.abs));
 			});
 			assert.ok(off < 3, `${name} ${width}: off by ${off}`);

@@ -26,7 +26,7 @@ _Avoid_: presenting iOS as the current mobile stack
 ## The show
 
 **Show**:
-What `assets/js` draws over the page: a team that builds each section's title and object. The page is complete without it.
+What `assets/js` draws over the page: a team that builds the first title and each section's object, and builds again what a visitor knocks down. The page is complete without it.
 _Avoid_: animation, game, demo
 
 **Team**:

@@ -58,7 +58,7 @@ export const THINGS = {
 			const column = x - SCREEN.x, row = y - SCREEN.y;
 			return column >= 0 && column < SCREEN.wide && row >= 0 && row < SCREEN.high ? BARS[column] : y < 9 && Math.abs(x) < 6 && "K";
 		}),
-		...[-4, 4].map(x => [x, 0, 0, "K"]), [-1, 10, -1, "K"], [1, 10, -1, "K"], [-2, 11, -1, "K"], [2, 11, -1, "K"], [-3, 12, -1, "R"], [3, 12, -1, "R"],
+		...[-4, 4].map(x => [x, 0, 0, "K"]), ...[-1, 1].flatMap(i => [[i, 10, -1, "K"], [i, 11, -1, "K"], [i * 2, 11, -1, "K"], [i * 2, 12, -1, "K"], [i * 3, 12, -1, "R"]]),
 	],
 	/** A football. */
 	tmw: () => shell(carve(-5, 5, 0, 10, -5, 5, (x, y, z) => Math.hypot(x, y - 5, z) < 5.3 && (patch(x, y - 5, z) ? "K" : "W"))),

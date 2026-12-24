@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Static personal portfolio for Marco Muccinelli (hands-on Tech Lead, iOS and Flutter), served by GitHub Pages at www.muccy.it, in English (`/`) and Italian (`/it/`). Hand-built: no template, no framework, no libraries, no external requests at runtime.
 
-Fifteen workers build the title and a cube object of every section ("the show", words in CONTEXT.md). The show only decorates: every page is complete, readable by robots and good-looking without scripts, without WebGL2 and with reduced motion.
+Fifteen workers build the first title and a cube object for every section, and every title again when it is knocked down ("the show", words in CONTEXT.md). The show only decorates: every page is complete, readable by robots and good-looking without scripts, without WebGL2 and with reduced motion.
 
 ## Architecture
 

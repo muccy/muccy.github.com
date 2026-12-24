@@ -115,8 +115,10 @@ function hoist(m, s, S, lean, dt) {
 /* ---------- a job's object ---------- */
 
 const ready = (b, st) => b.st === st && !b.by && (st === "spec" || b.rest > .22);
-/** How many cubes one worker carries on the head, and how many workers build: fewer on a small screen, where fifteen would hide what they are doing; there three trips each are enough for any object. */
-const crowded = () => innerWidth < 600, builders = () => crowded() ? 9 : TEAM + 1, load = s => crowded() ? Math.ceil(s.cubes.length / builders() / 3) : 4;
+/** How many cubes one worker carries on the head, and how many workers build with the lead: fewer on a small screen, where many would hide what they are doing; there a few trips each are enough for any object. */
+const crowded = () => innerWidth < 600, builders = () => crowded() ? 5 : TEAM, load = s => crowded() ? Math.ceil(s.cubes.length / (builders() + 1) / 4) : 4;
+/** On a small screen each has a place of its own along the front of the object, and throws from there: they would all be in a knot before the same few cubes. */
+const throwsFrom = (s, m) => s.w * ((m.lead ? builders() : m.i) + .5) / (builders() + 1);
 /** An armful for one trip: loose ones nearby first, then new ones for the next gap in the object. */
 function armful(s, m) {
 	const loose = s.cubes.filter(b => ready(b, "fall"));
@@ -305,16 +307,15 @@ function build(m, s, S, dt) {
 		}
 	}
 	if (m.st === "haul") {
-		const [x] = seat(s, m.has[0]);
-		// (in a crowd it is quicker to throw a little to the side than to squeeze through)
-		if (Math.abs(m.x - x) >= (crowded() ? S * .9 : 12)) return [x, lane(m, S), 1.35];
+		const x = crowded() ? throwsFrom(s, m) : seat(s, m.has[0])[0];
+		if (Math.abs(m.x - x) >= 12) return [x, lane(m, S), 1.35];
 		m.st = "throw";
 		m.wait = .05;
 		m.squashing -= 3;
 	}
 	if (m.st === "throw" && m.wait < 0) {
 		const b = m.has.shift();
-		Object.assign(b, { st: "fly", t: 0, start: [b.x, b.y, b.z], by: null, duration: .34 + Math.abs(b.y - s.floor - b.Y) / 1400 });
+		Object.assign(b, { st: "fly", t: 0, start: [b.x, b.y, b.z], by: null, duration: .34 + Math.hypot(b.x - seat(s, b)[0], b.y - s.floor - b.Y) / 1400 });
 		m.squashing += 5;
 		m.vy = Math.min(m.vy, -S * 1.7);
 		m.st = m.has.length ? "haul" : "free";

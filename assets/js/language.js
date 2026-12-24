@@ -14,6 +14,8 @@ const OURS = new Set(["style", "class", "aria-pressed"]);
 
 function translate(page) {
 	const root = document.documentElement;
+	// (said in the other language)
+	document.querySelector(".told").textContent = "";
 	root.lang = page.documentElement.lang;
 	const theirs = page.querySelectorAll("[data-t]");
 	for (const [i, element] of document.querySelectorAll("[data-t]").entries()) {

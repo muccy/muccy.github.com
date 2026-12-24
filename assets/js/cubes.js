@@ -21,7 +21,8 @@ export function moveCube(s, b, dt) {
 	const half = s.cube;
 	b.flash *= Math.exp(-dt * 7);
 	if (b.st === "carried") {
-		const m = b.by, i = m.has.indexOf(b), k = toward(34 - i * 7, dt);
+		// the higher in the pile, the later it follows
+		const m = b.by, i = m.has.indexOf(b), k = toward(34 / (1 + i * .5), dt);
 		b.x = mix(b.x, m.x, k);
 		b.z = mix(b.z, m.z, k);
 		b.y = mix(b.y, s.floor + m.y - s.unit * (1 + m.squash) - half * (.8 + i * 2.04) - Math.abs(Math.sin(m.stride)) * s.unit * .05 * m.run, toward(40, dt));

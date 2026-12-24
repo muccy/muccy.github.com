@@ -109,7 +109,7 @@ def typeset(text, lang):
     # A figure stays with the word it counts ("15 people", "20+ brands"), unless that is a long compound
     text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w)","\\1\u00a0", text)
     # Names, titles and terms stay whole (a company name may break like any phrase)
-    text = re.sub(r"\b(Tech Lead|Frontend Tech Leader|Head of iOS Development|Marco Muccinelli|code review)\b",
+    text = re.sub(r"\b(Tech Lead|Frontend Tech Leader|Head of iOS Development|Marco Muccinelli)\b",
                   lambda m: f'<span class="nb">{m.group(1)}</span>', text)
     # ...and a short function word stays with the word after it, so no line ends on "the" or "il"
     if lang == "en":
@@ -125,7 +125,7 @@ def typeset(text, lang):
     # A sentence never ends a line on its first short word ("…sostengono. Mi")
     text = re.sub(r"(?<=[.:;] )(\w{1,2}) ", "\\1\u00a0", text)
     # A paragraph never ends on a line with one short word
-    text = re.sub(r" (?=[^\s<>]{1,9}$)", "\u00a0", text)
+    text = re.sub(r" (?=[^\s<>]{1,10}$)", "\u00a0", text)
     return " ".join(loosened(chunk) for chunk in text.split(" "))
 
 

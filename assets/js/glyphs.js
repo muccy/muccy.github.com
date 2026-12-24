@@ -42,10 +42,11 @@ export function typeset(lines, width, height, left, top, limits) {
 	const { face, size } = fit(lines, width, height, limits), letters = [], pad = size * .05 + 9, step = leading(lines);
 	ruler.font = fontOf(size, face);
 	for (const [row, line] of lines.entries()) {
-		const base = top + size * (row * step + .74);
+		// every line begins where its ink does: an F has more air on its left than a T
+		const base = top + size * (row * step + .74), start = left + ruler.measureText(line[0]).actualBoundingBoxLeft;
 		[...line].forEach((char, i, chars) => {
 			if (char === " ") return;
-			const m = ruler.measureText(char), so = chars.slice(0, i + 1).join(""), x = left + ruler.measureText(so).width - m.width + hooks(so) * size;
+			const m = ruler.measureText(char), so = chars.slice(0, i + 1).join(""), x = start + ruler.measureText(so).width - m.width + hooks(so) * size;
 			const x0 = x - m.actualBoundingBoxLeft, x1 = x + m.actualBoundingBoxRight, y0 = base - m.actualBoundingBoxAscent, y1 = base + m.actualBoundingBoxDescent;
 			letters.push({
 				char, face, size, pad, row,

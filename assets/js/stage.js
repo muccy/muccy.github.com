@@ -33,7 +33,7 @@ const gutterOf = s => parseFloat(getComputedStyle(s.title).paddingRight);
 const depth = s => { const z = s.unit * 2.65; return EYE * z / (DISTANCE - z) + 10; };
 /** The first page has its text on the left and the team on the right. */
 const twoColumns = s => s.hero && wide();
-/** How much of the height of its stage an object beside a title takes. */
+/** How much of the height of its stage an object takes: the rest is air. */
 const FILL = .93;
 
 /** The object stands under its title: everywhere on a narrow screen, and at the end of the page. */
@@ -87,9 +87,12 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 	if (measure) return;
 	s.sharp = false;
 	// a word of the visitor's on fewer lines stands in the middle of the room the title has made
-	const across = stage.side || s.hero || narrow() ? 0 : (s.w - Math.max(...letters.map(l => l.X + l.hx - l.pad)) - Math.min(...letters.map(l => l.X - l.hx + l.pad))) / 2;
 	const down = typed ? (s.base - bottom) / 2 : (stage.beside ? s.floor - 2 : s.base) - bottom;
-	for (const l of letters) { l.X += across; l.Y += down; l.bottom += down; l.thick = l.size * .085; }
+	if (getComputedStyle(s.title).textAlign === "center") for (const row of lines.keys()) {
+		const line = letters.filter(l => l.row === row), first = line[0], last = line[line.length - 1], across = (s.w - first.X + first.hx - first.pad - last.X - last.hx + last.pad) / 2;
+		for (const l of line) l.X += across;
+	}
+	for (const l of letters) { l.Y += down; l.bottom += down; l.thick = l.size * .085; }
 	s.titleLeft = Math.min(...letters.map(l => l.X - l.hx + l.pad));
 	s.titleRight = Math.max(...letters.map(l => l.X + l.hx - l.pad));
 	const text = list => list.map(l => l.char).join("");
@@ -130,7 +133,7 @@ const unitFor = (s, width) => Math.min(width / shapeOf(s).wide, innerHeight * .0
 /** Gives every cube of the section's object its place, bottom row first. */
 function setThing(s) {
 	const { stage } = s, cells = THINGS[s.id](), was = s.cubes, { wide, deep, high, tall } = shapeOf(s), width = stage.x1 - stage.x0;
-	const unit = Math.min(unitFor(s, width), stage.height * (stage.beside ? FILL : 1) / tall);
+	const unit = Math.min(unitFor(s, width), stage.height * FILL / tall);
 	const middle = (stage.x0 + stage.x1) / 2;
 	stage.cx = clamp(middle + stage.side * wide * unit * .1, stage.x0 + wide * unit / 2, stage.x1 - wide * unit / 2);
 	stage.radius = deep * unit;
