@@ -57,7 +57,8 @@ section > * { position: relative; z-index: 1; }
 
 header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2em .8em; padding: 22px var(--gutter); font-weight: 650; white-space: nowrap; }
 nav { display: flex; gap: 1.6em; }
-nav a { text-decoration: none; }
+/* (tall enough for a thumb, without moving anything) */
+nav a { text-decoration: none; padding: 12px 0; margin: -12px 0; }
 nav a:hover { text-decoration: underline; }
 
 h1, h2 {

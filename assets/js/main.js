@@ -61,11 +61,11 @@ async function prepare() {
 	await drawn();
 }
 
-/** Fails if the first picture takes too long. A page in the background gets no graphics card, so there it does not count. */
+const LATE = Error("the graphics card is not getting ready");
+/** Fails with LATE if the first picture takes too long. A page in the background gets no graphics card, so there it does not count. */
 async function overdue() {
 	for (let waited = 0; waited < world.patience; waited += 250) do await nap(250); while (document.hidden);
-	plainFromNowOn();
-	throw Error("the graphics card is not getting ready");
+	throw LATE;
 }
 
 /** Whatever a still picture depends on. */
@@ -170,7 +170,11 @@ async function start() {
 	remember();
 	$(".status").textContent = status();
 	watch();
-	await trace(hero, Promise.race([prepare(), overdue()]));
+	await trace(hero, Promise.race([prepare(), overdue()])).catch(error => {
+		// (only here: when the picture is ready in time, the clock goes on by itself until it fails, and nobody listens)
+		if (error === LATE) plainFromNowOn();
+		throw error;
+	});
 	begin();
 	listenToLanguage();
 	run();

@@ -12,7 +12,7 @@ const FORMATIONS = [
 	/* pyramid */ levels(5, level => Array.from({ length: 5 - level }, (_, i) => i - (4 - level) / 2)),
 	/* stairs */ levels(5, level => [0, 1, 2, 3, 4].slice(level).map(x => x - 2)),
 	/* towers */ levels(5, () => [-1.6, 0, 1.6]),
-	/* gate */ [...levels(4, () => [-2, 2]), [-2, 4], [2, 4], [-1.2, 4.35], [1.2, 4.35], [-.4, 4.6], [.4, 4.6], [0, 0]],
+	/* castle */ levels(5, level => [-2, -1, 0, 1, 2].filter((_, i) => level < [5, 2, 1, 2, 5][i])),
 ];
 export const formationOf = s => FORMATIONS[s.formation % FORMATIONS.length];
 /** Centre of a place in the formation, and how high its feet are. */

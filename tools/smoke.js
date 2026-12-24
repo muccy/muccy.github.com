@@ -77,7 +77,7 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	}
 
-	const plain = async (name, address, options, prepare) => {
+	const plain = async (name, address, options, prepare, check = () => {}) => {
 		const { page, wrong, close } = await visit(address, options, prepare);
 		await page.waitForFunction(() => document.documentElement.className === "" && document.querySelectorAll("img.still").length === document.querySelectorAll("section").length).catch(() => { throw Error(`${name}: no plain page`); });
 		assert.ok(await page.locator("h1").isVisible(), name);
@@ -85,6 +85,7 @@ withSite(async (browser, origin) => {
 		assert.equal(await page.locator("canvas, .era").count(), 0, `${name}: leftovers`);
 		assert.equal(await page.locator(":is(form, .motion, .sound):visible").count(), 0, `${name}: controls that do nothing`);
 		assert.ok(await fits(page), `${name}: wider than the window`);
+		await check(page);
 		if (SHOTS) {
 			await page.evaluate(() => { for (const img of document.images) img.loading = "eager"; });
 			await page.waitForTimeout(500);
@@ -181,9 +182,22 @@ withSite(async (browser, origin) => {
 		window.Worker = class extends EventTarget { postMessage() { setTimeout(() => this.onerror?.(new Event("error"))); } terminate() {} };
 	})));
 	// a graphics card that never gets ready, and never says so
-	await run("fallback-silent-worker", name => plain(name, "/", {}, page => page.addInitScript(() => {
-		window.Worker = class extends EventTarget { postMessage() {} terminate() {} };
-	})));
+	await run("fallback-silent-worker", async name => {
+		await plain(name, "/", {}, page => page.addInitScript(() => {
+			window.Worker = class extends EventTarget { postMessage() {} terminate() {} };
+		}), page => page.evaluate(() => sessionStorage.getItem("plain")).then(kept => assert.equal(kept, "1", `${name}: the next page would wait again`)));
+	});
+	// ...and one that did get ready: its time runs out later, and must change nothing
+	await run("in-time", async name => {
+		const { page, close } = await visit("/");
+		await running(page);
+		await page.evaluate(async () => { const { world } = await import("/assets/js/world.js"); world.paused = true; world.patience = 0; });
+		await page.waitForTimeout(1000);
+		assert.equal(await page.evaluate(() => sessionStorage.getItem("plain")), null, `${name}: the next page would be plain`);
+		assert.ok(await page.evaluate(() => document.documentElement.classList.contains("js")), `${name}: the show has gone`);
+		await close();
+		console.log("ok", name);
+	});
 	await run("fallback-no-font", name => plain(name, "/", {}, page => page.route("**/roboto-flex-black-60.woff2", route => route.abort())));
 
 	// whatever fails while the show ends, the plain page comes back

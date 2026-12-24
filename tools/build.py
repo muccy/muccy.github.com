@@ -185,7 +185,9 @@ def render_jobs(work, lang):
 
 def still(name):
     """The section's object as an image, for browsers that run no scripts or cannot draw the show."""
-    return f'<noscript><img class="still" src="/assets/img/{name}.webp" alt=""{image_size(ROOT / "assets/img" / (name + ".webp"))}{"" if name == "top" else ' loading="lazy"'}></noscript>'
+    # the first one is in view at once
+    lazy = "" if name == "top" else ' loading="lazy"'
+    return f'<noscript><img class="still" src="/assets/img/{name}.webp" alt=""{image_size(ROOT / "assets/img" / (name + ".webp"))}{lazy}></noscript>'
 
 
 def image_size(path):

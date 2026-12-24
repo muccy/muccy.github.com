@@ -38,7 +38,7 @@ function date(s) {
 	const look = s.looks[s.shown - 1], silent = !s.shown || s.looks[0] === GLASS;
 	s.caption.classList.toggle("on", !silent);
 	if (silent) return;
-	const line = look === GLASS ? say("era_today") : say("era", s.shown === 1 ? Math.floor(s.from) : arrivalYear(look));
+	const line = look === GLASS ? say("era_today") : s.shown === 1 ? say("era", Math.floor(s.from)) : say("era_from", arrivalYear(look));
 	if (s.caption.textContent !== line) s.caption.textContent = line;
 }
 /** Moves the front of each look, and works out how far each one covers the section. */
