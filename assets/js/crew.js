@@ -1,5 +1,5 @@
 // What the fifteen do. A worker is always in one state ("st"); each job below moves it on and says where to go: [x or null, z, haste].
-import { calm, clamp, ease, mix, narrow, random, toward } from "./util.js";
+import { calm, clamp, ease, mix, narrow, random, toward, wide } from "./util.js";
 import { noise } from "./sound.js";
 import { TEAM, crewOf, hand, inRoom, near, release, team, world } from "./world.js";
 import { formationOf, leadPlace, placeOf } from "./stage.js";
@@ -160,9 +160,11 @@ const SCENES = {
 	background: { sit: [.38, .52], stand: [], phone: [{ who: 0, at: -.5, z: 1.5 }, { who: LEAD, at: .6, z: 1.4 }] },
 	contact: { sit: [], stand: [], phone: [], row: true },
 };
+/** The letters whose tail reaches below the last line. */
+const tailsOf = s => s.letters.filter(l => l.row === s.letters[s.letters.length - 1].row && /[gjpqyQ,]/.test(l.char));
 /** The nearest x in front of the title where nobody covers the tail of a letter. */
 function clearOf(s, x) {
-	const reach = s.unit * .75, tails = s.letters.filter(l => l.row === s.letters[s.letters.length - 1].row && /[gjpqyQ,]/.test(l.char));
+	const reach = s.unit * .75, tails = tailsOf(s);
 	for (const l of tails) if (Math.abs(x - l.X) < l.hx + reach * .6) x = l.X + (x < l.X ? -1 : 1) * (l.hx + reach * .6);
 	return x;
 }
@@ -177,7 +179,7 @@ const before = (s, share) => ({ x: s.stage.cx + s.stage.half * share, z: s.unit 
 /** The place in the line: the lead in the middle, as many of the others on its sides as there is room for (who stands nearer looks wider apart). */
 function inRow(s, slot, lead) {
 	const { stage } = s, S = s.unit, left = Math.min(s.titleLeft, stage.x0), room = Math.max(stage.x1, s.titleRight) - left;
-	const share = narrow() ? .95 : .85; // clear of the buttons
+	const share = wide() ? .85 : .95; // clear of the buttons
 	const most = Math.floor(room * share / (S * .87)), n = most > TEAM ? TEAM + 1 : most - 1 | 1, middle = n >> 1, i = lead ? middle : slot < middle ? slot : slot + 1;
 	return i < n ? { x: left + room / 2 + (i - (n - 1) / 2) * Math.min(room * share / n, S * 1.12), z: S * 2.4, row: true } : null;
 }
@@ -205,7 +207,9 @@ function markOf(s, { i, lead }) {
 	const at = share => s.titleLeft + (s.titleRight - s.titleLeft) * share, n = slot - sit.length, last = n - stand.length;
 	if (last >= 0) return last < front.length ? before(s, front[last]) : null;
 	const inFront = side < 0 ? Math.max : Math.min;
-	if (n >= 0) return { x: inFront(clearOf(s, at(stand[n])), post - side * S * (.2 + 1.1 * (stand.length - n))), z: S * (n % 2 ? 1.45 : 1.7), watch: stand.length > 1 ? at(stand[1 - n]) : stage.cx };
+	// without tails the letters end lower, and the helmets have to stay clear of them
+	const nearer = tailsOf(s).length ? 0 : .55;
+	if (n >= 0) return { x: inFront(clearOf(s, at(stand[n])), post - side * S * (.2 + 1.1 * (stand.length - n))), z: S * ((n % 2 ? 1.45 : 1.7) + nearer), watch: stand.length > 1 ? at(stand[1 - n]) : stage.cx };
 	const upper = skyline(s), wanted = Math.round((upper.length - 1) * sit[slot]);
 	const flat = upper.filter(l => !SHARP.test(l.char)), far = l => Math.abs(upper.indexOf(l) - wanted);
 	if (!flat.length) return null;

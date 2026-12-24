@@ -55,7 +55,7 @@ uniform vec4 Edges;
 /** The section: from where to where its title goes, its colours in site.css, and whether its page is the yellow notepad. */
 uniform vec2 Title;
 uniform vec3 Sky, Glass, GlassEnd, Bold, BoldLetters, Flat, FlatLetters;
-uniform float Pad;
+uniform float Pad; // where one of the notepad's lines is, or 0
 /** Its object: where it stands, how it is turned, how big a cell of its grid is, which cells are full. */
 uniform vec3 ObjectAt;
 uniform mat3 ObjectTurn;
@@ -98,7 +98,7 @@ vec3 ground(int look, vec2 p) {
 	if (look == FLAT) return Flat;
 	if (look == GLOSS) {
 		if (Pad > .5) { // the yellow notepad
-			float q = mod(p.y, 34.);
+			float q = mod(p.y - Pad + 17., 34.);
 			vec3 k = mix(vec3(1., .965, .70), vec3(.62, .76, .90), aa(abs(q - 17.) - .7) * .8 * smoothstep(Floor + 90., Floor + 20., p.y)); // no lines behind the text
 			// the margin runs just outside the text
 			float x = p.x - Title.x + min(14., Title.x * .5), m = min(abs(x), abs(x + 5.));

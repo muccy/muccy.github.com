@@ -109,7 +109,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	.js .status { order: 1; flex: none; margin: 0 0 0 6px; text-align: left; }
 }
 @media (min-width: 700px) and (max-height: 520px) {
-	/* a phone on its side: text, controls and team all in one screen */
+	/* a phone on its side: text, controls and team all in one screen, unless it is one of the lowest */
 	header { padding-block: 12px; }
 	.js #top { min-height: 100vh; min-height: 100svh; }
 	.js .lede { max-width: none; font-size: 1rem; }
@@ -146,10 +146,14 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 @media (min-width: 1000px), (min-width: 700px) and (max-height: 520px) {
 	/* the buttons stand in a strip of their own beside the text (show.js) */
 	.dock { flex-direction: column; right: max(10px, var(--gutter) / 2 - 23px); }
-	.js .job .body { padding-right: max(var(--gutter), 68px); }
+	/* (only what ends at the right edge gives way to it: the columns stay those of the titles) */
+	.js { --room: calc(100% - max(0px, min(68px - clamp(18px, 3vw, 44px), 68px - (100vw - 1280px) / 2))); }
+	.js .story { max-width: min(58ch, var(--room)); }
+	.js .points li:nth-child(even) { max-width: min(23em, var(--room)); }
+	.js .facts > :nth-child(even) { max-width: var(--room); }
 }
 /* where there is room for an object beside its title: some stand on the left of it, and the last one in the middle, under it */
-@media (min-width: 901px), (min-width: 761px) and (orientation: landscape) {
+@media screen and (min-width: 901px), screen and (min-width: 761px) and (orientation: landscape) {
 	[data-stage=left] h2 { padding-left: calc(var(--gutter) + (100% - 2 * var(--gutter) + 24px) * 5 / 12); }
 	[data-stage=left] .story { grid-column: 6 / 13; }
 	[data-stage=middle] h2 { text-align: center; }

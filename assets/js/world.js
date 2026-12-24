@@ -42,6 +42,8 @@ export const sections = [...document.querySelectorAll("section")].map((el, n) =>
 		el, n, id: el.id, hero, title, colours: coloursOf(el),
 		/** where the object is on wide screens: on the right of the title unless the page says "left" of it, or in the "middle", under it */
 		staging: el.dataset.stage || "right",
+		/** where the stage ends and the text begins: from here down nothing ever moves */
+		end: 0,
 		from: +el.dataset.from, looks: hero ? looksBetween(Infinity, Infinity) : looksBetween(+el.dataset.from, +el.dataset.to),
 		/** how many of its looks have arrived, how long ago the last did, and how far each has wiped across (0 to 1) */
 		shown: 0, since: 0, wipe: [], edges: [0, 0, 0, 0],

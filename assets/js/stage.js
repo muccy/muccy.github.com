@@ -76,10 +76,12 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 		const { clientHeight } = s.el;
 		s.unit = clamp(Math.min((clientHeight - bottom - 24) / 6.2, (stage.x1 - stage.x0) / 7.2), 30, 112);
 		s.floor = clientHeight - depth(s);
+		s.end = clientHeight;
 	} else if (!typed) {
 		s.floor = (stage.beside ? Math.max(bottom, top + stage.height) : bottom + 14 + stage.height) + 2;
 		s.title.style.height = s.floor - top + 2 + "px";
 		s.title.style.marginBottom = depth(s) + 10 + "px";
+		s.end = s.floor + depth(s) + 10;
 		s.base = bottom;
 	}
 	if (measure) return;
@@ -188,11 +190,13 @@ function pose() {
 		Object.assign(m, { st: "on", spot: m.i, level: place[1], x, y, ground: y, z: hero.unit, smile: 1, yaw: 0 });
 	}
 }
-/** The line that dates a look stands on its title. */
+/** The line that dates a look stands on its title, and is written on a line of the notepad (shaders.js). */
 function placeCaption(s) {
 	const ink = Math.min(...s.letters.map(l => l.Y - l.hy + l.pad));
 	s.caption.style.left = getComputedStyle(s.title).paddingLeft;
-	s.caption.style.top = Math.max(12, ink - s.caption.offsetHeight - s.letters[0].size * .10 - 6) + "px";
+	const high = s.caption.offsetHeight, top = Math.max(12, ink - high - s.letters[0].size * .10 - 6);
+	s.caption.style.top = top + "px";
+	s.ruled = top + high / 2 + parseFloat(getComputedStyle(s.caption).fontSize) * .6;
 }
 /** What a title says and how it breaks, from the page. */
 function linesOf(s) {

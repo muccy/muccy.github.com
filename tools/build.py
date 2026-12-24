@@ -172,6 +172,7 @@ def render_jobs(work, lang):
         if narrow:
             spaced(name, narrow)
         # where the object stands on wide screens, when that is not the right (assets/js/world.js)
+        require(job.get("stage", "left") == "left", f"{job['id']}: the object of a job stands on the right, or with \"stage\": \"left\" on the left")
         stage = f' data-stage="{job["stage"]}"' if "stage" in job else ""
         earlier = f' <small>{text(job["earlier"])}</small>' if "earlier" in job else ""
         story = "".join(f"<p>{typeset(p, lang)}</p>" for p in job["story"][lang])

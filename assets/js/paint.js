@@ -124,7 +124,7 @@ export function compose(s, D, { rows, bare = false } = {}) {
 	for (const { draw } of scene) draw();
 	finish(width, height, rows || [0, height], s.atlas, s.grid, {
 		Room: [s.w, s.height], Floor: s.floor, Eye: eye, Hand: [hand.x - s.rect.left, hand.y - s.rect.top], Edges: s.edges, Dawn: s.dawn, Density: D,
-		Title: [s.titleLeft, s.titleRight], Pad: s.id === "blogo" ? 1 : 0, ...s.colours,
+		Title: [s.titleLeft, s.titleRight], Pad: s.id === "blogo" ? s.ruled : 0, ...s.colours,
 		ObjectAt: s.pose?.origin || NOWHERE, ObjectTurn: (s.pose?.matrix || UPRIGHT).flat(), CellSize: s.cell || 1,
 	});
 	return [width, height];
@@ -142,7 +142,8 @@ const SPARE = .25;
 const FAR = 3;
 /** What went wrong while letters were being cut: nobody was waiting for them. */
 let broken;
-export function paint() {
+/** resting: nothing moves but what is on the stage (quiet in show.js), so the rest of the picture is still good. */
+export function paint(resting = false) {
 	if (broken) throw broken;
 	for (const s of sections) {
 		// a drawing left far behind gives its memory back; it is made again when it comes near
@@ -151,8 +152,9 @@ export function paint() {
 		cut(s).catch(error => { broken = error; });
 		// the plain title stays until its letters can take its place
 		if (!s.atlas && !s.shownOnce) continue;
-		const D = density(), [width, height] = sizeOf(s, D), blank = resize(s, width, height) || !s.shownOnce, spare = innerHeight * SPARE;
-		const from = blank ? 0 : Math.max(0, Math.floor((-s.rect.top - spare) * D)), to = blank ? height : Math.min(height, Math.ceil((innerHeight - s.rect.top + spare) * D));
+		const D = density(), [width, height] = sizeOf(s, D), blank = resize(s, width, height) || !s.shownOnce, spare = resting ? 0 : innerHeight * SPARE;
+		const from = blank ? 0 : Math.max(0, Math.floor((-s.rect.top - spare) * D)), to = blank ? height : Math.min(height, Math.ceil((innerHeight - s.rect.top + spare) * D), resting ? Math.ceil(s.end * D) : height);
+		if (from >= to) continue;
 		compose(s, D, { rows: [from, to] });
 		s.pen.drawImage(canvas, 0, canvas.height - height + from, width, to - from, 0, from, width, to - from);
 		reveal(s);

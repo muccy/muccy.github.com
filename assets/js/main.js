@@ -103,7 +103,7 @@ function run() {
 			if (resting && now - then < REST) { requestAnimationFrame(loop); return; }
 			step(Math.min(.05, Math.max(.001, (now - then) / 1000)));
 			if (calm && world.restless) settle();
-			if (changed()) { paint(); if (!resting && govern(now - then)) { resign(); return; } }
+			if (changed()) { paint(resting); if (!resting && govern(now - then)) { resign(); return; } }
 		} catch (error) { giveUp(error); }
 		then = now;
 		requestAnimationFrame(loop);

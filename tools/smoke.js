@@ -418,6 +418,50 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	});
 
+	// at rest only the stage is drawn again: the picture has to be the same as a whole one
+	await run("resting", async name => {
+		const { page, close } = await visit("/", { viewport: PHONE });
+		await running(page);
+		await play(page, 0);
+		await page.evaluate(() => { scrollTo({ top: document.querySelector("#good").offsetTop, behavior: "instant" }); });
+		await sharp(page, "good");
+		const [quietly, different] = await page.evaluate(async () => {
+			const { sections, world } = await import("/assets/js/world.js"), { quiet, step } = await import("/assets/js/show.js"), { paint } = await import("/assets/js/paint.js");
+			const s = sections.find(s => s.id === "good"), pixels = () => s.pen.getImageData(0, 0, s.canvas.width, s.canvas.height).data;
+			world.paused = true;
+			for (let i = 0; i < 60 * 60 && (i < 60 || !quiet()); i++) step(1 / 60);
+			paint();
+			for (let i = 0; i < 20; i++) step(1 / 60);
+			paint(true);
+			const part = pixels();
+			paint();
+			const whole = pixels();
+			return [quiet(), part.reduce((n, v, i) => n + (Math.abs(v - whole[i]) > 2), 0)];
+		});
+		assert.ok(quietly, `${name}: it never rests`);
+		assert.equal(different, 0, `${name}: something moves outside the stage`);
+		await close();
+		console.log("ok", name);
+	});
+
+	// where the object is on the left the title and its text share an edge, at the end they share a centre
+	await run("aligned", async name => {
+		for (const [width, height] of [[740, 360], [844, 390], [1024, 768], [1280, 720], [1366, 768], [1440, 900], [1728, 1117]]) {
+			const { page, close } = await visit("/", { viewport: { width, height } });
+			await running(page);
+			const off = await page.evaluate(async () => {
+				const { sections } = await import("/assets/js/world.js"), { narrow } = await import("/assets/js/util.js");
+				const middle = ({ left, right }) => (left + right) / 2, box = el => el.getBoundingClientRect(), seen = [];
+				for (const s of sections.filter(s => s.staging === "left")) seen.push(s.titleLeft - box(s.el.querySelector(".story")).left, box(s.caption).left - box(s.el.querySelector(".story")).left);
+				if (!narrow()) for (const el of document.querySelectorAll("#contact :is(.mail, .more, .colophon)")) seen.push(middle(box(el)) - (sections.at(-1).titleLeft + sections.at(-1).titleRight) / 2);
+				return Math.max(...seen.map(Math.abs));
+			});
+			assert.ok(off < 3, `${name} ${width}: off by ${off}`);
+			await close();
+		}
+		console.log("ok", name);
+	});
+
 	// the reader's own text size changes the height of every text while the show runs: the drawing follows, never stretched
 	for (const reducedMotion of ["no-preference", "reduce"]) await run(`taller-${reducedMotion}`, async name => {
 		const { page, wrong, close } = await visit("/", { viewport: PHONE, reducedMotion });
