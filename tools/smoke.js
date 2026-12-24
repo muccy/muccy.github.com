@@ -327,9 +327,9 @@ withSite(async (browser, origin) => {
 			await page.waitForTimeout(500);
 			const now = await where();
 			assert.ok(Math.abs(now - before) < 40, `${name} ${viewport.width} ${address}: the text went from ${before} to ${now}`);
-			// started again right after a scroll, it does not go back to the place that was read before
+			// started again as soon as the scroll is noted, it does not go back to the place that was read before
 			await page.evaluate(() => { document.querySelector("#tannico .body").scrollIntoView({ block: "center", behavior: "instant" }); });
-			await page.waitForTimeout(100);
+			await page.waitForFunction(() => history.state?.reading?.id === "tannico", null, { polling: 20 });
 			await page.evaluate(() => sessionStorage.clear());
 			await page.reload();
 			await running(page);
