@@ -257,6 +257,7 @@ html:not(.js) .lede { max-width: min(34em, 46%); }
 	:is(h1, h2) span { display: inline; background: none !important; color: var(--ink) !important; }
 	.role, .points li { font-size: 13pt; }
 	.points, .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; }
+	#good .facts > div { grid-column: auto; }
 	.mail { font-size: 18pt; }
 	.more a::after { content: " " attr(href); }
 }

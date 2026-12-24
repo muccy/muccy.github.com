@@ -80,7 +80,7 @@ export const team = Array.from({ length: TEAM + 1 }, (_, i) => {
 		/** where to stand when there is nothing to do, once chosen, and what is worth looking at */
 		mark: null, near: random(0, 1), gaze: null, bored: random(1, 5),
 		/** a letter to look after, cubes to fetch and in hand, a place in the formation, a letter to sit on */
-		job: null, take: [], has: [], spot: null, level: 0, climbing: null, seat: null,
+		job: null, take: [], has: [], spot: null, place: 0, level: 0, climbing: null, seat: null,
 	};
 });
 

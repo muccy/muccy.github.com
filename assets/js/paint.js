@@ -31,7 +31,7 @@ function letter(s, l, at) {
 	const corners = SIDES.flatMap(a => SIDES.map(b => [l.x, l.y, l.z].map((v, i) => v + matrix[0][i] * a * ex + matrix[1][i] * b * ey)));
 	const state = [l.shear, l.squash, l.flash, wallOf(l)];
 	const shadow = (kind, box) => put(box, [l.x, l.y, l.z, kind], matrix, half, l.atlas, state);
-	shadow(KIND.LETTER_ON_WALL, around(corners.map(([x, y, z]) => { const k = z + wallOf(l); return at(x + .16 * k, y + .36 * k, -wallOf(l)); }), 20));
+	shadow(KIND.LETTER_ON_WALL, around(corners.map(([x, y, z]) => { const k = z + wallOf(l); return at(x + .22 * k, y + 1.1 * k, -wallOf(l)); }), 20));
 	if (s.floor - l.y - l.hy < HIGH * l.size && !(l.st === "set" && l.row < s.letters[s.letters.length - 1].row)) shadow(KIND.LETTER_ON_FLOOR, around(corners.map(([x, y, z]) => { const k = Math.max(0, s.floor - y); return at(x + FALL.x * k, s.floor, z + FALL.z * k); }), 70));
 	const box = around(corners.flatMap(p => SIDES.map(q => at(...p.map((v, i) => v + matrix[2][i] * q * half[2] * 1.4)))), 3);
 	return { z: l.st === "carried" ? l.z - .5 : l.z, order: 0, draw: () => put(box, [l.x, l.y, l.z, KIND.LETTER], matrix, half, l.atlas, state) };

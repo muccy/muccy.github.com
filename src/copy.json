@@ -46,7 +46,7 @@
     "word_go": "Build it",
     "sound_label": "Sound",
     "say_era": "Apps in {n} looked like this.",
-    "say_era_from": "From {n} apps looked like this.",
+    "say_era_from": "From {n}, apps looked like this.",
     "say_era_today": "Apps today look like this.",
     "say_sound_on": "Sound is on",
     "say_sound_off": "Turn sound on",

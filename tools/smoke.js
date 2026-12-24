@@ -584,6 +584,36 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	});
 
+	await run("piles", async name => {
+		// a phone is turned upright while everybody is carrying
+		const { page, wrong, close } = await visit("/", { viewport: { width: PHONE.height, height: PHONE.width }, hasTouch: true, isMobile: true });
+		await running(page);
+		await goTo(page, "imagonist");
+		assert.ok((await play(page, 1.7)).missing > 0, `${name}: nobody is building any more`);
+		await page.setViewportSize(PHONE);
+		await page.evaluate(async () => { (await import("/assets/js/stage.js")).layout(); (await import("/assets/js/crew.js")).resettle(); });
+		await goTo(page, "imagonist");
+		const seen = await page.evaluate(async () => {
+			const { crewOf, missing, world } = await import("/assets/js/world.js"), { step } = await import("/assets/js/show.js"), s = world.active;
+			let lean = 0, high = 0, outside = 0;
+			for (let i = 0; i < 60 * 20 && missing(s); i++) {
+				step(1 / 60);
+				for (const m of crewOf(s)) {
+					if (m.st === "throw" && (m.x < 0 || m.x > s.w)) outside++;
+					for (const [j, b] of m.has.entries()) if (j) { high = Math.max(high, j); lean = Math.max(lean, Math.abs(b.x - m.x) / (j * 2 * s.cube)); }
+				}
+			}
+			return { lean, high, outside, missing: missing(s) };
+		});
+		assert.ok(seen.high > 5, `${name}: no pile was high enough to tell`);
+		assert.ok(seen.lean < .5, `${name}: a pile leans too much (${seen.lean})`);
+		assert.equal(seen.outside, 0, `${name}: cubes thrown from outside the window`);
+		assert.equal(seen.missing, 0, name);
+		assert.deepEqual(wrong, [], name);
+		await close();
+		console.log("ok", name);
+	});
+
 	await run("impatient", async name => {
 		let arrive;
 		// the show is late: not even its first file is here

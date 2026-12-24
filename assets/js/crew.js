@@ -115,10 +115,27 @@ function hoist(m, s, S, lean, dt) {
 /* ---------- a job's object ---------- */
 
 const ready = (b, st) => b.st === st && !b.by && (st === "spec" || b.rest > .22);
-/** How many cubes one worker carries on the head, and how many workers build with the lead: fewer on a small screen, where many would hide what they are doing; there a few trips each are enough for any object. */
-const crowded = () => innerWidth < 600, builders = () => crowded() ? 5 : TEAM, load = s => crowded() ? Math.ceil(s.cubes.length / (builders() + 1) / 4) : 4;
-/** On a small screen each has a place of its own along the front of the object, and throws from there: they would all be in a knot before the same few cubes. */
-const throwsFrom = (s, m) => s.w * ((m.lead ? builders() : m.i) + .5) / (builders() + 1);
+/**
+ * Whoever builds throws from a place of its own along the front of the object: before the same few cubes they would all be in a knot.
+ * Places are between the title and the edge of the window, or along all of it when the object is under its title.
+ */
+function places(s) {
+	const { side, x0, x1 } = s.stage, S = s.unit, from = side > 0 ? x0 + S * .3 : S * .62, to = side < 0 ? x1 - S * .3 : s.w - S * .62, n = clamp(Math.round((to - from) / S) + 1, 5, 7);
+	return Array.from({ length: n }, (_, i) => mix(from, to, i / (n - 1)));
+}
+/** As many build as there are places, the lead among them. */
+const builds = (s, m) => m.lead || m.i < places(s).length - 1;
+/** Whoever comes in goes to the furthest place that is free, on its own half when they come from both sides, so nobody has to get past the others; whoever has picked cubes up from the floor takes the nearest. */
+function choosePlace(s, m) {
+	const all = places(s), taken = new Set(crewOf(s).filter(o => o !== m && ["haul", "throw"].includes(o.st)).map(o => o.place)), far = i => Math.abs(all[i] - m.x);
+	const free = [...all.keys()].filter(i => !taken.has(i)).sort((a, b) => far(a) - far(b)), arriving = m.x < 0 || m.x > s.w;
+	m.place = (arriving && free.findLast(i => far(i) < s.w * (s.stage.side ? 1 : .62))) ?? free[0] ?? 0;
+	m.st = "haul";
+}
+/** (Whoever carries cubes while the window gets narrower may have no place any more: it borrows the last.) */
+const throwsFrom = (s, m) => { const all = places(s); return all[Math.min(m.place, all.length - 1)]; };
+/** How many cubes one carries on the head: a few trips each are enough for any object. */
+const load = s => Math.max(4, Math.ceil(s.cubes.length / places(s).length / 4));
 /** An armful for one trip: loose ones nearby first, then new ones for the next gap in the object. */
 function armful(s, m) {
 	const loose = s.cubes.filter(b => ready(b, "fall"));
@@ -280,7 +297,7 @@ function build(m, s, S, dt) {
 	}
 	if (m.st === "free") {
 		if (m.wait >= 0) return stay(m);
-		const found = m.i < builders() || m.lead ? armful(s, m) : null;
+		const found = builds(s, m) ? armful(s, m) : null;
 		if (!found) return rest(m, s, S, dt);
 		m.mark = null;
 		m.take = found.cubes;
@@ -288,14 +305,16 @@ function build(m, s, S, dt) {
 	}
 	if (m.st === "load") {
 		if (m.x >= -50 && m.x <= s.w + 50) return [exit(s, m, 60), S * 1.9, 1.7];
+		// one after the other, never in a bunch
+		if (crewOf(s).some(o => o !== m && o.st === "haul" && Math.abs(o.x - m.x) < S * .85)) return stay(m);
 		for (const b of m.take) Object.assign(b, { st: "carried", x: m.x, y: s.floor - S * 1.2, z: m.z, rx: 0, ry: 0, rz: 0 });
 		m.has = m.take;
 		m.take = [];
-		m.st = "haul";
+		choosePlace(s, m);
 	}
 	if (m.st === "gather") {
 		const b = m.take[0];
-		if (!b) m.st = "haul";
+		if (!b) choosePlace(s, m);
 		else {
 			if (Math.abs(m.x - b.x) < 16 && m.wait < 0) {
 				b.st = "carried";
@@ -307,7 +326,7 @@ function build(m, s, S, dt) {
 		}
 	}
 	if (m.st === "haul") {
-		const x = crowded() ? throwsFrom(s, m) : seat(s, m.has[0])[0];
+		const x = throwsFrom(s, m);
 		if (Math.abs(m.x - x) >= 12) return [x, lane(m, S), 1.35];
 		m.st = "throw";
 		m.wait = .05;
@@ -327,6 +346,8 @@ function build(m, s, S, dt) {
 /** The page has another size: whoever sits stays on its letter, everybody else looks for a new place. */
 export function resettle() {
 	world.restless = true;
+	// whoever was throwing goes to its place first: that is somewhere else now
+	for (const m of team) if (m.st === "throw") m.st = "haul";
 	for (const m of team) if (m.mark) {
 		const { stage } = m.sec;
 		if (!m.seat) m.mark = null;

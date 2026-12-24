@@ -71,8 +71,9 @@ export const THINGS = {
 	/** A pear, with a crown. */
 	spk: () => shell([
 		...turned([2.3, 3.3, 3.7, 3.7, 3.3, 2.9, 2.3, 1.5, 1.5], () => "L"),
-		...turned([2.3], () => "Y", 0, 9), ...[[2, 0], [-2, 0], [0, 2], [0, -2]].flatMap(([x, z]) => [[x, 10, z, "Y"], [x, 11, z, "Y"]]), ...column(0, 10, 12, 0, "M"),
-		[1, 13, 0, "G"], [2, 13, 0, "G"], [2, 14, 0, "G"], [3, 14, 0, "G"],
+		// the points of the crown stand apart, each with its stone
+		...turned([2.9, 2.9], (x, y, z) => (!y || Math.hypot(x, z) > 2) && "Y", 0, 9),
+		...[[0, 1], [1, 0], [0, -1], [-1, 0]].flatMap(([a, b]) => [[a * 2 + b * 2, 11, b * 2 - a * 2, "Y"], [a * 2 + b * 2, 12, b * 2 - a * 2, "R"]]),
 	]),
 	/** A graduation cap. */
 	ds: () => shell([

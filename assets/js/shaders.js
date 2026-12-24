@@ -534,7 +534,7 @@ vec4 shadowOf(vec2 p, int look, bool wall) {
 	if (wall) {
 		vec3 rw = vec3(p, 0) - Eye;
 		X = Eye + rw * ((-state.w - Eye.z) / rw.z);
-		Ld = vec3(.16, .36, -1);
+		Ld = vec3(.22, 1.1, -1);
 	} else {
 		X = onFloor(p);
 		if (X.z < -560.) discard;
