@@ -424,6 +424,8 @@ vec3 wnorm(vec3 q) {
 	}
 	return normalize(n);
 }
+/** Which way the helmet faces there, as if it had no crest: a crease thinner than a pixel would catch the light in specks. */
+vec3 dome(vec3 q2) { return Turn * normalize((q2 - vec3(0, .675, -.012)) / vec3(.069, -.038, .069)); }
 /** The colour of a worker at a point of it, of the part that is there or of another that begins right beside it. */
 vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	vec3 n = wnorm(q);
@@ -464,13 +466,12 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	// without shading a white glove would melt into a white helmet
 	if (look == FLAT) return col * (pt == GLOVE ? vec3(.84, .85, .95) : vec3(1));
 	if (look == BOLD) {
-		// one shade over the whole helmet, as if it had no crest: its crease would catch it in specks
-		if (pt == HELMET) di = dot(Turn * normalize((q2 - vec3(0, .675, -.012)) / vec3(.069, -.038, .069)), SUN) * .5 + .5;
+		if (pt == HELMET) di = dot(dome(q2), SUN) * .5 + .5;
 		// (yellow in the shade is orange, not mud)
 		return mix(col * (pt == HELMET && more.w > 1.5 ? vec3(.86, .58, .40) : vec3(.42, .42, .62)), col, smoothstep(.50, .54, di));
 	}
 	// soft vinyl: the shade is a deeper blue, not a grey one, and the floor sends its colour back up
-	float under = mix(.45, 1., smoothstep(.0, .13, abs(q2.y - .655) + step(.66, q2.y))), low = mix(.55, 1., smoothstep(.0, .30, q2.y));
+	float under = mix(.45, 1., smoothstep(.0, .13, abs(q2.y - .655) + smoothstep(.66 - px, .66 + px, q2.y))), low = mix(.55, 1., smoothstep(.0, .30, q2.y));
 	if (pt == BOOT || pt == GLOVE) under = 1.;
 	vec3 air = mix(Sky, vec3(1), .70), shade = pt == BODY ? col * col * vec3(.50, .55, .62) + col * .10 : col * .50 * air;
 	vec3 k = mix(shade, col * vec3(1.08, 1.05, 1.), smoothstep(.18, .95, di) * under) * mix(.8, 1., low);
@@ -478,7 +479,9 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	float fr = pow(1. - f, 3.);
 	k += air * fr * (pt == BODY ? .42 : .18);
 	if (pt == BODY) k += vec3(.10, .14, .10) * smoothstep(.72, 1., di) * under;
-	k = mix(k, vec3(1), min(1., pt == BODY ? window(reflect(rw, nw)) : mirror(reflect(rw, nw))) * (pt == EYE || pt == HELMET ? .75 : pt == BOOT ? .40 : .14) * under);
+	// (the glint of an eye is painted, and a second one would veil the pupil)
+	vec3 seen = reflect(rw, pt == HELMET ? dome(q2) : nw);
+	k = mix(k, vec3(1), min(1., pt == BODY ? window(seen) : mirror(seen)) * (pt == EYE ? 0. : pt == HELMET ? .75 : pt == BOOT ? .40 : .14) * under);
 	k = mix(k, vec3(1), glow);
 	return k;
 }

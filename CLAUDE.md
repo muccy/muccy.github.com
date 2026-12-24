@@ -32,7 +32,7 @@ Fifteen workers build the title and a cube object of every section ("the show", 
 5. A new job in `src/jobs.json` needs, under the same id: its source in `src/sources.json`, its colours in `site.css`, its object in `things.js` (`THINGS`, `TURNED`), its act in `acts.js`, who stays there in `crew.js` (`SCENES`), then its still. Without them the whole show gives way to the plain page
 6. After changing an object in `things.js`: `node tools/stills.js`, then the build
 
-The build needs the list of forbidden terms, which is confidential and never committed: `info/forbidden-terms` in the git directory (`git rev-parse --git-common-dir`), shared by all worktrees. On another machine copy it from there; `digest()` in `tools/build.py` makes a new entry.
+The build needs the list of forbidden terms, which is confidential and never committed: `info/forbidden-terms` in the git directory (`git rev-parse --git-common-dir`), shared by all worktrees. On another machine copy it from there; `new_term()` in `tools/build.py` makes a new entry.
 
 Look at the site through a web server (`python3 -m http.server`): addresses start with `/` and modules do not load from files.
 

@@ -20,6 +20,8 @@ export const world = {
 	sway: 0,
 	/** share of the full drawing density this machine can keep up with */
 	quality: 1,
+	/** milliseconds in front of the reader that the first picture may take: the sections below stay empty until then */
+	patience: 12000,
 	/** the browser has taken the graphics card away */
 	paused: false,
 	/** somebody has to go somewhere else than where they stand */

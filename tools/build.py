@@ -12,6 +12,7 @@ import json
 import re
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,8 +34,25 @@ TITLE = {"5dac3bca4d4803f4", "7aa764d77ff4ffec"}
 SOCIAL_META = re.compile(r"""(property|name)\s*=\s*["']?(og|twitter):""", re.I)
 
 
+# A term is at most this many words
+LONGEST_TERM = 4
+
+
+@functools.cache
 def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def plain(text):
+    """Lower case and without accents, as terms are written and pages are searched."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(c))
+
+
+def new_term(text):
+    """The line to add to the list of forbidden terms."""
+    words = re.findall(r"[a-z0-9]+", plain(text))
+    require(1 <= len(words) <= LONGEST_TERM, f"a term is made of one to {LONGEST_TERM} words, of letters and figures")
+    return digest(" ".join(words))
 
 
 def require(condition, message):
@@ -55,17 +73,18 @@ def forbidden_digests():
 
 def assert_publishable(name, page):
     allowed = TITLE if name.startswith(ABOUT_THE_TITLE) else set()
-    raw = html.unescape(page).lower()
+    forbidden = forbidden_digests() - allowed
+    raw = plain(html.unescape(page))
     # As written (attributes count), with tags as spaces and with tags removed (markup can
     # split a name, even inside a word); runs of single letters are read as one word (initials)
     for text in (raw, re.sub(r"<[^>]*>", " ", raw), re.sub(r"<[^>]*>", "", raw)):
-        words = re.findall(r"[a-z]+", text)
-        words += [re.sub(r"\W", "", run) for run in re.findall(r"\b[a-z](?:\W{1,2}[a-z]\b)+", text)]
-        for i, word in enumerate(words):
-            pair = words[i:i + 2]
-            for phrase in {word, " ".join(pair), "".join(pair)}:
-                for form in {phrase, phrase.removesuffix("s")}:
-                    require(digest(form) not in forbidden_digests() - allowed, f"{name}: forbidden term at word {i}")
+        initials = [re.sub(r"\W", "", run) for run in re.findall(r"\b[a-z](?:\W{1,2}[a-z]\b)+", text)]
+        # a figure can be part of a term, or just stand against it
+        for words in (re.findall(r"[a-z]+", text) + initials, re.findall(r"[a-z0-9]+", text)):
+            for i in range(len(words)):
+                for n in range(1, LONGEST_TERM + 1):
+                    for phrase in (" ".join(words[i:i + n]), "".join(words[i:i + n])):
+                        require(forbidden.isdisjoint({digest(phrase), digest(phrase.removesuffix("s"))}), f"{name}: forbidden term at word {i}")
     require(not SOCIAL_META.search(page), f"{name}: social-card meta")
 
 
@@ -221,9 +240,9 @@ def render(lang, template, copy, work):
                                ensure_ascii=False).replace("</", "<\\/")
     values["modules"] = "\n\t".join(f'<link rel="modulepreload" href="/{path.relative_to(ROOT)}">'
                                     for path in sorted((ROOT / "assets/js").glob("*.js")))
-    # The first page of the show waits for every width of the titles; the plain page needs only the one the template asks for
-    values["title_fonts"] = "\n\t".join(f'<link rel="preload" href="/{path.relative_to(ROOT)}" as="font" type="font/woff2" crossorigin>'
-                                        for path in sorted((ROOT / "assets/fonts").glob("roboto-flex-black-*.woff2")) if path.stem != "roboto-flex-black-80")
+    # The show waits for every width of the titles; the plain page needs only the one the template asks for
+    values["title_fonts"] = json.dumps([f"/{path.relative_to(ROOT)}" for path in sorted((ROOT / "assets/fonts").glob("roboto-flex-black-*.woff2"))
+                                        if path.stem != "roboto-flex-black-80"])
     values["jsonld"] = render_jsonld(copy)
     values["now"] = str(work["now"])
     template = template.replace("{{buttons}}", (SRC / "buttons.html").read_text().rstrip())

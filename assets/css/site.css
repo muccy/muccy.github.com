@@ -199,9 +199,9 @@ html:not(.js) :is(h1, h2) { margin-bottom: clamp(40px, 9vh, 90px); }
 }
 html:not(.js) :is(h1, h2) span { width: fit-content; padding-bottom: .12em; margin-bottom: -.12em; color: var(--bold-letters, #b0062a); }
 html:not(.js) section:is(#top, #imagonist, #tannico, #good, #background, #contact) :is(h1, h2) span { background: linear-gradient(90deg, var(--glass), var(--glass-end)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-html:not(.js) { --still: min(44vh, 26vw, 380px); }
+html:not(.js) { --still: min(40vh, 24vw, 340px); }
 html:not(.js) h1 { line-height: 1; }
-html:not(.js) .job { justify-content: flex-end; min-height: min(78vh, 720px); }
+html:not(.js) .job { justify-content: flex-end; }
 html:not(.js) .job h2 { margin-top: auto; padding-top: max(66px, var(--still) + 80px - .9em - clamp(40px, 9vh, 90px)); font-size: clamp(34px, 9.4vw, 150px); }
 .still { position: absolute; z-index: 0; right: var(--gutter); top: 48px; width: auto; height: var(--still); }
 /* the text on the left under the title, the team on the right, as in the show */
@@ -209,13 +209,12 @@ html:not(.js) #top h1 { margin-bottom: 0; }
 html:not(.js) .low { margin-top: clamp(24px, 5vh, 56px); flex-direction: column; align-items: flex-start; }
 html:not(.js) .lede { max-width: min(34em, 46%); }
 #top .still { inset: auto var(--gutter) clamp(30px, 6vh, 60px) auto; height: min(41vh, 34vw, 420px); }
-/* a title of one line stands beside the middle of its object, not at its foot */
+/* a title of one line stands beside its object, a little below the middle, not at its foot */
 @media (min-width: 901px), (min-width: 761px) and (orientation: landscape) {
-	html:not(.js) .job h2:not(:has(span + span)) { --down: max(0px, (var(--still) - 1em) / 2); padding-top: max(66px, var(--still) + 80px - .9em - clamp(40px, 9vh, 90px) - var(--down)); margin-bottom: calc(clamp(40px, 9vh, 90px) + var(--down)); }
+	html:not(.js) .job h2:not(:has(span + span)) { --down: max(0px, (var(--still) - 1em) / 3); padding-top: max(66px, var(--still) + 80px - .9em - clamp(40px, 9vh, 90px) - var(--down)); margin-bottom: calc(clamp(40px, 9vh, 90px) + var(--down)); }
 }
 @media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
 	html:not(.js) .lede { max-width: 58ch; }
-	html:not(.js) .job { min-height: 0; }
 	html:not(.js) #top { min-height: 0; }
 	html:not(.js) .job h2 { padding-top: 48px; margin-bottom: 20px; font-size: clamp(34px, 11.4vw, 90px); }
 	.still { position: static; align-self: center; margin-bottom: 28px; height: min(34vh, 62vw); }

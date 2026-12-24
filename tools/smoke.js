@@ -180,6 +180,10 @@ withSite(async (browser, origin) => {
 	await run("fallback-no-worker", name => plain(name, "/", {}, page => page.addInitScript(() => {
 		window.Worker = class extends EventTarget { postMessage() { setTimeout(() => this.onerror?.(new Event("error"))); } terminate() {} };
 	})));
+	// a graphics card that never gets ready, and never says so
+	await run("fallback-silent-worker", name => plain(name, "/", {}, page => page.addInitScript(() => {
+		window.Worker = class extends EventTarget { postMessage() {} terminate() {} };
+	})));
 	await run("fallback-no-font", name => plain(name, "/", {}, page => page.route("**/roboto-flex-black-60.woff2", route => route.abort())));
 
 	// whatever fails while the show ends, the plain page comes back

@@ -1,5 +1,5 @@
 // Starts the show, keeps it running, and gives the plain page back if anything goes wrong.
-import { $, calm, frame, hasChosen, idle } from "./util.js";
+import { $, calm, frame, hasChosen, idle, nap } from "./util.js";
 import { boot, canvas, drawn, gl, rehearse } from "./gpu.js";
 import { FACES, cut, fontOf, rest } from "./glyphs.js";
 import { learn } from "./say.js";
@@ -58,6 +58,12 @@ async function prepare() {
 	step(.001);
 	compose(hero, density());
 	await drawn();
+}
+
+/** Fails if the first picture takes too long. A page in the background gets no graphics card, so there it does not count. */
+async function overdue() {
+	for (let waited = 0; waited < world.patience; waited += 250) do await nap(250); while (document.hidden);
+	throw Error("the graphics card is not getting ready");
 }
 
 /** Whatever a still picture depends on. */
@@ -162,7 +168,7 @@ async function start() {
 	remember();
 	$(".status").textContent = status();
 	watch();
-	await trace(hero, prepare());
+	await trace(hero, Promise.race([prepare(), overdue()]));
 	begin();
 	listenToLanguage();
 	run();

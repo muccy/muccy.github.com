@@ -25,6 +25,7 @@
 			window.still = () => { root.className = ""; for (const n of document.querySelectorAll("noscript")) n.outerHTML = n.textContent; };
 			if (!plain && "noModule" in HTMLScriptElement.prototype && window.WebGL2RenderingContext && !matchMedia("(forced-colors: active)").matches) {
 				root.className = "js";
+				for (const href of ["/assets/fonts/roboto-flex-black-105.woff2", "/assets/fonts/roboto-flex-black-151.woff2", "/assets/fonts/roboto-flex-black-25.woff2", "/assets/fonts/roboto-flex-black-40.woff2", "/assets/fonts/roboto-flex-black-60.woff2"]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href }));
 				// until the show has loaded and answers for itself (main.js)
 				window.onerror = () => still();
 				// the show takes the word without leaving the page, even when it is asked before it has loaded (hands.js)
@@ -57,11 +58,6 @@
 	<link rel="modulepreload" href="/assets/js/util.js">
 	<link rel="modulepreload" href="/assets/js/world.js">
 	<script type="module" src="/assets/js/main.js" onerror="still()"></script>
-	<link rel="preload" href="/assets/fonts/roboto-flex-black-105.woff2" as="font" type="font/woff2" crossorigin>
-	<link rel="preload" href="/assets/fonts/roboto-flex-black-151.woff2" as="font" type="font/woff2" crossorigin>
-	<link rel="preload" href="/assets/fonts/roboto-flex-black-25.woff2" as="font" type="font/woff2" crossorigin>
-	<link rel="preload" href="/assets/fonts/roboto-flex-black-40.woff2" as="font" type="font/woff2" crossorigin>
-	<link rel="preload" href="/assets/fonts/roboto-flex-black-60.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 <a class="skip" href="#lede" data-t="skip">Vai al contenuto</a>
@@ -98,14 +94,14 @@
 <h2 data-t="imagonist"><span>Imagonist</span></h2>
 <noscript><img class="still" src="/assets/img/imagonist.webp" alt="" width="590" height="645" loading="lazy"></noscript>
 <div class="body"><div class="role" data-t="imagonist_role"><h3><span class="nb">Tech Lead</span></h3> <small>In Imagonist dal 2021, ora Gruppo Zucchetti</small> <small>Prima: <span class="nb">Head of iOS Development</span>, <span class="nb">Frontend Tech Leader</span></small></div>
-<div class="story" data-t="imagonist_story"><p>Un team <span class="nb">cross-funzionale</span> di 15 persone che realizza app di loyalty e di ordinazione, oltre al web e al backend che le sostengono. Mi occupo di architettura, <span class="nb">code review</span> e coordinamento dei rilasci, mentre codice legacy e progetti nuovi vanno avanti insieme.</p><p>Ho iniziato nel 2021 con framework iOS nativi, app e plugin Flutter; poi ho guidato un team su app Flutter per iOS, Android e Windows, su dispositivi mobili e chioschi. Quando Imagonist è entrata nel Gruppo Zucchetti sono rimasto: stesso prodotto, stesse persone, nuova proprietà. Ho ancora le mani nel codice su tutto lo stack, soprattutto in Flutter.</p></div></div>
+<div class="story" data-t="imagonist_story"><p>Un team <span class="nb">cross-funzionale</span> di 15 persone che realizza app di loyalty e di ordinazione, oltre al web e al backend che le sostengono. Mi occupo di architettura, <span class="nb">code review</span> e coordinamento dei rilasci, mentre codice legacy e progetti nuovi vanno avanti insieme.</p><p>Ho iniziato nel 2021 con framework iOS nativi, app e plugin Flutter; poi ho guidato un team su app Flutter per iOS, Android e Windows, su dispositivi mobili e chioschi. Quando Imagonist è entrata nel Gruppo Zucchetti sono rimasto, con lo stesso prodotto e le stesse persone sotto una nuova proprietà. Ho ancora le mani nel codice su tutto lo stack, soprattutto in Flutter.</p></div></div>
 </section>
 
 <section class="job" id="tannico" data-from="2021.33" data-to="2026.97">
 <h2 data-t="tannico"><span>Tannico</span></h2>
 <noscript><img class="still" src="/assets/img/tannico.webp" alt="" width="591" height="634" loading="lazy"></noscript>
 <div class="body"><div class="role" data-t="tannico_role"><h3>Mobile Apps Engineer</h3> <small><span class="nb">2021–oggi</span></small></div>
-<div class="story" data-t="tannico_story"><p>Seguo le app già in mano alle persone: le supervisiono e le mantengo, poi ne progetto e ne realizzo le evoluzioni.</p><p>Ne snellisco anche l’intero ciclo di vita, soprattutto con Flutter. È un lavoro che va avanti in parallelo a quello in Imagonist, da maggio 2021.</p></div></div>
+<div class="story" data-t="tannico_story"><p>Seguo le app già in mano alle persone: le supervisiono e le mantengo, poi ne progetto e ne realizzo le evoluzioni.</p><p>Ne snellisco anche l’intero ciclo di vita, soprattutto con Flutter. Va avanti da maggio 2021, in parallelo al lavoro in Imagonist.</p></div></div>
 </section>
 
 <section class="job" id="fascino" data-from="2015.17" data-to="2021.25">
