@@ -161,7 +161,14 @@ export function step(dt) {
 /** With reduced motion everybody is found in place: what they do to get there happens at once, unseen. */
 export function settle() {
 	const { time } = world;
-	for (let i = 0; i < 180; i++) step(1 / 60);
+	const pending = () => world.active.party > 0 || team.some(m => m.st === "leave" || m.wait >= 0), places = () => team.map(m => [m.sec.id, m.x, m.y, m.arms].map(v => v.toFixed?.(1) ?? v)).join();
+	// three seconds at most, and no longer than it takes: a slow phone does this at every section
+	for (let i = 0, same = 0, now = ""; i < 180 && same < 12; i++) {
+		step(1 / 60);
+		const then = now;
+		now = places();
+		same = now === then && !pending() ? same + 1 : 0;
+	}
 	world.time = time;
 	world.restless = false;
 }

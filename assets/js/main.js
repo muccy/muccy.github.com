@@ -1,7 +1,7 @@
 // Starts the show, keeps it running, and gives the plain page back if anything goes wrong.
 import { $, calm, frame, hasChosen, idle } from "./util.js";
 import { boot, canvas, drawn, gl, rehearse } from "./gpu.js";
-import { FACES, cut, fontOf } from "./glyphs.js";
+import { FACES, cut, fontOf, rest } from "./glyphs.js";
 import { learn } from "./say.js";
 import { hand, hero, sections, world } from "./world.js";
 import { inPlace, layout, readAgain, reading } from "./stage.js";
@@ -27,6 +27,7 @@ function stop() {
 	world.paused = stopped = true;
 	const place = attempt(reading);
 	attempt(() => hush(true));
+	attempt(rest);
 	ears.abort();
 	for (const { el, title, canvas, caption } of sections) {
 		canvas?.remove();
@@ -34,6 +35,7 @@ function stop() {
 		el.classList.remove("drawn");
 		title.removeAttribute("style");
 	}
+	attempt(() => gl.getExtension("WEBGL_lose_context").loseContext());
 	still();
 	if (place && scrollY > 0) attempt(() => readAgain(place));
 }
@@ -96,13 +98,17 @@ function watch() {
 	const { signal } = ears;
 	let width = innerWidth;
 	addEventListener("resize", () => { if (innerWidth !== width || !touch.matches) resized = true; width = innerWidth; }, { signal });
+	// the text can change height by itself: a translation, the reader's own spacing
+	const heights = new ResizeObserver(() => { if (sections.some(s => s.el.clientHeight !== s.height)) resized = true; });
+	for (const { el } of sections) heights.observe(el);
+	signal.addEventListener("abort", () => heights.disconnect());
 	let lost = false, patience;
 	/** A page in the background gets no graphics card: only the time in front of the reader counts. */
 	const wait = () => { clearTimeout(patience); if (lost && !document.hidden) patience = setTimeout(stop, PATIENCE); };
 	document.addEventListener("visibilitychange", () => { forget(); hush(document.hidden); wait(); }, { signal });
 	// the visitor's own choice, made with the button, comes before that of the system
 	matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", ({ matches }) => { if (!hasChosen()) { (matches ? freeze : thaw)(); label(); } }, { signal });
-	canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); world.paused = lost = true; wait(); });
+	canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); world.paused = lost = true; wait(); }, { signal });
 	canvas.addEventListener("webglcontextrestored", async () => {
 		lost = false;
 		wait();
@@ -110,7 +116,7 @@ function watch() {
 		await boot().catch(giveUp);
 		for (const s of sections) Object.assign(s, { atlas: null, sharp: false, grid: null, filled: "" });
 		world.paused = false;
-	});
+	}, { signal });
 }
 
 /** Milliseconds between two notes of the reader's place: browsers refuse a page that writes its history too often. */
@@ -148,7 +154,7 @@ async function start() {
 	listenToLanguage();
 	run();
 	// the other sections get their letters cut one after the other, when the page has nothing better to do
-	for (const s of sections) { await idle(); await cut(s); }
+	for (const s of sections) { await idle(); if (stopped) return; await cut(s); }
 }
 // unless the page has already decided for its plain self (src/page.html)
 if (document.documentElement.classList.contains("js")) start().catch(giveUp);

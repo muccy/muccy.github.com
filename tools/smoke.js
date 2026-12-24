@@ -368,6 +368,28 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	});
 
+	// a text may change its height while the show runs, as with a larger text size: the drawing follows, never stretched
+	await run("taller", async name => {
+		const { page, wrong, close } = await visit("/", { viewport: PHONE });
+		await running(page);
+		await play(page, 0);
+		await page.evaluate(() => { const text = document.querySelector("#lede"); text.textContent += ` ${text.textContent}`; });
+		const stretched = () => page.evaluate(async () => {
+			const { world, sections } = await import("/assets/js/world.js");
+			world.paused = false;
+			for (let i = 0; i < 100 && sections.some(s => s.el.clientHeight !== s.height); i++) await new Promise(done => setTimeout(done, 50));
+			world.paused = true;
+			return sections.filter(s => s.el.clientHeight !== s.height).map(s => s.id);
+		});
+		assert.deepEqual(await stretched(), [], `${name}: drawn at an old height`);
+		await sharp(page, "top");
+		assert.equal((await play(page, 24)).missing, 0, name);
+		await shot(page, name);
+		assert.deepEqual(wrong, [], name);
+		await close();
+		console.log("ok", name);
+	});
+
 	/** An act stays inside its section: no cube is ever cut by the upper edge. */
 	await run("acts", async name => {
 		for (const viewport of [DESKTOP, { width: 1280, height: 720 }, { width: 1024, height: 768 }]) {

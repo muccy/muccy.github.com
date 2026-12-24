@@ -50,19 +50,22 @@ function open() {
 	noises = context.createGain();
 	noises.gain.value = .8;
 	noises.connect(limit);
-	record();
+	record().catch(mute);
 }
 
+/** Without a loudspeaker, or a way to read the recordings, the page simply stays quieter. */
+const mute = () => {};
+const awake = now => (now ? context.resume() : context.suspend()).catch(mute);
 /** Turns the sound on or off and says which it is now. */
 export function toggle() {
 	on = !on;
 	if (on && !context) open();
-	if (on) context.resume(); else context.suspend();
+	awake(on);
 	return on;
 }
 export const isOn = () => on;
 /** Nobody is listening for a while: the sound sleeps, and wakes only if it was on. */
-export function hush(quiet) { if (context && on) { if (quiet) context.suspend(); else context.resume(); } }
+export function hush(quiet) { if (context && on) awake(!quiet); }
 
 function from(x, out) {
 	const pan = context.createStereoPanner();

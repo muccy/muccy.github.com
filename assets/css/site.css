@@ -2,6 +2,7 @@
 
 /* Roboto Flex (OFL): the variable text face, and its black weight cut at five widths for the titles */
 @font-face { font-family: "Roboto Flex"; src: url("/assets/fonts/roboto-flex.woff2") format("woff2"); font-weight: 100 1000; font-display: swap; }
+@font-face { font-family: "Black 25"; src: url("/assets/fonts/roboto-flex-black-25.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Black 40"; src: url("/assets/fonts/roboto-flex-black-40.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Black 60"; src: url("/assets/fonts/roboto-flex-black-60.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Black 80"; src: url("/assets/fonts/roboto-flex-black-80.woff2") format("woff2"); font-display: swap; }
@@ -165,7 +166,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	nav { gap: .8em; }
 	.role, .story { grid-column: 1 / 13; }
 	/* beside the buttons: the height it leaves is for the title */
-	.js .status { order: 1; flex: 1; min-height: 0; margin: 0 0 0 4px; line-height: 1.25; }
+	.js .status { order: 1; flex: 1; min-height: 0; margin: 0 0 0 4px; line-height: 1.25; text-wrap: balance; }
 	/* on a short line "pretty" leaves gaps worse than what it mends */
 	:is(.lede, .story, .points li, .facts dd) { text-wrap: wrap; }
 	.more span { flex-basis: 100%; }

@@ -138,11 +138,16 @@ export function resize(s, width, height) {
 }
 /** What is drawn above and below the window, as a share of it: the browser scrolls before it asks for a new picture. */
 const SPARE = .25;
+/** How many windows away a section is too far to be reached by the next picture. */
+const FAR = 3;
 /** What went wrong while letters were being cut: nobody was waiting for them. */
 let broken;
 export function paint() {
 	if (broken) throw broken;
-	for (const s of sections) if (s.visible) {
+	for (const s of sections) {
+		// a drawing left far behind gives its memory back; it is made again when it comes near
+		if (s.rect.bottom < -FAR * innerHeight || s.rect.top > (1 + FAR) * innerHeight) resize(s, 0, 0);
+		if (!s.visible) continue;
 		cut(s).catch(error => { broken = error; });
 		// the plain title stays until its letters can take its place
 		if (!s.atlas && !s.shownOnce) continue;

@@ -19,7 +19,7 @@ Fifteen workers build the title and a cube object of every section ("the show", 
 - **assets/js/**: native modules, no bundler. `main.js` starts and gives the plain page back on any error or when `pace.js` finds the machine hopeless. State in `world.js`, places in `stage.js`, one instant in `show.js` (`letters.js`, `cubes.js`, `crew.js` do the moving; `acts.js` what an object does once built), one picture in `paint.js` (`gpu.js`, `shaders.js`, `glyphs.js`), the visitor in `hands.js`, `language.js`, `sound.js`. The pause button is the visitor's own reduced motion: `calm` in `util.js`, changed by `freeze` and `thaw` in `show.js`, kept for the visit in `sessionStorage`
 - **404.html**: written by hand, both languages in one page, no show
 - **assets/img/**: the stills of the plain page, drawn by `tools/stills.js` with the show's own code
-- **assets/fonts/**: Roboto Flex (OFL), a variable cut for the text and five widths of its black for the titles, Latin-1 only
+- **assets/fonts/**: Roboto Flex (OFL), a variable cut for the text and six widths of its black for the titles (the narrowest, for phones, a little lighter so that its holes stay open), Latin-1 only
 - **assets/sounds/**: CC0 recordings, loaded only when the visitor turns the sound on
 - **robots.txt, sitemap.xml, humans.txt, ai.txt, CNAME**: keep in step with the pages
 

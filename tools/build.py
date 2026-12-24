@@ -296,6 +296,8 @@ def main():
              for name in ("sitemap.xml", "humans.txt", "ai.txt")}
     require(all(len(found) == 1 for found in dates.values()) and len(set().union(*dates.values())) == 1,
             f"sitemap, humans.txt and ai.txt need one and the same date: {dates}")
+    # written by hand, unlike the other pages
+    require(f'top.webp" alt=""{image_size(ROOT / "assets/img/top.webp")}' in (ROOT / "404.html").read_text(), "404.html: the still has another size now")
     stale = []
     for out, text in files.items():
         if check:

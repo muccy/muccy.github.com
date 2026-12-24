@@ -3,7 +3,7 @@ import { clamp, narrow, thread } from "./util.js";
 import { gl, texture } from "./gpu.js";
 
 /** Roboto Flex Black, from the widest cut to the narrowest. */
-export const FACES = ["Black 151", "Black 105", "Black 80", "Black 60", "Black 40"];
+export const FACES = ["Black 151", "Black 105", "Black 80", "Black 60", "Black 40", "Black 25"];
 const ruler = document.createElement("canvas").getContext("2d");
 /** From one line to the next, in letter sizes: more when a tail could run into the line below. */
 const leading = lines => lines.slice(0, -1).some(line => /[gjpqyQ,]/.test(line)) ? 1 : .86;
@@ -12,7 +12,8 @@ export const fontOf = (size, face) => `${size}px "${face}"`;
 /** The lines of a title share one letter width and one size: the widest cut that is as big as the box, and "most", allow; ink is the area it covers. */
 export function fit(lines, width, height, most = Infinity) {
 	let best = null;
-	for (const face of FACES) {
+	// the narrowest is for phones, where a line would otherwise be low
+	for (const face of narrow() ? FACES : FACES.slice(0, -1)) {
 		ruler.font = fontOf(100, face);
 		const widths = lines.map(line => ruler.measureText(line).width), longest = Math.max(...widths);
 		const size = Math.min(width / longest * 100, height / lines.length / leading(lines), most);
@@ -95,6 +96,11 @@ function solid(pixels, W, H, k) {
 		const relax = round < 8 ? 1.3 : 1.82;
 		for (let j = 0; j < cells.length; j++) { const i = cells[j]; z[i] += relax * ((z[i - 1] + z[i + 1] + z[i - w] + z[i + w] + 4) * .25 - z[i]); }
 	}
+	// its edge is a staircase of cells, and glass makes every step seen: smooth it out
+	for (let pass = 0; pass < 2; pass++) for (const step of [1, w]) {
+		const was = z.slice();
+		for (let i = step; i < z.length - step; i++) z[i] = (was[i - step] + 2 * was[i] + was[i + step]) / 4;
+	}
 	const out = new Float32Array(n * 2);
 	for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
 		const i = y * W + x, fx = clamp((x - .5) / 2, 0, w - 1.01), fy = clamp((y - .5) / 2, 0, h - 1.01), xi = fx | 0, yi = fy | 0, ax = fx - xi, ay = fy - yi, m = yi * w + xi;
@@ -119,11 +125,14 @@ function grind(pixels, W, H, k) {
 	return answer;
 }
 
+/** No more letters will be asked for. */
+export function rest() { mill?.terminate(); }
+
 /** Cuts a section's letters at their current size, one job at a time; until it is done the old cut is used, stretched to the new size. */
 export async function cut(s) {
 	if (s.cutting || s.sharp) return;
 	s.cutting = s.sharp = true;
-	const { letters } = s, k = Math.min(devicePixelRatio || 1, 1.5) * (narrow() ? 1.2 : .9), W = 2048, cells = [];
+	const { letters } = s, k = clamp((devicePixelRatio || 1) * 1.1, 1.4, 2), W = 2048, cells = [];
 	let x = 0, y = 0, row = 0;
 	for (const l of letters) {
 		const w = Math.ceil(l.hx * 2 * k), h = Math.ceil(l.hy * 2 * k);

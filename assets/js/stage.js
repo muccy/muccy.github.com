@@ -188,13 +188,10 @@ function placeCaption(s) {
 	const ink = Math.min(...s.letters.map(l => l.Y - l.hy + l.pad));
 	s.caption.style.top = Math.max(12, ink - s.caption.offsetHeight - s.letters[0].size * .10 - 6) + "px";
 }
-/** What a title says and how it breaks, from the page; on a phone the first one breaks elsewhere when that makes it much bigger. */
+/** What a title says and how it breaks, from the page. */
 function linesOf(s) {
-	const { narrow: other } = s.title.dataset, lines = [...s.title.children].map(line => line.textContent.trim());
-	if (!narrow()) return lines;
-	if (!s.hero) return other ? other.split("|") : lines;
-	setStage(s, gutterOf(s), lines.length);
-	return breakWord(lines.join(" "), lines);
+	const { narrow: other } = s.title.dataset;
+	return narrow() && other ? other.split("|") : [...s.title.children].map(line => line.textContent.trim());
 }
 function canvasFor(s) {
 	s.canvas = document.createElement("canvas");
@@ -231,10 +228,10 @@ export function setWord(text) {
 	setTitle(hero, text === null ? linesOf(hero) : breakWord(text), { typed: text !== null });
 	if (calm) pose();
 }
-/** Over how many lines a text covers the most; it leaves the way it breaks now, if it has one, only for a clear gain. */
-function breakWord(text, now) {
+/** Over how many lines the visitor's word covers the most. */
+function breakWord(text) {
 	const words = text.split(" "), width = innerWidth - 2 * gutterOf(hero), height = roomForWord(hero.title.offsetTop);
-	let best = now ? { ink: fit(now, width, height).ink * 1.1, lines: now } : null;
+	let best = null;
 	for (let n = 1; n <= Math.min(4, words.length); n++) {
 		const lines = balance(words, n), { ink } = fit(lines, width, height);
 		if (!best || ink > best.ink * 1.04) best = { ink, lines };

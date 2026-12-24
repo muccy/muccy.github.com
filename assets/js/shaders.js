@@ -210,12 +210,12 @@ vec3 beams(vec2 p, vec3 col, vec3 other, float much) {
 	return mix(k, mix(min(col * 1.2 + .06, vec3(1)), vec3(1), .42), max(broad * .85, thin) * much);
 }
 /** Coloured glass, thick and clear: like a lens it bends what is behind it, each colour a little differently, and gathers the light at its lower edge. */
-vec3 glass(vec3 n, vec3 rd, vec2 p, vec3 col, float rim) {
+vec3 glass(vec3 n, vec3 rd, vec2 p, vec3 col, float rim, float inside) {
 	float f = max(dot(n, -rd), 0.);
 	vec2 k = -n.xy * size.z * 4.2;
 	vec3 other = GlassEnd + Glass - col;
 	// small letters have no room for as much, and on the walls it would only show how coarse their field is
-	float much = mix(.55, 1., smoothstep(4., 9., size.z)) * smoothstep(.30, .62, f);
+	float much = mix(.55, 1., smoothstep(4., 9., size.z)) * smoothstep(.30, .62, f) * smoothstep(.5, size.z * .32, inside);
 	vec3 q = vec3(beams(p + k * .88, col, other, much).r, beams(p + k, col, other, much).g, beams(p + k * 1.12, col, other, much).b);
 	// seen edge on, one looks through more of it
 	vec3 deep = col * col * .70;
@@ -226,7 +226,8 @@ vec3 glass(vec3 n, vec3 rd, vec2 p, vec3 col, float rim) {
 	q = mix(q, mix(Sky, vec3(1), .7), pow(1. - f, 3.) * .55);
 	// the lamps come last: a dark edge over them would leave grey chips
 	q = mix(q, deep * .75, rim * .60);
-	return mix(q, vec3(1), min(1., mirror(reflect(rd, n))) * mix(.45, .94, smoothstep(3.5, 7., size.z)));
+	// they do not reach into the narrow holes of the letters
+	return mix(q, vec3(1), min(1., mirror(reflect(rd, n))) * mix(.45, .94, smoothstep(3.5, 7., size.z)) * smoothstep(.4, size.z * .2 + 1., inside));
 }
 
 vec4 letter(vec2 p, int look) {
@@ -264,9 +265,9 @@ vec4 letter(vec2 p, int look) {
 	if (dot(n, rw) > 0.) n = normalize(n - 1.02 * dot(n, rw) * rw);
 	vec3 k;
 	if (look == GLOSS) k = gel(n, rw, vec3(.52, 0., .10), vec3(.93, .02, .16), vec3(1., .42, .36), rim * step(.3, fz));
-	else if (look == GLASS) k = glass(n, rw, p, tint(p.x), rim);
+	else if (look == GLASS) k = glass(n, rw, p, tint(p.x), rim, -v.x);
 	else if (look == FLAT) k = FlatLetters;
-	else if (look == BOLD) k = fz > .6 ? BoldLetters : mix(BoldLetters, Bold, mix(.30, .48, clamp(.5 - n.y * .5, 0., 1.)));
+	else if (look == BOLD) k = mix(mix(BoldLetters, Bold, mix(.30, .48, clamp(.5 - n.y * .5, 0., 1.))), BoldLetters, smoothstep(.35, .85, fz));
 	else {
 		k = fz > .6 ? vec3(1) : vec3(.86, .84, .92);
 		k = mix(k, INK, max(aa(abs(v.x) - 1.) * step(.6, fz), aa(abs(abs(u.z) - Thick) - .8) * step(fz, .6)));
@@ -463,7 +464,12 @@ vec4 worker(vec2 p, int look) {
 	if (look == BLUEPRINT) return vec4(mix(INK, pt == BOOT || col == INK ? INK : pt == EYE ? col : vec3(1), smoothstep(.22, .34, f)), 1) * cov;
 	// without shading a white glove would melt into a white helmet
 	if (look == FLAT) return vec4(col * (pt == GLOVE ? vec3(.84, .85, .95) : vec3(1)), 1) * cov;
-	if (look == BOLD) return vec4(mix(col * vec3(.42, .42, .62), col, smoothstep(.50, .54, di)), 1) * cov;
+	if (look == BOLD) {
+		// one shade over the whole helmet, as if it had no crest: its crease would catch it in specks
+		if (pt == HELMET) di = dot(Turn * normalize((q2 - vec3(0, .675, -.012)) / vec3(.069, -.038, .069)), SUN) * .5 + .5;
+		// (yellow in the shade is orange, not mud)
+		return vec4(mix(col * (pt == HELMET && more.w > 1.5 ? vec3(.86, .58, .40) : vec3(.42, .42, .62)), col, smoothstep(.50, .54, di)), 1) * cov;
+	}
 	// soft vinyl: the shade is a deeper blue, not a grey one, and the floor sends its colour back up
 	float under = mix(.45, 1., smoothstep(.0, .13, abs(q2.y - .655) + step(.66, q2.y))), low = mix(.55, 1., smoothstep(.0, .30, q2.y));
 	if (pt == BOOT || pt == GLOVE) under = 1.;
