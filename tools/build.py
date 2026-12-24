@@ -49,10 +49,10 @@ def plain(text):
 
 
 def new_term(text):
-    """The line to add to the list of forbidden terms."""
+    """The lines to add to the list of forbidden terms: the term as it is written, and as one word."""
     words = re.findall(r"[a-z0-9]+", plain(text))
     require(1 <= len(words) <= LONGEST_TERM, f"a term is made of one to {LONGEST_TERM} words, of letters and figures")
-    return digest(" ".join(words))
+    return {digest(" ".join(words)), digest("".join(words))}
 
 
 def require(condition, message):
@@ -74,7 +74,7 @@ def forbidden_digests():
 def assert_publishable(name, page):
     allowed = TITLE if name.startswith(ABOUT_THE_TITLE) else set()
     forbidden = forbidden_digests() - allowed
-    raw = plain(html.unescape(page))
+    raw = plain(html.unescape(f"{name}\n{page}"))
     # As written (attributes count), with tags as spaces and with tags removed (markup can
     # split a name, even inside a word); runs of single letters are read as one word (initials)
     for text in (raw, re.sub(r"<[^>]*>", " ", raw), re.sub(r"<[^>]*>", "", raw)):
@@ -185,7 +185,7 @@ def render_jobs(work, lang):
 
 def still(name):
     """The section's object as an image, for browsers that run no scripts or cannot draw the show."""
-    return f'<noscript><img class="still" src="/assets/img/{name}.webp" alt=""{image_size(ROOT / "assets/img" / (name + ".webp"))} loading="lazy"></noscript>'
+    return f'<noscript><img class="still" src="/assets/img/{name}.webp" alt=""{image_size(ROOT / "assets/img" / (name + ".webp"))}{"" if name == "top" else ' loading="lazy"'}></noscript>'
 
 
 def image_size(path):
@@ -308,8 +308,10 @@ def main():
                             cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
     for name in filter(None, listed):
         path = ROOT / name
-        if name not in generated and path.is_file() and b"\0" not in (data := path.read_bytes()):
-            assert_publishable(name, data.decode())
+        if name not in generated and path.is_file():
+            data = path.read_bytes()
+            # of a picture, a font or a sound at least the name is read
+            assert_publishable(name, "" if b"\0" in data else data.decode())
     # The dated files move together (CLAUDE.md: update them with each content change)
     dates = {name: set(re.findall(r"\d{4}-\d{2}-\d{2}", (ROOT / name).read_text()))
              for name in ("sitemap.xml", "humans.txt", "ai.txt")}

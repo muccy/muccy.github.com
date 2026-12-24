@@ -40,11 +40,12 @@ function stop() {
 	if (place && scrollY > 0) attempt(() => readAgain(place));
 }
 function giveUp(error) { stop(); throw error; }
-/** This machine cannot keep up: the next pages of this visit are plain from the beginning (src/page.html). */
-function resign() {
+/** The next pages of this visit are plain from the beginning (src/page.html). */
+function plainFromNowOn() {
 	try { sessionStorage.setItem("plain", "1"); } catch { /* storage is off: the next page finds out by itself */ }
-	stop();
 }
+/** This machine cannot keep up. */
+function resign() { plainFromNowOn(); stop(); }
 
 /** The first picture, ready to be shown at once. */
 async function prepare() {
@@ -63,6 +64,7 @@ async function prepare() {
 /** Fails if the first picture takes too long. A page in the background gets no graphics card, so there it does not count. */
 async function overdue() {
 	for (let waited = 0; waited < world.patience; waited += 250) do await nap(250); while (document.hidden);
+	plainFromNowOn();
 	throw Error("the graphics card is not getting ready");
 }
 

@@ -120,7 +120,7 @@ float window(vec3 r) {
 	vec3 l = lamp();
 	return .95 * box(mat2(.97, -.24, .24, .97) * (r.xy / (1.05 + r.z) - l.xy / (1. + l.z)), vec2(.17, .10), .025);
 }
-/** ...and a strip light on the right. */
+/** ...and a strip light on the right, for letters and cubes: on the builders it would look like a scratch. */
 float mirror(vec3 r) {
 	return window(r) + .55 * box(r.xy / (1.05 + r.z) - vec2(.60, .02), vec2(.035, .34), .03);
 }
@@ -480,8 +480,9 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	k += air * fr * (pt == BODY ? .42 : .18);
 	if (pt == BODY) k += vec3(.10, .14, .10) * smoothstep(.72, 1., di) * under;
 	// (the glint of an eye is painted, and a second one would veil the pupil)
-	vec3 seen = reflect(rw, pt == HELMET ? dome(q2) : nw);
-	k = mix(k, vec3(1), min(1., pt == BODY ? window(seen) : mirror(seen)) * (pt == EYE ? 0. : pt == HELMET ? .75 : pt == BOOT ? .40 : .14) * under);
+	k = mix(k, vec3(1), window(reflect(rw, pt == HELMET ? dome(q2) : nw)) * (pt == EYE || pt == BOOT ? 0. : pt == HELMET ? .75 : .14) * under);
+	// so small and dark a thing would show the window as a speck: a soft light is enough to polish it
+	if (pt == BOOT) k += vec3(.30, .28, .38) * smoothstep(.90, 1., dot(nw, normalize(lamp() - rw)));
 	k = mix(k, vec3(1), glow);
 	return k;
 }

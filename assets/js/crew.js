@@ -115,19 +115,19 @@ function hoist(m, s, S, lean, dt) {
 /* ---------- a job's object ---------- */
 
 const ready = (b, st) => b.st === st && !b.by && (st === "spec" || b.rest > .22);
-/** How many cubes one worker carries on the head, and how many workers build: fewer with more on a small screen, where fifteen would hide what they are doing. */
-const crowded = () => innerWidth < 600, load = () => crowded() ? 6 : 4, builders = () => crowded() ? 9 : TEAM + 1;
+/** How many cubes one worker carries on the head, and how many workers build: fewer on a small screen, where fifteen would hide what they are doing; there three trips each are enough for any object. */
+const crowded = () => innerWidth < 600, builders = () => crowded() ? 9 : TEAM + 1, load = s => crowded() ? Math.ceil(s.cubes.length / builders() / 3) : 4;
 /** An armful for one trip: loose ones nearby first, then new ones for the next gap in the object. */
 function armful(s, m) {
 	const loose = s.cubes.filter(b => ready(b, "fall"));
 	let cubes;
 	if (loose.length) {
 		const one = loose.reduce((a, b) => Math.abs(b.x - m.x) < Math.abs(a.x - m.x) ? b : a);
-		cubes = loose.filter(b => Math.abs(b.x - one.x) < s.unit * 2.2).sort((a, b) => Math.abs(a.X - one.X) - Math.abs(b.X - one.X)).slice(0, load());
+		cubes = loose.filter(b => Math.abs(b.x - one.x) < s.unit * 2.2).sort((a, b) => Math.abs(a.X - one.X) - Math.abs(b.X - one.X)).slice(0, load(s));
 	} else {
 		const next = s.cubes.findIndex(b => ready(b, "spec"));
 		if (next < 0) return null;
-		cubes = s.cubes.slice(next, next + load()).filter(b => ready(b, "spec"));
+		cubes = s.cubes.slice(next, next + load(s)).filter(b => ready(b, "spec"));
 	}
 	for (const b of cubes) b.by = m;
 	return { cubes, loose: loose.length > 0 };
@@ -298,7 +298,8 @@ function build(m, s, S, dt) {
 	}
 	if (m.st === "haul") {
 		const [x] = seat(s, m.has[0]);
-		if (Math.abs(m.x - x) >= 12) return [x, lane(m, S), 1.35];
+		// (in a crowd it is quicker to throw a little to the side than to squeeze through)
+		if (Math.abs(m.x - x) >= (crowded() ? S * .9 : 12)) return [x, lane(m, S), 1.35];
 		m.st = "throw";
 		m.wait = .05;
 		m.squashing -= 3;
