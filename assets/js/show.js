@@ -102,7 +102,7 @@ function celebrate(s, dt) {
 	if (front() > s.w * 1.05) s.wave = 0;
 }
 
-/** Seconds the two buttons stay after that, where they have no strip of their own. */
+/** Seconds the buttons stay after that, where they have no strip of their own. */
 const LINGER = 3;
 /** The page has just scrolled upwards. */
 function goingBack() {
@@ -111,7 +111,7 @@ function goingBack() {
 	return back && world.time - moved < LINGER;
 }
 
-/** Whether the two buttons would stand over words. */
+/** Whether the buttons would stand over words. */
 function covering() {
 	const a = dock.getBoundingClientRect();
 	return sections.some(s => s.visible && [...s.el.querySelectorAll(".body :is(p, li, dt, dd, .mail)")].some(text => {

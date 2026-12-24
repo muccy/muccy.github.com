@@ -1,6 +1,6 @@
 /* www.muccy.it. Without the "js" class this is a complete page; with it, assets/js draws the titles and the objects. */
 
-/* Roboto Flex (OFL): the variable text face, and its black weight cut at five widths for the titles */
+/* Roboto Flex (OFL): the variable text face, and its black weight cut at six widths for the titles */
 @font-face { font-family: "Roboto Flex"; src: url("/assets/fonts/roboto-flex.woff2") format("woff2"); font-weight: 100 1000; font-display: swap; }
 @font-face { font-family: "Black 25"; src: url("/assets/fonts/roboto-flex-black-25.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Black 40"; src: url("/assets/fonts/roboto-flex-black-40.woff2") format("woff2"); font-display: swap; }
@@ -37,7 +37,7 @@ section { background: var(--sky, var(--bold, var(--gloss))); }
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
-	font: 500 clamp(17px, 1.25vw, 20px) / 1.45 "Roboto Flex", system-ui, sans-serif;
+	font: 500 clamp(1.0625rem, 1.25vw, 1.25rem) / 1.45 "Roboto Flex", system-ui, sans-serif;
 	color: var(--ink);
 	overflow-x: hidden;
 	-webkit-font-smoothing: antialiased;
@@ -78,7 +78,7 @@ h1 span, h2 span { display: block; white-space: nowrap; }
 .lede { max-width: 58ch; text-wrap: pretty; }
 .controls { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; font-weight: 650; }
 form { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 22px; border-radius: 99px; background: var(--card); box-shadow: inset 0 0 0 2px var(--ink); }
-input { width: 9.5em; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; font-size: 20px; outline-offset: 6px; }
+input { width: 9.5em; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; font-size: 1.25rem; outline-offset: 6px; }
 input::placeholder { color: color-mix(in srgb, var(--ink) 62%, transparent); opacity: 1; font-weight: 600; }
 button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font: inherit; white-space: nowrap; cursor: pointer; }
 .buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; }
@@ -101,7 +101,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	.js #top { min-height: max(100svh, 640px); }
 	.js #top h1 { margin-bottom: 0; }
 	.js .low { flex-direction: column; align-items: flex-start; gap: clamp(16px, 2.6vh, 28px); width: calc(var(--gutter) + (100% - 2 * var(--gutter)) * .46); margin: clamp(18px, 4.4vh, 48px) 0 0; padding-right: 0; }
-	.js .lede { max-width: 34em; font-size: clamp(18px, 1.5vw, 23px); line-height: 1.38; }
+	.js .lede { max-width: 34em; font-size: clamp(1.125rem, 1.5vw, 1.4375rem); line-height: 1.38; }
 	.js .controls { align-items: flex-start; }
 	.js form { min-width: 17em; }
 	.js .buttons { justify-content: flex-start; }
@@ -111,7 +111,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	/* a phone on its side: text, controls and team all in one screen */
 	header { padding-block: 12px; }
 	.js #top { min-height: 100vh; min-height: 100svh; }
-	.js .lede { max-width: none; font-size: 16px; }
+	.js .lede { max-width: none; font-size: 1rem; }
 	.js .low { gap: 12px; margin-top: 12px; padding-bottom: 14px; width: calc(var(--gutter) + (100% - 2 * var(--gutter)) * .54); }
 	.js .controls { flex-flow: row wrap; align-items: center; }
 	.js form { min-width: 0; }
@@ -122,19 +122,19 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 .era { position: absolute; user-select: none; left: var(--gutter); margin: 0; font-weight: 650; pointer-events: none; opacity: 0; transition: opacity .3s; }
 .era.on { opacity: 1; }
 .body { padding: 0 var(--gutter) clamp(44px, 7vh, 72px); display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px 24px; }
-.role { grid-column: 1 / 6; font-weight: 800; font-size: clamp(23px, 2.35vw, 38px); line-height: 1.12; letter-spacing: -.012em; text-wrap: balance; }
+.role { grid-column: 1 / 6; font-weight: 800; font-size: clamp(1.4375rem, 2.35vw, 2.375rem); line-height: 1.12; letter-spacing: -.012em; text-wrap: balance; }
 .role small + small { margin-top: .15em; }
-.role small { display: block; margin-top: .5em; font-size: clamp(16px, 1.2vw, 19px); font-weight: 600; letter-spacing: 0; }
+.role small { display: block; margin-top: .5em; font-size: clamp(1rem, 1.2vw, 1.1875rem); font-weight: 600; letter-spacing: 0; }
 .story { grid-column: 7 / 13; max-width: 58ch; text-wrap: pretty; }
 .story p + p { margin-top: .8em; }
 .points, .facts { grid-column: 1 / 13; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
 .points { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; list-style: none; }
-.points li { max-width: 23em; font-weight: 700; font-size: clamp(20px, 1.65vw, 27px); line-height: 1.2; letter-spacing: -.008em; text-wrap: pretty; }
+.points li { max-width: 23em; font-weight: 700; font-size: clamp(1.25rem, 1.65vw, 1.6875rem); line-height: 1.2; letter-spacing: -.008em; text-wrap: pretty; }
 .facts dt { font-weight: 800; }
 .facts dd { margin: .2em 0 0; text-wrap: pretty; }
 .points + .facts { margin-top: 14px; }
 #good .facts > div { grid-column: span 2; }
-#background .facts { font-size: clamp(17px, 1.4vw, 22px); }
+#background .facts { font-size: clamp(1.0625rem, 1.4vw, 1.375rem); }
 
 .mail { grid-column: 1 / 13; justify-self: start; font-weight: 800; font-size: clamp(22px, 7.4vw, min(40px + 3.2vw, 96px)); line-height: 1; letter-spacing: -.03em; text-decoration-thickness: .045em; text-underline-offset: .13em; text-decoration-skip-ink: none; }
 .more { grid-column: 1 / 13; display: flex; flex-wrap: wrap; gap: 8px 28px; font-weight: 650; }
@@ -142,7 +142,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 .colophon { grid-column: 1 / 13; margin-top: 14px; padding-right: 170px; }
 
 @media (min-width: 1000px), (min-width: 700px) and (max-height: 520px) {
-	/* the two buttons stand in a strip of their own beside the text (show.js) */
+	/* the buttons stand in a strip of their own beside the text (show.js) */
 	.dock { flex-direction: column; right: max(10px, var(--gutter) / 2 - 23px); }
 	.js .job .body { padding-right: max(var(--gutter), 68px); }
 }
@@ -174,7 +174,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	.facts { grid-template-columns: 1fr; gap: 18px; }
 	#good .facts > div { grid-column: auto; }
 	:is(#ds, #good, #background) .body { padding-bottom: 56px; }
-	/* the two buttons come over the last lines when the page is scrolled back: they find room under them */
+	/* the buttons come over the last lines when the page is scrolled back: they find room under them */
 	#contact .body { padding-bottom: 84px; }
 	.colophon { padding-right: 0; }
 }
@@ -208,6 +208,10 @@ html:not(.js) #top h1 { margin-bottom: 0; }
 html:not(.js) .low { margin-top: clamp(24px, 5vh, 56px); flex-direction: column; align-items: flex-start; }
 html:not(.js) .lede { max-width: min(34em, 46%); }
 #top .still { inset: auto var(--gutter) clamp(30px, 6vh, 60px) auto; height: min(41vh, 34vw, 420px); }
+/* a title of one line stands beside the middle of its object, not at its foot */
+@media (min-width: 901px), (min-width: 761px) and (orientation: landscape) {
+	html:not(.js) .job h2:not(:has(span + span)) { --down: max(0px, (var(--still) - 1em) / 2); padding-top: max(66px, var(--still) + 80px - .9em - clamp(40px, 9vh, 90px) - var(--down)); margin-bottom: calc(clamp(40px, 9vh, 90px) + var(--down)); }
+}
 @media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
 	html:not(.js) .lede { max-width: 58ch; }
 	html:not(.js) .job { min-height: 0; }

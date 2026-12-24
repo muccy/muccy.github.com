@@ -19,7 +19,12 @@ withSite(async (browser, origin) => {
 		await page.goto(origin + address, { waitUntil });
 		return { page, wrong, close: () => context.close() };
 	}
-	const shot = (page, name) => SHOTS && page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+	const shot = async (page, name) => {
+		if (!SHOTS) return;
+		// what the stylesheet fades in is there
+		await page.waitForTimeout(350);
+		await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+	};
 	const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth
 		&& [...document.querySelectorAll("main :is(p, li, dt, dd, a, small, .nb, nav, .name), html:not(.js) :is(h1, h2) span")].every(el => el.getBoundingClientRect().right <= innerWidth + 1));
 	const heading = (page, selector) => page.locator(selector).evaluate(el => el.innerText.replace(/\s+/g, " ").trim());
@@ -254,6 +259,18 @@ withSite(async (browser, origin) => {
 		assert.equal(restless, 0, `${name}: somebody is frozen half-way`);
 		await page.waitForTimeout(500);
 		await shot(page, `${name}-good`);
+		// left alone it stops working altogether, until something happens
+		const steps = await page.evaluate(async () => {
+			const { world } = await import("/assets/js/world.js"), nap = ms => new Promise(done => setTimeout(done, ms));
+			world.paused = false;
+			let before = -1;
+			for (let i = 0; i < 60 && before !== world.time; i++) { before = world.time; await nap(1000); }
+			const asleep = before === world.time;
+			scrollBy({ top: -innerHeight * 2, behavior: "instant" });
+			for (let i = 0; i < 100 && before === world.time; i++) await nap(100);
+			return [asleep, before !== world.time];
+		});
+		assert.deepEqual(steps, [true, true], `${name}: works for nothing, or does not wake up`);
 		assert.deepEqual(wrong, [], name);
 		await close();
 		console.log("ok", name);
@@ -368,12 +385,14 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	});
 
-	// a text may change its height while the show runs, as with a larger text size: the drawing follows, never stretched
+	// the reader's own text size changes the height of every text while the show runs: the drawing follows, never stretched
 	await run("taller", async name => {
 		const { page, wrong, close } = await visit("/", { viewport: PHONE });
 		await running(page);
 		await play(page, 0);
-		await page.evaluate(() => { const text = document.querySelector("#lede"); text.textContent += ` ${text.textContent}`; });
+		const high = () => page.evaluate(() => document.querySelector("#lede").offsetHeight), before = await high();
+		await page.evaluate(() => { document.documentElement.style.fontSize = "24px"; });
+		assert.ok(await high() > before * 1.3, `${name}: the text ignores the size asked for`);
 		const stretched = () => page.evaluate(async () => {
 			const { world, sections } = await import("/assets/js/world.js");
 			world.paused = false;
@@ -385,6 +404,7 @@ withSite(async (browser, origin) => {
 		await sharp(page, "top");
 		assert.equal((await play(page, 24)).missing, 0, name);
 		await shot(page, name);
+		assert.ok(await fits(page), `${name}: wider than the window`);
 		assert.deepEqual(wrong, [], name);
 		await close();
 		console.log("ok", name);

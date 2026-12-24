@@ -194,13 +194,15 @@ vec3 tint(float x) {
 	return mix(Glass, GlassEnd, smoothstep(0., 1., (x - Title.x) / max(Title.y - Title.x, 1.)));
 }
 
+/** The lamps do not reach into the narrow holes of the letters. */
+float lamplit(float inside) { return smoothstep(.4, size.z * .2 + 1., inside); }
 /** The shiny red plastic of 2008. */
-vec3 gel(vec3 n, vec3 rd, vec3 deep, vec3 mid, vec3 bright, float rim) {
+vec3 gel(vec3 n, vec3 rd, vec3 deep, vec3 mid, vec3 bright, float rim, float inside) {
 	float f = max(dot(n, -rd), 0.);
 	vec3 q = mix(deep, mid, smoothstep(.12, .75, f));
 	q = mix(q, bright, pow(clamp(.62 + .5 * n.y, 0., 1.), 2.4) * smoothstep(.15, .7, f) * .95);
 	q = mix(q, deep * .7, rim * .55);
-	return mix(q, vec3(1., .95, .96), min(1., mirror(reflect(rd, n))));
+	return mix(q, vec3(1., .95, .96), min(1., mirror(reflect(rd, n))) * lamplit(inside));
 }
 /** What is behind the glass, seen through its colour: the light of the studio falls across the whole title in slanting beams, one broad and one thin, and between them comes the colour of the title's other end. They move a little with the hand. */
 vec3 beams(vec2 p, vec3 col, vec3 other, float much) {
@@ -226,8 +228,7 @@ vec3 glass(vec3 n, vec3 rd, vec2 p, vec3 col, float rim, float inside) {
 	q = mix(q, mix(Sky, vec3(1), .7), pow(1. - f, 3.) * .55);
 	// the lamps come last: a dark edge over them would leave grey chips
 	q = mix(q, deep * .75, rim * .60);
-	// they do not reach into the narrow holes of the letters
-	return mix(q, vec3(1), min(1., mirror(reflect(rd, n))) * mix(.45, .94, smoothstep(3.5, 7., size.z)) * smoothstep(.4, size.z * .2 + 1., inside));
+	return mix(q, vec3(1), min(1., mirror(reflect(rd, n))) * mix(.45, .94, smoothstep(3.5, 7., size.z)) * lamplit(inside));
 }
 
 vec4 letter(vec2 p, int look) {
@@ -264,10 +265,11 @@ vec4 letter(vec2 p, int look) {
 	rw = normalize(mix(rw, vec3(0, 0, -1), .85));
 	if (dot(n, rw) > 0.) n = normalize(n - 1.02 * dot(n, rw) * rw);
 	vec3 k;
-	if (look == GLOSS) k = gel(n, rw, vec3(.52, 0., .10), vec3(.93, .02, .16), vec3(1., .42, .36), rim * step(.3, fz));
+	if (look == GLOSS) k = gel(n, rw, vec3(.52, 0., .10), vec3(.93, .02, .16), vec3(1., .42, .36), rim * step(.3, fz), -v.x);
 	else if (look == GLASS) k = glass(n, rw, p, tint(p.x), rim, -v.x);
 	else if (look == FLAT) k = FlatLetters;
-	else if (look == BOLD) k = mix(mix(BoldLetters, Bold, mix(.30, .48, clamp(.5 - n.y * .5, 0., 1.))), BoldLetters, smoothstep(.35, .85, fz));
+	// (in small letters the sides are lighter: they would fill the holes)
+	else if (look == BOLD) k = mix(mix(BoldLetters, Bold, mix(.30, .48, clamp(.5 - n.y * .5, 0., 1.)) + .30 * smoothstep(9., 5., size.z)), BoldLetters, smoothstep(.35, .85, fz));
 	else {
 		k = fz > .6 ? vec3(1) : vec3(.86, .84, .92);
 		k = mix(k, INK, max(aa(abs(v.x) - 1.) * step(.6, fz), aa(abs(abs(u.z) - Thick) - .8) * step(fz, .6)));
@@ -377,6 +379,8 @@ vec3 own(vec3 p) {
 // (the inside of a mouth is as dark as a boot; the eyes are painted on the body)
 const int BODY = 0, BOOT = 1, HELMET = 2, EYE = 3, GLOVE = 4;
 int part;
+/** The distance of the helmet alone: the body is so close behind its brim that the nearest of all never tells. */
+float brim;
 float wmap(vec3 p) {
 	vec3 q = own(p);
 	float ph = state.w, am = more.x, side = q.x < 0. ? -1. : 1., b;
@@ -398,12 +402,14 @@ float wmap(vec3 p) {
 	float hat = max(ell(h, vec3(.262, .195, .262)), -h.y);
 	hat = min(hat, max(ell(h, vec3(.055, .222, .285)), -h.y));
 	hat = min(hat, ell(h - vec3(0, .006, .055), vec3(.292, .026, .325)));
+	float scale = size.w * (1. - abs(state.y) * .5) * .92;
+	brim = hat * scale;
 	if (hat < b) { b = hat; part = HELMET; }
 	if (extra.x > .01) {
 		float mo = ell(q - vec3(0, .385, .232), vec3(.054, .058, .07) * extra.x);
 		if (mo < b) { b = mo; part = BOOT; }
 	}
-	return b * size.w * (1. - abs(state.y) * .5) * .92;
+	return b * scale;
 }
 vec3 wnorm(vec3 q) {
 	vec3 n = vec3(0);
@@ -413,20 +419,8 @@ vec3 wnorm(vec3 q) {
 	}
 	return normalize(n);
 }
-vec4 worker(vec2 p, int look) {
-	mat3 I = transpose(Turn);
-	vec3 rw = normalize(vec3(p, 0) - Eye), ro = I * (Eye - place.xyz), rd = I * rw;
-	float a = length(Eye - place.xyz) - size.w * 1.5, z = a + size.w * 3., m = 1e5, tm = a;
-	for (int i = 0; i < 38; i++) {
-		float f = wmap(ro + rd * a);
-		if (f < m) { m = f; tm = a; }
-		if (f < .1) break;
-		a += max(f * .9, .25);
-		if (a > z) break;
-	}
-	float cov = m < .1 ? 1. : clamp(1. - (m - .1) * Density, 0., 1.);
-	if (cov <= 0.) discard;
-	vec3 q = ro + rd * tm;
+/** The colour of a worker at a point of it. */
+vec3 paintOf(vec3 q, vec3 rw, int look) {
 	vec3 n = wnorm(q);
 	int pt = part;
 	vec3 q2 = own(q), nw = Turn * n;
@@ -461,14 +455,14 @@ vec4 worker(vec2 p, int look) {
 		glow *= 1. - smoothstep(px, -px, ring);
 	}
 	float f = max(dot(nw, -rw), 0.), di = dot(nw, SUN) * .5 + .5;
-	if (look == BLUEPRINT) return vec4(mix(INK, pt == BOOT || col == INK ? INK : pt == EYE ? col : vec3(1), smoothstep(.22, .34, f)), 1) * cov;
+	if (look == BLUEPRINT) return mix(INK, pt == BOOT || col == INK ? INK : pt == EYE ? col : vec3(1), smoothstep(.22, .34, f));
 	// without shading a white glove would melt into a white helmet
-	if (look == FLAT) return vec4(col * (pt == GLOVE ? vec3(.84, .85, .95) : vec3(1)), 1) * cov;
+	if (look == FLAT) return col * (pt == GLOVE ? vec3(.84, .85, .95) : vec3(1));
 	if (look == BOLD) {
 		// one shade over the whole helmet, as if it had no crest: its crease would catch it in specks
 		if (pt == HELMET) di = dot(Turn * normalize((q2 - vec3(0, .675, -.012)) / vec3(.069, -.038, .069)), SUN) * .5 + .5;
 		// (yellow in the shade is orange, not mud)
-		return vec4(mix(col * (pt == HELMET && more.w > 1.5 ? vec3(.86, .58, .40) : vec3(.42, .42, .62)), col, smoothstep(.50, .54, di)), 1) * cov;
+		return mix(col * (pt == HELMET && more.w > 1.5 ? vec3(.86, .58, .40) : vec3(.42, .42, .62)), col, smoothstep(.50, .54, di));
 	}
 	// soft vinyl: the shade is a deeper blue, not a grey one, and the floor sends its colour back up
 	float under = mix(.45, 1., smoothstep(.0, .13, abs(q2.y - .655) + step(.66, q2.y))), low = mix(.55, 1., smoothstep(.0, .30, q2.y));
@@ -481,6 +475,30 @@ vec4 worker(vec2 p, int look) {
 	if (pt == BODY) k += vec3(.10, .14, .10) * smoothstep(.72, 1., di) * under;
 	k = mix(k, vec3(1), min(1., mirror(reflect(rw, nw))) * (pt == EYE || pt == HELMET ? .75 : pt == BOOT ? .40 : .14) * under);
 	k = mix(k, vec3(1), glow);
+	return k;
+}
+vec4 worker(vec2 p, int look) {
+	mat3 I = transpose(Turn);
+	vec3 rw = normalize(vec3(p, 0) - Eye), ro = I * (Eye - place.xyz), rd = I * rw;
+	float a = length(Eye - place.xyz) - size.w * 1.5, z = a + size.w * 3., m = 1e5, tm = a, last = 1e5, near = 1e5, tn = a, was = a, hat = 1e5, th = a;
+	for (int i = 0; i < 38; i++) {
+		float f = wmap(ro + rd * a);
+		if (f < m) { m = f; tm = a; }
+		// past the edge of a hat or a hand, on the way to what is behind it
+		if (f > last && last < near) { near = last; tn = was; }
+		last = f; was = a;
+		if (brim < hat) { hat = brim; th = a; }
+		if (f < .1) break;
+		a += max(f * .9, .25);
+		if (a > z) break;
+	}
+	float cov = m < .1 ? 1. : clamp(1. - (m - .1) * Density, 0., 1.);
+	if (cov <= 0.) discard;
+	vec3 k = paintOf(ro + rd * tm, rw, look);
+	// that edge is as smooth as the outline
+	if (part != HELMET && hat < near) { near = hat; tn = th; }
+	float edge = clamp(1. - (near - .1) * Density, 0., 1.);
+	if (m < .1 && edge > 0.) k = mix(k, paintOf(ro + rd * tn, rw, look), edge);
 	return vec4(k, 1) * cov;
 }
 

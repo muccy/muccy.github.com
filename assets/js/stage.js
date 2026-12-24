@@ -62,7 +62,7 @@ function roomForWord(top) {
  */
 function setTitle(s, lines, { typed = false, measure = false } = {}) {
 	const gutter = gutterOf(s), width = setStage(s, gutter, lines.length), { stage } = s, top = s.title.offsetTop;
-	const { letters, bottom } = typeset(lines, width, s.hero ? roomForWord(top) : innerHeight * (narrow() ? .30 : .42), gutter, top, narrow() && !s.hero ? hero.size : Infinity);
+	const { letters, bottom } = typeset(lines, width, s.hero ? roomForWord(top) : innerHeight * (narrow() ? .30 : .42), gutter, top, s.hero ? { tight: true } : { most: narrow() ? hero.size : Infinity });
 	if (s.hero && !typed) s.size = letters[0].size;
 	if (!typed && twoColumns(s)) {
 		s.title.style.height = bottom - top + 2 + "px";
@@ -233,7 +233,7 @@ function breakWord(text) {
 	const words = text.split(" "), width = innerWidth - 2 * gutterOf(hero), height = roomForWord(hero.title.offsetTop);
 	let best = null;
 	for (let n = 1; n <= Math.min(4, words.length); n++) {
-		const lines = balance(words, n), { ink } = fit(lines, width, height);
+		const lines = balance(words, n), { ink } = fit(lines, width, height, { tight: true });
 		if (!best || ink > best.ink * 1.04) best = { ink, lines };
 	}
 	return best.lines;

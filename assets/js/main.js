@@ -60,12 +60,24 @@ async function prepare() {
 	await drawn();
 }
 
+/** Whatever a still picture depends on. */
+const scene = () => [scrollY, innerWidth, innerHeight, hand.x, hand.y, world.word, world.quality, ...sections.map(s => s.atlas ? !s.cutting : "")].join();
 /** With reduced motion nothing moves by itself: a picture equal to the last one is not drawn again. */
 let last = "";
 function changed() {
 	if (!calm) { last = ""; return true; }
-	const now = [world.active.id, scrollY, innerWidth, innerHeight, hand.x, hand.y, world.sway.toFixed(3), world.word, world.quality, ...sections.map(s => s.atlas ? !s.cutting : "")].join();
+	const now = [world.active.id, world.sway.toFixed(3), scene()].join();
 	return now !== last && (last = now, true);
+}
+/** Milliseconds after the last change: by then even the buttons that show to whoever scrolls back have gone. */
+const DOZE = 4000;
+let before = "", woken = 0;
+/** With reduced motion, once nothing has happened for a while there is nothing to work out either. */
+function dozing(now) {
+	const then = before;
+	before = calm ? scene() : "";
+	if (!calm || before !== then || resized || world.restless) woken = now;
+	return now - woken > DOZE;
 }
 
 let resized = false;
@@ -77,6 +89,7 @@ function run() {
 		if (stopped) return;
 		if (world.paused) { then = now; requestAnimationFrame(loop); return; }
 		try {
+			if (dozing(now)) { then = now; requestAnimationFrame(loop); return; }
 			if (resized) { resized = false; inPlace(layout); resettle(); }
 			const resting = !calm && quiet();
 			if (resting && now - then < REST) { requestAnimationFrame(loop); return; }

@@ -9,15 +9,19 @@ const ruler = document.createElement("canvas").getContext("2d");
 const leading = lines => lines.slice(0, -1).some(line => /[gjpqyQ,]/.test(line)) ? 1 : .86;
 export const fontOf = (size, face) => `${size}px "${face}"`;
 
-/** The lines of a title share one letter width and one size: the widest cut that is as big as the box, and "most", allow; ink is the area it covers. */
-export function fit(lines, width, height, most = Infinity) {
+/** The hook of an f would touch the dot after it once both are solid: room for each such pair, in letter sizes. */
+const HOOK = .025, hooks = text => (text.match(/f(?=[ij])/g) || []).length * HOOK;
+
+/** The lines of a title share one letter width and one size: the cut that covers the most of the box, and no bigger than "most"; ink is the area it covers. */
+export function fit(lines, width, height, { most = Infinity, tight = false } = {}) {
 	let best = null;
-	// the narrowest is for phones, where a line would otherwise be low
-	for (const face of narrow() ? FACES : FACES.slice(0, -1)) {
+	// in the narrowest cut only light tells the letters apart: it is for the first title on phones, which would otherwise be low
+	for (const face of tight && narrow() ? FACES : FACES.slice(0, -1)) {
 		ruler.font = fontOf(100, face);
-		const widths = lines.map(line => ruler.measureText(line).width), longest = Math.max(...widths);
+		const widths = lines.map(line => ruler.measureText(line).width + hooks(line) * 100), longest = Math.max(...widths);
 		const size = Math.min(width / longest * 100, height / lines.length / leading(lines), most);
-		if (!best || size > best.size * 1.02) best = { face, size, ink: size * size * widths.reduce((a, b) => a + b) };
+		const ink = size * size * widths.reduce((a, b) => a + b);
+		if (!best || ink > best.ink * 1.02) best = { face, size, ink };
 	}
 	return best;
 }
@@ -34,14 +38,14 @@ export function balance(words, n) {
 }
 
 /** Lays the lines out and returns one letter per glyph, in reading order: X, Y the centre, hx, hy half its box, bottom where its ink ends. */
-export function typeset(lines, width, height, left, top, most) {
-	const { face, size } = fit(lines, width, height, most), letters = [], pad = size * .05 + 9, step = leading(lines);
+export function typeset(lines, width, height, left, top, limits) {
+	const { face, size } = fit(lines, width, height, limits), letters = [], pad = size * .05 + 9, step = leading(lines);
 	ruler.font = fontOf(size, face);
 	for (const [row, line] of lines.entries()) {
 		const base = top + size * (row * step + .74);
 		[...line].forEach((char, i, chars) => {
 			if (char === " ") return;
-			const m = ruler.measureText(char), x = left + ruler.measureText(chars.slice(0, i + 1).join("")).width - m.width;
+			const m = ruler.measureText(char), so = chars.slice(0, i + 1).join(""), x = left + ruler.measureText(so).width - m.width + hooks(so) * size;
 			const x0 = x - m.actualBoundingBoxLeft, x1 = x + m.actualBoundingBoxRight, y0 = base - m.actualBoundingBoxAscent, y1 = base + m.actualBoundingBoxDescent;
 			letters.push({
 				char, face, size, pad, row,
