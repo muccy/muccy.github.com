@@ -141,7 +141,6 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 .mail { grid-column: 1 / 13; justify-self: start; font-weight: 800; font-size: clamp(22px, 7.4vw, min(40px + 3.2vw, 96px)); line-height: 1; letter-spacing: -.03em; text-decoration-thickness: .045em; text-underline-offset: .13em; text-decoration-skip-ink: none; }
 .more { grid-column: 1 / 13; display: flex; flex-wrap: wrap; gap: 8px 28px; font-weight: 650; }
 .more span { font-weight: 500; }
-.colophon { grid-column: 1 / 13; margin-top: 14px; padding-right: 170px; }
 
 @media (min-width: 1000px), (min-width: 700px) and (max-height: 520px) {
 	/* the buttons stand in a strip of their own beside the text (show.js) */
@@ -158,8 +157,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	#contact h2 { text-align: center; }
 	.js #contact h2 { margin-top: clamp(58px, 8vh, 104px); }
 	.mail { font-size: min(40px + 3.2vw, 7.4vw, 11.5vh, 96px); }
-	#contact :is(.mail, .more, .colophon) { justify-self: center; justify-content: center; text-align: center; }
-	#contact .colophon { padding: 0; }
+	#contact :is(.mail, .more) { justify-self: center; justify-content: center; text-align: center; }
 	html:not(.js) #contact h2:not(:has(span + span)) { padding-top: 0; margin: 48px 0 24px; }
 	html:not(.js) #contact h2 span { margin-inline: auto; }
 	html:not(.js) #contact .still { position: static; align-self: center; margin-bottom: 40px; }
@@ -202,7 +200,6 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	:is(#ds, #good, #background) .body { padding-bottom: 56px; }
 	/* the buttons come over the last lines when the page is scrolled back: they find room under them */
 	#contact .body { padding-bottom: 84px; }
-	.colophon { padding-right: 0; }
 }
 
 /* While the show runs: the titles stay in the page, for readers and robots, under the ones it draws */

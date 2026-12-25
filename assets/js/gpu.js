@@ -95,6 +95,13 @@ export function texture(width, height, data) {
 	return t;
 }
 
+/** Writes a part of a texture made here. */
+export function stamp(t, x, y, width, height, data) {
+	gl.bindTexture(gl.TEXTURE_2D, t);
+	gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+	gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RG, gl.FLOAT, data);
+}
+
 /** Which cells of an object's grid are full (0 or 255), blurred by the card between one cell and the next: all its shadows come from here. */
 export function grid(cells, old = null) {
 	const t = old || gl.createTexture();

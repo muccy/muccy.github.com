@@ -1,6 +1,6 @@
 // From a word to solid letters: which cut of the face fills the box, and how thick each letter is at every point.
 import { clamp, narrow, thread } from "./util.js";
-import { gl, texture } from "./gpu.js";
+import { gl, stamp, texture } from "./gpu.js";
 
 /** Roboto Flex Black, from the widest cut to the narrowest. */
 export const FACES = ["Black 151", "Black 105", "Black 80", "Black 60", "Black 40", "Black 25"];
@@ -133,7 +133,10 @@ function grind(pixels, W, H, k) {
 /** No more letters will be asked for. */
 export function rest() { mill?.terminate(); }
 
-/** Cuts a section's letters at their current size, one job at a time; until it is done the old cut is used, stretched to the new size. */
+/**
+ * Cuts a section's letters at their current size, in reading order. A new word that has to be blown up gets each letter as soon as it is cut
+ * ("atlas" says where it is); all the others go to the card together, which costs it one interruption, and until then an old cut is used, stretched.
+ */
 export async function cut(s) {
 	if (s.cutting || s.sharp) return;
 	s.cutting = s.sharp = true;
@@ -146,22 +149,34 @@ export async function cut(s) {
 		x += w;
 		row = Math.max(row, h);
 	}
-	const H = y + row, sheet = document.createElement("canvas");
-	sheet.width = W;
-	sheet.height = H;
-	const pen = sheet.getContext("2d", { willReadFrequently: true });
-	for (const [i, l] of letters.entries()) {
-		pen.setTransform(k, 0, 0, k, cells[i][0], cells[i][1]);
+	const H = y + row, sheet = texture(W, H, null), eager = s.hero && !s.atlas, done = [], places = cells.map(([x, y, w, h]) => [(x + .5) / W, (y + .5) / H, (x + w - .5) / W, (y + h - .5) / H]);
+	if (eager) { s.atlas = sheet; for (const l of letters) l.atlas = null; }
+	const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+	// all ordered at once, so that a busy page does not keep the worker waiting
+	const cuts = letters.map((l, i) => {
+		const [, , w, h] = cells[i];
+		Object.assign(pen.canvas, { width: w, height: h });
+		pen.setTransform(k, 0, 0, k, 0, 0);
 		pen.font = fontOf(l.size, l.face);
 		pen.fillText(l.char, l.originX, l.originY);
-	}
-	const data = await grind(pen.getImageData(0, 0, W, H).data, W, H, k);
-	s.cutting = false;
-	if (s.letters !== letters) return;
-	gl.deleteTexture(s.atlas);
-	s.atlas = texture(W, H, data);
+		return grind(pen.getImageData(0, 0, w, h).data, w, h, k);
+	});
+	// if the worker fails they all fail, and the first one has already said so
+	Promise.all(cuts).catch(() => {});
 	for (const [i, l] of letters.entries()) {
-		const [x, y, w, h] = cells[i];
-		l.atlas = [(x + .5) / W, (y + .5) / H, (x + w - .5) / W, (y + h - .5) / H];
+		const [x, y, w, h] = cells[i], data = await cuts[i];
+		// another word or another size has been asked for, or the card has been lost (asking the card itself would wait for all it has to draw)
+		if (s.letters !== letters || !s.sharp) {
+			if (s.atlas !== sheet) gl.deleteTexture(sheet);
+			s.cutting = false;
+			return;
+		}
+		if (eager) { stamp(sheet, x, y, w, h, data); l.atlas = places[i]; } else done.push([x, y, w, h, data]);
 	}
+	s.cutting = false;
+	if (eager) return;
+	for (const part of done) stamp(sheet, ...part);
+	gl.deleteTexture(s.atlas);
+	s.atlas = sheet;
+	for (const [i, l] of letters.entries()) l.atlas = places[i];
 }

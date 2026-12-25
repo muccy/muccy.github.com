@@ -3,7 +3,7 @@ import { calm, clamp, ease, mix, narrow, random, toward, wide } from "./util.js"
 import { noise } from "./sound.js";
 import { TEAM, crewOf, hand, inRoom, near, release, team, world } from "./world.js";
 import { FRONT, formationOf, leadPlace, placeOf } from "./stage.js";
-import { WING, seat } from "./acts.js";
+import { SWING, WING, seat } from "./acts.js";
 
 const stay = m => [null, m.z, 1];
 /** The way out: always on the side of the object when that stands beside the title, so nobody carries cubes across the letters. */
@@ -20,7 +20,7 @@ function* workshops(s) {
 /** A free worker takes a letter that is missing: the first one to blow up, or the nearest one that lies about. */
 function claim(m, s) {
 	if (m.st !== "free" || m.wait >= 0) return false;
-	const missing = s.letters.filter(waiting);
+	const missing = s.letters.filter(l => waiting(l) && l.atlas && !team.some(o => o.seat === l));
 	if (!missing.length) return false;
 	const [first] = missing, letter = first.air ? first : missing.reduce((a, b) => Math.abs(b.x - m.x) < Math.abs(a.x - m.x) ? b : a);
 	if (letter.air) {
@@ -115,38 +115,22 @@ function hoist(m, s, S, lean, dt) {
 /* ---------- a job's object ---------- */
 
 const ready = (b, st) => b.st === st && !b.by && (st === "spec" || b.rest > .22);
-/**
- * Whoever builds throws from a place of its own along the front of the object: before the same few cubes they would all be in a knot.
- * Places are between the title and the edge of the window, or along all of it when the object is under its title.
- */
-function places(s) {
-	const { side, x0, x1 } = s.stage, S = s.unit, from = side > 0 ? x0 + S * .3 : S * .62, to = side < 0 ? x1 - S * .3 : s.w - S * .62, n = clamp(Math.round((to - from) / S) + 1, 5, 7);
-	return Array.from({ length: n }, (_, i) => mix(from, to, i / (n - 1)));
-}
-/** As many build as there are places, the lead among them. */
-const builds = (s, m) => m.lead || m.i < places(s).length - 1;
-/** Whoever comes in goes to the furthest place that is free, on its own half when they come from both sides, so nobody has to get past the others; whoever has picked cubes up from the floor takes the nearest. */
-function choosePlace(s, m) {
-	const all = places(s), taken = new Set(crewOf(s).filter(o => o !== m && ["haul", "throw"].includes(o.st)).map(o => o.place)), far = i => Math.abs(all[i] - m.x);
-	const free = [...all.keys()].filter(i => !taken.has(i)).sort((a, b) => far(a) - far(b)), arriving = m.x < 0 || m.x > s.w;
-	m.place = (arriving && free.findLast(i => far(i) < s.w * (s.stage.side ? 1 : .62))) ?? free[0] ?? 0;
-	m.st = "haul";
-}
-/** (Whoever carries cubes while the window gets narrower may have no place any more: it borrows the last.) */
-const throwsFrom = (s, m) => { const all = places(s); return all[Math.min(m.place, all.length - 1)]; };
-/** How many cubes one carries on the head: a few trips each are enough for any object. */
-const load = s => Math.max(4, Math.ceil(s.cubes.length / places(s).length / 4));
-/** An armful for one trip: loose ones nearby first, then new ones for the next gap in the object. */
+/** As many build as can come and go without getting in each other's way, the lead among them. */
+const builds = m => m.lead || m.i < (narrow() ? 5 : 7);
+/** The most cubes of a pile picked up from the floor. */
+const PILE = 12;
+/** An armful for one trip: a pile of loose ones that lie near each other first, then the next piece of the object. */
 function armful(s, m) {
 	const loose = s.cubes.filter(b => ready(b, "fall"));
 	let cubes;
 	if (loose.length) {
 		const one = loose.reduce((a, b) => Math.abs(b.x - m.x) < Math.abs(a.x - m.x) ? b : a);
-		cubes = loose.filter(b => Math.abs(b.x - one.x) < s.unit * 2.2).sort((a, b) => Math.abs(a.X - one.X) - Math.abs(b.X - one.X)).slice(0, load(s));
+		cubes = loose.filter(b => Math.abs(b.x - one.x) < s.unit * 2.2).sort((a, b) => Math.abs(a.X - one.X) - Math.abs(b.X - one.X)).slice(0, PILE);
 	} else {
-		const next = s.cubes.findIndex(b => ready(b, "spec"));
-		if (next < 0) return null;
-		cubes = s.cubes.slice(next, next + load(s)).filter(b => ready(b, "spec"));
+		const missing = s.cubes.filter(b => ready(b, "spec"));
+		if (!missing.length) return null;
+		const next = Math.min(...missing.map(b => b.piece));
+		cubes = missing.filter(b => b.piece === next);
 	}
 	for (const b of cubes) b.by = m;
 	return { cubes, loose: loose.length > 0 };
@@ -243,7 +227,7 @@ function markOf(s, { i, lead }) {
 	if (!flat.length) return null;
 	const letter = flat.reduce((a, b) => far(b) < far(a) ? b : a);
 	// behind the letters, so nobody crosses the title on the way there
-	return letter.st === "set" ? { x: letter.X + stemOf(letter), z: -S * .8, letter, watch: stage.cx } : null;
+	return { x: letter.X + stemOf(letter), z: -S * .8, letter, watch: stage.cx };
 }
 const topOf = l => l.Y - l.hy + l.pad;
 /** free → climb (onto a letter) → sit, or just a walk to one's own mark. */
@@ -255,7 +239,11 @@ function rest(m, s, S, dt) {
 	m.mark ??= markOf(s, m) || { off: true };
 	const { mark } = m, { letter } = mark;
 	if (mark.off) return [exit(s, m, 90), m.z, 1.1];
-	if (letter && letter.st !== "set") { release(m); m.mark = { off: true }; return stay(m); }
+	if (letter && letter.st !== "set") {
+		// the seat has gone: a leap in the air, down to the floor, and whoever sat there sees to it and climbs up again
+		if (m.st !== "free") { const { y } = m; release(m); Object.assign(m, { y, mark, vy: -S * 3.6, wait: -.01 }); claim(m, s); }
+		return stay(m);
+	}
 	if (m.st === "free") {
 		// around the end of the title that is nearer to the object, then behind it
 		const end = s.stage.side < 0 ? s.titleLeft : s.titleRight;
@@ -276,37 +264,40 @@ function rest(m, s, S, dt) {
 	}
 	return stay(m);
 }
-/** Cubes per second that come when the lead calls them. */
-const CALLED = 44;
-/** The job done alone: the lead stands there with its arms up, and the cubes come by themselves. */
-function conduct(m, s, S, dt) {
-	const missing = m.lead ? s.cubes.filter(b => ready(b, "fall") || ready(b, "spec")) : [];
-	if (!missing.length) {
-		if (m.st === "conduct") m.st = "free";
-		return rest(m, s, S, dt);
-	}
-	m.mark = markOf(s, m);
-	if (m.st !== "conduct") {
-		if (Math.abs(m.x - m.mark.x) > 10) return [m.mark.x, m.mark.z, 1.7];
-		m.st = "conduct";
-		m.called = 0;
-	}
-	for (m.called += dt * CALLED; m.called >= 1 && missing.length; m.called--) {
-		const b = missing.shift(), from = b.st === "fall" ? [b.x, b.y, b.z] : [exit(s, m, 60), s.floor - S * random(.4, 3.6), S * random(0, 1.5)];
-		Object.assign(b, { st: "fly", t: 0, start: from, duration: random(.6, .85) });
-	}
-	return stay(m);
+/** Where the i-th cube of a load goes, from the middle of its bottom: a neat stack, two deep and as wide as who carries it, so that the face under it is seen. */
+function stacked(s, i) {
+	const { matrix } = s.pose, side = s.cube * 2.04, n = clamp(Math.floor(s.unit * 1.2 / side), 2, 4), x = (i % n - (n - 1) / 2) * side, z = (Math.floor(i / n) % 2 - .5) * -side;
+	return [matrix[0][0] * x + matrix[2][0] * z, Math.floor(i / n / 2) * side, matrix[0][2] * x + matrix[2][2] * z];
 }
-/** free → (load | gather) → haul ⇄ throw → free. */
+/** One more cube on the head. */
+function takeUp(s, m, b, from = [m.x, s.floor - s.unit * 1.2, m.z]) {
+	Object.assign(b, { st: "carried", hold: stacked(s, m.has.length), x: from[0], y: from[1], z: from[2] });
+	m.has.push(b);
+}
+/** Where one has to stand to put this in its place, as an x. */
+const below = (s, cubes) => clamp(cubes.reduce((sum, b) => sum + seat(s, b)[0], 0) / cubes.length, s.unit * .6, s.w - s.unit * .6);
+/** Somebody is still bringing what goes under this piece. (A pile fills holes, and waits for nobody: so nobody waits for ever.) */
+function early(s, m) {
+	const [{ piece, level }] = m.has;
+	return m.has.every(b => b.piece === piece) && s.cubes.some(b => b.by && b.by !== m && b.st !== "place" && b.piece < piece && b.level < level);
+}
+/** How high above its feet somebody can put something, in workers: over the head, and a little throw. */
+const REACH = 1.6;
+/** How much faster than at a walk somebody goes to fetch, and with a load on the head. */
+const FETCHING = 2.4, HAULING = 2;
+/** How long the leap takes that brings something this high up. */
+const leapFor = high => .26 + high / 1900;
+/** From one who comes in with a piece to the next, in workers: so that they never come in a bunch. */
+const SPACED = 1.25;
+/** free → (load | gather) → haul → place (one leap, and it is put where it belongs) → free. */
 function build(m, s, S, dt) {
-	if (SCENES[s.id].alone) return conduct(m, s, S, dt);
 	if (m.seat) {
 		if (!s.cubes.some(b => ready(b, "fall") || ready(b, "spec"))) return rest(m, s, S, dt);
 		release(m);
 	}
 	if (m.st === "free") {
 		if (m.wait >= 0) return stay(m);
-		const found = builds(s, m) ? armful(s, m) : null;
+		const found = builds(m) ? armful(s, m) : null;
 		if (!found) return rest(m, s, S, dt);
 		m.mark = null;
 		m.take = found.cubes;
@@ -314,41 +305,43 @@ function build(m, s, S, dt) {
 	}
 	if (m.st === "load") {
 		// out between the object and those at work, and far enough for nobody to be seen waiting
-		if (m.x >= -S * .85 && m.x <= s.w + S * .85) return [exit(s, m, S), S * (FRONT + .03), 1.7];
-		// one after the other, never in a bunch
-		if (crewOf(s).some(o => o !== m && o.st === "haul" && Math.abs(o.x - m.x) < S * .85)) return stay(m);
-		for (const b of m.take) Object.assign(b, { st: "carried", x: m.x, y: s.floor - S * 1.2, z: m.z, rx: 0, ry: 0, rz: 0 });
-		m.has = m.take;
+		if (m.x >= -S * .85 && m.x <= s.w + S * .85) return [exit(s, m, S), S * (FRONT + .03), FETCHING];
+		if (crewOf(s).some(o => o !== m && o.st === "haul" && Math.abs(o.x - m.x) < S * SPACED)) return stay(m);
+		for (const b of m.take) takeUp(s, m, Object.assign(b, { rx: 0, rz: 0 }));
 		m.take = [];
-		choosePlace(s, m);
+		m.st = "haul";
 	}
 	if (m.st === "gather") {
 		const b = m.take[0];
-		if (!b) choosePlace(s, m);
+		if (!b) m.st = "haul";
 		else {
 			if (Math.abs(m.x - b.x) < 16 && m.wait < 0) {
-				b.st = "carried";
-				m.has.push(m.take.shift());
+				takeUp(s, m, m.take.shift(), [b.x, b.y, b.z]);
 				m.wait = .07;
 				m.squashing -= 2;
 			}
-			return [b.x, Math.abs(m.x - b.x) > S * .7 ? lane(m, S, .15) : Math.max(S * .15, b.z - s.cube - S * .24), 1.4];
+			return [b.x, Math.abs(m.x - b.x) > S * .7 ? lane(m, S, .15) : Math.max(S * .15, b.z - s.cube - S * .24), HAULING];
 		}
 	}
 	if (m.st === "haul") {
-		const x = throwsFrom(s, m);
-		if (Math.abs(m.x - x) >= 12) return [x, lane(m, S), 1.35];
-		m.st = "throw";
-		m.wait = .05;
-		m.squashing -= 3;
+		const x = below(s, m.has), wait = early(s, m) && clamp(x + (Math.sign(m.x - x) || 1) * S * 1.5, S * .6, s.w - S * .6);
+		if (wait) return [wait, lane(m, S), HAULING];
+		if (Math.abs(m.x - x) >= 10 || m.wait >= 0) return [x, lane(m, S), HAULING];
+		// its feet leave the floor by as much as its hands do not reach
+		const high = Math.max(0, s.floor - Math.max(...m.has.map(b => seat(s, b)[1])) - S * REACH) + S * .3;
+		Object.assign(m, { st: "place", t: 0, start: [m.y, high] });
+		m.squashing -= 5;
+		for (const b of m.has) Object.assign(b, { st: "place", hold: [b.x - m.x, b.y - s.floor - m.y, b.z - m.z] });
 	}
-	if (m.st === "throw" && m.wait < 0) {
-		const b = m.has.shift();
-		Object.assign(b, { st: "fly", t: 0, start: [b.x, b.y, b.z], by: null, duration: .34 + Math.hypot(b.x - seat(s, b)[0], b.y - s.floor - b.Y) / 1400 });
-		m.squashing += 5;
-		m.vy = Math.min(m.vy, -S * 1.7);
-		m.st = m.has.length ? "haul" : "free";
-		m.wait = .03;
+	if (m.st === "place") {
+		const [from, high] = m.start;
+		m.t = Math.min(1, m.t + dt / leapFor(high));
+		m.climbing = mix(from, -high, 1 - (1 - m.t) ** 2);
+		if (m.t === 1) {
+			noise("set", m.x);
+			for (const b of m.has) Object.assign(b, { st: "set", by: null, rx: 0, rz: 0, flash: .9 });
+			Object.assign(m, { st: "free", has: [], y: m.climbing, vy: 0, climbing: null, wait: 0 });
+		}
 	}
 	return stay(m);
 }
@@ -356,8 +349,8 @@ function build(m, s, S, dt) {
 /** The page has another size: whoever sits stays on its letter, everybody else looks for a new place. */
 export function resettle() {
 	world.restless = true;
-	// whoever was throwing goes to its place first: that is somewhere else now
-	for (const m of team) if (m.st === "throw") m.st = "haul";
+	// whoever was putting something in its place goes on where that place is now
+	for (const m of team) if (m.st === "place") m.x = below(m.sec, m.has);
 	for (const m of team) if (m.mark) {
 		const { stage } = m.sec;
 		if (!m.seat) m.mark = null;
@@ -431,7 +424,7 @@ function waving(m) {
 	const front = (world.time % WAVE.every) / WAVE.lasts * (m.sec.w + m.sec.unit * 2) - m.sec.unit;
 	return Math.abs(m.x - front) < m.sec.unit * 1.1;
 }
-const armsUp = (m, S) => m.has.length || waving(m) || ["carry", "toss", "lift", "climb", "tumble", "conduct"].includes(m.st) || m.y < m.ground - S * .12 || m.st === "on" && m.level >= 4 || m.st === "free" && m.sec.party > 0;
+const armsUp = (m, S) => m.has.length || waving(m) || ["carry", "toss", "lift", "climb", "tumble", "place"].includes(m.st) || m.y < m.ground - S * .12 || m.st === "on" && m.level >= 4 || m.st === "free" && m.sec.party > 0;
 
 /** Out of a section that is no longer read, and into the one that is. */
 function leave(m, s) {
@@ -473,6 +466,19 @@ function face(m, s, moving, dt) {
 	m.lid += (lid - m.lid) * toward(38, dt);
 }
 
+/** Seconds a kick takes, from the leg drawn back to standing still again. */
+const KICK = .75;
+/** A kick at the object: a step back with the leg behind, the boot swung through, and a step after it. */
+function kick(m, s, S, dt) {
+	if (m.st !== "free" || !m.mark || m.kick > KICK) { m.kick = null; return; }
+	const way = Math.sign(s.pose.origin[0] - m.x) || 1, before = m.kick, t = m.kick += dt, back = ease(t / (SWING * .6)), through = ease((t - SWING * .6) / (SWING * .5)), rested = ease((t - SWING * 1.3) / (KICK - SWING * 1.3));
+	m.x = m.mark.x + way * S * mix(mix(-.22 * back, .12, through), 0, rested);
+	m.yaw += (way * 1.15 - m.yaw) * toward(16, dt);
+	// the swinging boot is behind at three quarters of a stride, lifted at half of it and in front at a quarter
+	m.stride = Math.PI * mix(1.5, .5, through);
+	m.run = 1.7 * back * (1 - rested);
+	if (before < SWING && t >= SWING) { m.squashing += 3; noise("land", m.x); }
+}
 /** Turned to what is behind, but not quite: a cheek still shows. */
 const AWAY = 2.7;
 export function moveWorker(m, dt) {
@@ -492,7 +498,7 @@ export function moveWorker(m, dt) {
 	else m.yaw += ((m.st === "blow" ? 1.15 : m.mark?.away ? AWAY : clamp((watching(m, dt) - m.x) / (m.mark ? 200 : 500), -.75, .75)) - m.yaw) * toward(5, dt);
 
 	m.vy += S * 22 * dt;
-	m.y = m.st === "climb" ? m.climbing : Math.min(m.ground, m.y + m.vy * dt);
+	m.y = m.st === "climb" || m.st === "place" ? m.climbing : Math.min(m.ground, m.y + m.vy * dt);
 	if (m.y >= m.ground) {
 		if (m.vy > S * 1.2) { m.squashing -= 2.2; if (m.st === "tumble") noise("land", m.x); }
 		m.vy = 0;
@@ -503,5 +509,6 @@ export function moveWorker(m, dt) {
 	m.squash = clamp(m.squash + m.squashing * dt, -.32, .3);
 	m.arms += ((armsUp(m, S) ? 1 : 0) - m.arms) * toward(18, dt);
 	face(m, s, moving, dt);
+	if (m.kick !== null) kick(m, s, S, dt);
 	if (m.job?.st === "carried" && m.st !== "lift") hoist(m, s, S, v / speed, dt);
 }

@@ -32,7 +32,7 @@ export const hand = { x: innerWidth * .35, y: innerHeight * .25, seen: false, le
 
 /**
  * A section. Lengths are CSS pixels from its top left corner; z comes towards the reader.
- * letters and cubes have a state "st": letters spec, grow, rise, set, fall, carried, fly; cubes spec, carried, fly, set, fall.
+ * letters and cubes have a state "st": letters spec, grow, rise, set, fall, carried, fly; cubes spec, carried, place, set, fall.
  * stuffing: cubes seen only through the gaps between the others; nobody carries them, they are there when their neighbours are.
  * "spec" is what has been asked for and is not there yet, "set" is what is in its place.
  */
@@ -77,10 +77,12 @@ export const team = Array.from({ length: TEAM + 1 }, (_, i) => {
 		squash: 0, squashing: 0, arms: 0, run: 0, stride: i, puff: 0, blow: 0, seated: 0,
 		/** the face: eyes aside and up, eyelids, smile */
 		look: 0, up: 0, lid: 0, smile: 0, blink: random(1, 5),
+		/** seconds into a kick */
+		kick: null,
 		/** where to stand when there is nothing to do, once chosen, and what is worth looking at */
 		mark: null, near: random(0, 1), gaze: null, bored: random(1, 5),
 		/** a letter to look after, cubes to fetch and in hand, a place in the formation, a letter to sit on */
-		job: null, take: [], has: [], spot: null, place: 0, level: 0, climbing: null, seat: null,
+		job: null, take: [], has: [], spot: null, level: 0, climbing: null, seat: null,
 	};
 });
 
@@ -97,7 +99,7 @@ export const near = (s, m) => s.unit * (1.6 + .7 * m.near);
 
 /** The worker lets go of everything and is free. */
 export function release(m) {
-	for (const b of m.has.concat(m.take)) { b.by = null; if (b.st === "carried") b.st = "spec"; }
+	for (const b of m.has.concat(m.take)) { b.by = null; if (b.st === "carried" || b.st === "place") b.st = "spec"; }
 	if (m.job) {
 		if (m.job.st === "grow") { m.job.st = "spec"; m.job.k = m.job.to = 0; }
 		if (m.job.st === "carried") Object.assign(m.job, { st: "fall", vx: 0, vy: 0, vz: 0, wx: 0, rest: 0 });

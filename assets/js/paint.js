@@ -90,7 +90,9 @@ function thing(s, at, bare, eye) {
 		if (home || b.st === "spec") { [b.x, b.y, b.z] = place; b.seen = at(...place); }
 		if (b.st === "spec") continue;
 		if (!bare && !home) shade(s, b.x, b.y + half, b.z, half * 1.35 * (1 + Math.max(0, s.floor - b.y - half) * .012), half * 3.6, at);
-		things.push(cube([b.x, b.y, b.z], half, b.dyed ?? b.tint, home ? matrix : euler(b.rx, b.ry, b.rz), { flash: b.flash, ...(home && depth(place)) }, at));
+		// what is being put in its place is behind the cubes that are nearer, as soon as it is no longer in front of all of them
+		const here = [b.x, b.y, b.z], among = home || b.st === "place" && b.z < front;
+		things.push(cube(here, half, b.dyed ?? b.tint, home ? matrix : euler(b.rx, b.ry, b.rz), { flash: b.flash, ...(among && depth(here)) }, at));
 	}
 	for (const b of stuffed(s)) { const place = seat(s, b); things.push(cube(place, half, b.dyed ?? b.tint, matrix, depth(place), at)); }
 	return things;
@@ -112,9 +114,9 @@ export function compose(s, D, { rows, bare = false } = {}) {
 	begin(width, height);
 	if (!bare) {
 		put([0, 0, s.w, s.height], [0, 0, 0, KIND.GROUND], UPRIGHT);
-		for (const l of s.letters) if (l.empty > .02)
+		for (const l of s.letters) if (l.empty > .02 && l.atlas)
 			put([l.X - l.hx, l.Y - l.hy, l.X + l.hx, l.Y + l.hy], [l.X, l.Y, 0, KIND.HOLLOW], UPRIGHT, [l.hx, l.hy, l.thick, 1], l.atlas, [0, 0, l.empty, 0]);
-		for (const l of s.letters) if (l.st !== "spec" && l.x + l.hx > -60 && l.x - l.hx < s.w + 60) scene.push(letter(s, l, at));
+		for (const l of s.letters) if (l.st !== "spec" && l.atlas && l.x + l.hx > -60 && l.x - l.hx < s.w + 60) scene.push(letter(s, l, at));
 	}
 	const crew = team.filter(m => m.sec === s && m.x > -S && m.x < s.w + S);
 	if (s.cubes.length) scene.push(...thing(s, at, bare, eye));
@@ -152,7 +154,7 @@ export function paint(resting = false) {
 		if (!s.visible) continue;
 		cut(s).catch(error => { broken = error; });
 		// the plain title stays until its letters can take its place
-		if (!s.atlas && !s.shownOnce) continue;
+		if (!s.shownOnce && (!s.atlas || s.cutting)) continue;
 		const D = density(), [width, height] = sizeOf(s, D), blank = resize(s, width, height) || !s.shownOnce, spare = resting ? 0 : innerHeight * SPARE;
 		const from = blank ? 0 : Math.max(0, Math.floor((-s.rect.top - spare) * D)), to = blank ? height : Math.min(height, Math.ceil((innerHeight - s.rect.top + spare) * D), resting ? Math.ceil(s.end * D) : height);
 		if (from >= to) continue;

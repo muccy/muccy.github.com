@@ -320,7 +320,26 @@ withSite(async (browser, origin) => {
 		assert.equal(await page.title(), await page.evaluate(async () => new DOMParser().parseFromString(await (await fetch("/it/")).text(), "text/html").title));
 		assert.equal(await page.locator(".buttons .sound").getAttribute("aria-pressed"), "true", "the sound button forgot");
 		assert.equal(await page.locator(".dock .language").getAttribute("href"), "/");
-		await sharp(page, "top");
+		// the new letters are seen while they are blown up, and come one after the other
+		const swelling = await page.evaluate(async () => {
+			const { hero, missing, world } = await import("/assets/js/world.js"), { step } = await import("/assets/js/show.js"), { cut } = await import("/assets/js/glyphs.js");
+			world.paused = true;
+			const arrivals = new Set();
+			let unseen = 0;
+			for (let i = 0, left = missing(hero); i < 60 * 40 && left; i++) {
+				step(1 / 60);
+				cut(hero);
+				unseen += hero.letters.filter(l => (l.st === "grow" || l.st === "rise") && !(l.atlas && hero.atlas)).length;
+				const now = missing(hero);
+				if (now < left) arrivals.add(i);
+				left = now;
+				// the drawing of the letters goes on beside the show
+				if (i % 6 === 0) await new Promise(done => setTimeout(done, 5));
+			}
+			return { unseen, arrivals: arrivals.size, letters: hero.letters.length };
+		});
+		assert.equal(swelling.unseen, 0, `${name}: letters are blown up unseen`);
+		assert.ok(swelling.arrivals > swelling.letters * .5, `${name}: the letters come all together`);
 		assert.equal((await play(page, 24)).missing, 0, name);
 		await shot(page, name);
 		await page.goBack();
@@ -402,19 +421,20 @@ withSite(async (browser, origin) => {
 		const seen = await page.evaluate(async () => {
 			const { world } = await import("/assets/js/world.js"), { forget, govern } = await import("/assets/js/pace.js");
 			world.paused = true;
-			/** The quality after this many seconds of pictures that take ms(quality), or "hopeless". */
+			/** The quality after this many seconds of pictures that take ms(quality, milliseconds from the start), or "hopeless". */
 			const after = (seconds, ms) => {
 				forget();
-				for (let t = 0; t < seconds * 1000; t += ms(world.quality)) if (govern(ms(world.quality))) return "hopeless";
+				for (let t = 0; t < seconds * 1000; t += ms(world.quality, t)) if (govern(ms(world.quality, t))) return "hopeless";
 				return world.quality;
 			};
-			return [after(10, () => 16), after(30, q => 40 * q * q), after(30, q => Math.ceil(28 * q * q / 16.7) * 16.7), after(30, () => 33), after(60, () => 400), after(60, () => 3000)];
+			return [after(10, () => 16), after(30, q => 40 * q * q), after(30, q => Math.ceil(28 * q * q / 16.7) * 16.7), after(30, () => 33), after(30, (q, t) => t < 5000 ? 60 * q : 16), after(60, () => 400), after(60, () => 3000)];
 		});
-		const [fast, slower, beats, saving, ...hopeless] = seen;
+		const [fast, slower, beats, saving, late, ...hopeless] = seen;
 		assert.equal(fast, 1, name);
 		assert.ok(slower < 1, `${name}: a machine that coarser pictures help stays at ${slower}`);
 		assert.ok(beats < 1, `${name}: a screen that shows pictures at even beats stays at ${beats}`);
 		assert.equal(saving, 1, `${name}: coarser pictures that do not help`);
+		assert.equal(late, 1, `${name}: a machine that was busy only at the beginning stays at ${late}`);
 		assert.deepEqual(hopeless, ["hopeless", "hopeless"], name);
 		await close();
 		console.log("ok", name);
@@ -458,7 +478,7 @@ withSite(async (browser, origin) => {
 					const text = box(s.el.querySelector(s.stage.side < 0 ? ".story" : ".role")).left;
 					seen.push(box(s.caption).left - text, ...s.letters.filter((l, i) => l.row !== s.letters[i - 1]?.row).map(l => l.X - l.hx + l.pad - text));
 				}
-				if (innerWidth >= 600) for (const el of document.querySelectorAll("#contact :is(.mail, .more, .colophon)")) seen.push(middle(box(el)) - (sections.at(-1).titleLeft + sections.at(-1).titleRight) / 2);
+				if (innerWidth >= 600) for (const el of document.querySelectorAll("#contact :is(.mail, .more)")) seen.push(middle(box(el)) - (sections.at(-1).titleLeft + sections.at(-1).titleRight) / 2);
 				// (nor does anybody play under the buttons, where those have a strip beside the text)
 				const { cx, pitch } = sections.find(s => s.id === "tmw").stage;
 				if (innerWidth >= 1000 || innerHeight <= 520) seen.push(Math.max(0, cx + pitch + sections.find(s => s.id === "tmw").unit * .5 - box(document.querySelector(".dock")).left));
@@ -618,20 +638,50 @@ withSite(async (browser, origin) => {
 		const seen = await page.evaluate(async () => {
 			const { crewOf, missing, world } = await import("/assets/js/world.js"), { step } = await import("/assets/js/show.js"), s = world.active;
 			let lean = 0, high = 0, outside = 0, hidden = 0;
+			const half = s.cube;
 			for (let i = 0; i < 60 * 20 && missing(s); i++) {
 				step(1 / 60);
 				for (const m of crewOf(s)) {
-					if (m.st === "throw" && (m.x < 0 || m.x > s.w)) outside++;
-					if (m.st === "throw" && m.z < s.stage.z + s.stage.radius) hidden++;
-					for (const [j, b] of m.has.entries()) if (j) { high = Math.max(high, j); lean = Math.max(lean, Math.abs(b.x - m.x) / (j * 2 * s.cube)); }
+					if (m.st === "place" && (m.x < 0 || m.x > s.w)) outside++;
+					if (m.st === "place" && m.z < s.stage.z + s.stage.radius) hidden++;
+					if (m.st === "haul") for (const { x, hold } of m.has) {
+						const row = hold[1] / half / 2;
+						high = Math.max(high, row);
+						if (row) lean = Math.max(lean, Math.abs(x - m.x - hold[0]) / (row * 2 * half));
+					}
 				}
 			}
 			return { lean, high, outside, hidden, missing: missing(s) };
 		});
-		assert.ok(seen.high > 5, `${name}: no pile was high enough to tell`);
+		assert.ok(seen.high >= 1, `${name}: no pile was high enough to tell`);
 		assert.ok(seen.lean < .26, `${name}: a pile leans too much (${seen.lean})`);
-		assert.equal(seen.outside, 0, `${name}: cubes thrown from outside the window`);
-		assert.equal(seen.hidden, 0, `${name}: somebody throws from inside the object`);
+		assert.equal(seen.outside, 0, `${name}: cubes put in place from outside the window`);
+		assert.equal(seen.hidden, 0, `${name}: somebody builds from inside the object`);
+		assert.equal(seen.missing, 0, name);
+		assert.deepEqual(wrong, [], name);
+		await close();
+		console.log("ok", name);
+	});
+
+	await run("seats", async name => {
+		const { page, wrong, close } = await visit("/");
+		await running(page);
+		await goTo(page, "imagonist");
+		await sharp(page, "imagonist");
+		assert.equal((await play(page, 34)).missing, 0, name);
+		const seen = await page.evaluate(async () => {
+			const { crewOf, missing, world } = await import("/assets/js/world.js"), { step } = await import("/assets/js/show.js"), { hurt } = await import("/assets/js/letters.js");
+			const s = world.active, m = crewOf(s).find(m => m.st === "sit"), letter = m.seat;
+			hurt(s, letter);
+			let away = false, seconds = 0;
+			for (; seconds < 20 && !(letter.st === "set" && m.seat === letter && m.st === "sit"); seconds += 1 / 60) {
+				step(1 / 60);
+				away ||= m.x < 0 || m.x > s.w;
+			}
+			return { away, seconds, missing: missing(s) };
+		});
+		assert.ok(!seen.away, `${name}: whoever sat on a burst letter left the stage`);
+		assert.ok(seen.seconds < 20, `${name}: nobody climbed back on the new letter`);
 		assert.equal(seen.missing, 0, name);
 		assert.deepEqual(wrong, [], name);
 		await close();

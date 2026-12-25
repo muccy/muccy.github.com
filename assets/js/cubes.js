@@ -1,5 +1,5 @@
-// What cubes do by themselves: they ride on a head, fly to their place, fall, and never lie inside each other.
-import { clamp, mix, random, toward } from "./util.js";
+// What cubes do by themselves: they ride on a head and are put in their place, fall, and never lie inside each other.
+import { clamp, ease, mix, random, toward } from "./util.js";
 import { noise } from "./sound.js";
 import { GRAVITY, inRoom } from "./world.js";
 import { seat } from "./acts.js";
@@ -24,22 +24,22 @@ export function moveCube(s, b, dt) {
 	b.flash *= Math.exp(-dt * 7);
 	if (b.st === "carried") {
 		// the higher in the pile, the later it follows, but a pile never leans more than this
-		const m = b.by, i = m.has.indexOf(b), k = toward(34 / (1 + i * .5), dt), lean = half * i * LEAN;
-		b.x = clamp(mix(b.x, m.x, k), m.x - lean, m.x + lean);
-		b.z = mix(b.z, m.z, k);
-		b.y = mix(b.y, s.floor + m.y - s.unit * (1 + m.squash) - half * (.8 + i * 2.04) - Math.abs(Math.sin(m.stride)) * s.unit * .05 * m.run, toward(40, dt));
+		const m = b.by, [dx, dy, dz] = b.hold, i = dy / half / 2, k = toward(34 / (1 + i * .5), dt), lean = half * i * LEAN, x = m.x + dx;
+		b.x = clamp(mix(b.x, x, k), x - lean, x + lean);
+		b.z = mix(b.z, m.z + dz, k);
+		b.y = mix(b.y, s.floor + m.y - s.unit * (1 + m.squash) - half * .8 - dy - Math.abs(Math.sin(m.stride)) * s.unit * .05 * m.run, toward(40, dt));
 		b.rx *= 1 - k;
-		b.ry *= 1 - k;
-		b.rz = mix(b.rz, clamp((m.x - b.x) * .01, -.3, .3), k);
-	} else if (b.st === "fly") {
-		b.t += dt / b.duration;
-		const t = Math.min(1, b.t), e = t * t * (3 - 2 * t), to = seat(s, b);
-		b.x = mix(b.start[0], to[0], e);
-		b.z = mix(b.start[2], to[2], e);
-		b.y = mix(b.start[1], to[1], 1 - (1 - t) ** 2) - s.unit * .5 * 4 * t * (1 - t);
-		b.rx = Math.PI * (t - 1);
-		b.ry = s.yaw * t;
-		if (t >= 1) { Object.assign(b, { st: "set", rx: 0, rz: 0, flash: .9 }); noise("set", b.x); }
+		b.ry = mix(b.ry, s.yaw, k);
+		b.rz = mix(b.rz, clamp((x - b.x) * .01, -.3, .3), k);
+	} else if (b.st === "place") {
+		// held up all the way, and let go only when it is there
+		const m = b.by, e = ease((m.t - .35) / .65), to = seat(s, b), [dx, dy, dz] = b.hold;
+		b.x = mix(m.x + dx, to[0], e);
+		b.y = mix(s.floor + m.y + dy, to[1], e);
+		b.z = mix(m.z + dz, to[2], e);
+		b.rx *= 1 - e;
+		b.rz *= 1 - e;
+		b.ry = s.yaw;
 	} else if (b.st === "fall") {
 		const ground = s.floor - half;
 		b.vy += GRAVITY * dt;

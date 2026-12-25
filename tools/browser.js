@@ -36,11 +36,12 @@ async function withSite(task) {
 	try { return await task(browser, site.origin); } finally { await browser.close(); site.close(); }
 }
 
-/** Resolves once the pen has finished and the show has begun. */
+/** Resolves once the pen has finished and the show has begun; from then on nobody gives it up because the machine is slow. */
 const running = page => page.evaluate(async () => {
-	const { world } = await import("/assets/js/world.js");
-	// drawing in software, the first picture can take longer than a reader would wait
+	const { world } = await import("/assets/js/world.js"), { forget } = await import("/assets/js/pace.js");
+	// drawing in software, the first picture can take longer than a reader would wait, and so can the next ones
 	world.patience = Infinity;
+	setInterval(forget, 200);
 	while (world.time < .1) {
 		if (!document.documentElement.classList.contains("js")) throw Error("the page has gone back to its plain self");
 		await new Promise(done => setTimeout(done, 100));

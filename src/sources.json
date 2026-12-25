@@ -33,7 +33,6 @@
     "contact_linkedin": "Profile.pdf Contact: www.linkedin.com/in/muccy",
     "contact_medium": "Profile.pdf Contact: medium.com/@muccy (Blog)",
     "contact_github": "Owner's GitHub account, already linked by the pre-redesign site (a link, not a claim)",
-    "footer": "Site facts: no cookies, trackers or third-party requests; same-origin scripts only; what they remember of the visit (sessionStorage) stays in the browser and ends with it",
     "jsonld_description": "Profile.pdf headline and Summary, as meta_description, and 'spec to production', 'cross-functional'",
     "nav_work": "ui",
     "nav_good": "ui",

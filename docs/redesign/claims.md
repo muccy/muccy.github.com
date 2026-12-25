@@ -41,7 +41,6 @@ Where each visible fact comes from. Order of authority: CONTEXT.md and ADR-0001,
 | `contact_linkedin` | LinkedIn | LinkedIn | Profile.pdf Contact: www.linkedin.com/in/muccy |
 | `contact_medium` | Articles on Medium | Articoli su Medium | Profile.pdf Contact: medium.com/@muccy (Blog) |
 | `contact_github` | GitHub | GitHub | Owner's GitHub account, already linked by the pre-redesign site (a link, not a claim) |
-| `footer` | © Marco Muccinelli. Hand-built and static: no trackers, no cookies. | © Marco Muccinelli. Fatto a mano e statico: niente tracker, niente cookie. | Site facts: no cookies, trackers or third-party requests; same-origin scripts only; what they remember of the visit (sessionStorage) stays in the browser and ends with it |
 | `jsonld_description` | Hands-on Tech Lead building products from spec to production across iOS, Flutter, web and backend. Leads a cross-functional team of 15 shipping for 20+ quick-service restaurant brands. | Tech Lead hands-on: porta i prodotti dalla specifica alla produzione su iOS, Flutter, web e backend. Guida un team cross-funzionale di 15 persone che sviluppa per oltre 20 marchi della ristorazione veloce. | Profile.pdf headline and Summary, as meta_description, and 'spec to production', 'cross-functional' |
 | `nav_work` | Work | Lavoro | Interface text |
 | `nav_good` | Skills | Competenze | Interface text |

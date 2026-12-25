@@ -1,6 +1,6 @@
 // Where everything goes: title, room for the team, the object and its cubes. Runs again whenever the size, the language or the word changes.
 import { $, CENTRED, calm, clamp, narrow, wide } from "./util.js";
-import { ZERO, gl } from "./gpu.js";
+import { gl } from "./gpu.js";
 import { balance, fit, typeset } from "./glyphs.js";
 import { AROUND, COLOURS, HALF, LOW, THINGS, TURNED, range } from "./things.js";
 import { DISTANCE, EYE, TEAM, crewOf, hero, release, sections, team, world } from "./world.js";
@@ -118,7 +118,7 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 	// the hero's letters have to be blown up; the others are already there. k is how full a letter is, "to" how full it is getting
 	const full = !s.hero || calm || s.built ? 1 : 0;
 	s.letters = letters.map((l, i) => Object.assign(l, {
-		i, atlas: ZERO, st: full ? "set" : "spec", x: l.X, y: l.Y, z: 0, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0,
+		i, atlas: null, st: full ? "set" : "spec", x: l.X, y: l.Y, z: 0, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0,
 		shear: 0, shearing: 0, squash: 0, squashing: 0, flash: 0, slot: full ? 0 : 1, air: s.hero, k: full, to: full, swelling: 0, rest: 0,
 		midi: pitch(s, i, letters.length),
 	}));
@@ -140,6 +140,30 @@ function shapeOf(s) {
 }
 /** The biggest cell for an object this wide; on a big screen the object does not grow for ever. */
 const unitFor = (s, width) => Math.min(width / shapeOf(s).wide, innerHeight * .05);
+/** How many pieces an object is carried in, more or less, and the fewest cubes that are worth a trip. */
+const PIECES = 17, FEWEST = 8;
+/**
+ * Cuts an object, from the floor up, into pieces that somebody can carry on the head: a part of a layer, or a few small layers together.
+ * Within a layer the first piece is the one furthest from where they come in; what has a gap in the middle is two pieces.
+ */
+function intoPieces(cubes, side) {
+	const most = Math.max(FEWEST, Math.ceil(cubes.length / PIECES));
+	let piece = -1, room = 0;
+	for (const level of new Set(cubes.map(b => b.level))) {
+		const layer = cubes.filter(b => b.level === level).sort((a, b) => (a.X - b.X) * (side || 1)), parts = [];
+		for (const [i, b] of layer.entries()) {
+			if (!i || Math.abs(b.cell[0] - layer[i - 1].cell[0]) > 1) parts.push([]);
+			parts.at(-1).push(b);
+		}
+		if (parts.length === 1 && layer.length <= room) { room -= layer.length; for (const b of layer) b.piece = piece; continue; }
+		for (const part of parts) {
+			const n = Math.ceil(part.length / most);
+			for (const [i, b] of part.entries()) b.piece = piece + 1 + Math.floor(i * n / part.length);
+			piece += n;
+		}
+		room = parts.length === 1 ? most - layer.length : 0;
+	}
+}
 /** Gives every cube of the section's object its place, bottom row first. */
 function setThing(s) {
 	const { stage } = s, cells = THINGS[s.id](), was = s.cubes, { wide, deep, high, tall } = shapeOf(s), width = stage.x1 - stage.x0;
@@ -160,9 +184,12 @@ function setThing(s) {
 	s.cubes = cells.filter(cell => !cell[4]).map(([x, y, z, colour]) => ({
 		...placed([x, y, z, colour]), st: "spec", by: null, level: y,
 		x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0, flash: 0, rest: 0,
+		/** which of the pieces that are carried in it belongs to, and where it is in what somebody carries, from the middle of the bottom */
+		piece: 0, hold: [0, 0, 0],
 		/** only the cubes nearest to the reader are in the drawing */
 		inPlan: !range(z + 1, HALF).some(front => taken(x, y, front)),
 	})).sort((a, b) => a.level - b.level || a.Z - b.Z);
+	intoPieces(s.cubes, stage.side);
 	if (was.length) {
 		for (const [i, b] of was.entries()) { const { X, Y, Z } = s.cubes[i]; Object.assign(b, { X, Y, Z }); }
 		s.cubes = was;

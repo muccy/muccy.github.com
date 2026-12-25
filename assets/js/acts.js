@@ -10,8 +10,6 @@ const dye = letter => COLOURS.indexOf(letter);
 const leap = (t, a, b) => { const k = clamp((t - a) / (b - a), 0, 1); return 4 * k * (1 - k); };
 /** Three bounces, each lower than the one before, from second a on. */
 const bounce = (t, a, high, long) => high * leap(t, a, a + long) + high * .34 * leap(t, a + long, a + long * 1.6) + high * .09 * leap(t, a + long * 1.6, a + long * 1.92);
-/** From one place to another between seconds a and b. */
-const go = (t, a, b) => ease((t - a) / (b - a));
 const hold = (t, a, b, soft) => ease((t - a) / soft) * (1 - ease((t - b) / soft));
 
 /** What is on: rows from the top, one letter per cube. */
@@ -23,7 +21,11 @@ const PROGRAMMES = [
 
 /** Radius of the football, in cubes. */
 const BALL = 5.3;
-/** lasts: seconds; pose(t, far): up, roll, pitch, yaw, around the height "pivot", and how far across the stage, up to "far", where a player waits for it; kicks: when whoever is nearest hits it; cube([x, y, z, colour], t): [dx, dy, dz, dye]; lands: when it touches the floor; peak: how high it leaps, kept lower where there is less room, under a title or the edge of the section; tilt: how much higher than that a corner gets while it turns; wide: another act, for where the stage is as wide as the page. */
+/** Seconds from the moment a player draws the leg back to the moment the boot meets the ball. */
+export const SWING = .3;
+/** What has been kicked along the floor leaves at once and slows down. */
+const roll = (t, a, b) => 1 - (1 - clamp((t - a) / (b - a), 0, 1)) ** 2;
+/** lasts: seconds; pose(t, far): up, roll, pitch, yaw, around the height "pivot", and how far across the stage, up to "far", where a player waits for it; kicks: when whoever is nearest draws the leg back, SWING before the ball leaves; cube([x, y, z, colour], t): [dx, dy, dz, dye]; lands: when it touches the floor; peak: how high it leaps, kept lower where there is less room, under a title or the edge of the section; tilt: how much higher than that a corner gets while it turns; wide: another act, for where the stage is as wide as the page. */
 const ACTS = {
 	// the layers spring apart, and drop back one after the other
 	imagonist: { lasts: 1.9, peak: 3.1, lands: [1.0, 1.15, 1.3, 1.45], cube: ([, y], t) => {
@@ -44,12 +46,12 @@ const ACTS = {
 		if (now < .22) return [0, 0, 0, dye(Math.sin(x * 91.7 + y * 47.3 + Math.floor(t * 18) * 13.1) > 0 ? "W" : "K")];
 		return [0, 0, 0, dye(n < PROGRAMMES.length ? PROGRAMMES[n][row][column] : BARS[column] || c)];
 	} },
-	// kicked up, it spins and bounces; where there is room for a match: rolled to one side, crossed over to the other, and back
+	// kicked up, it spins and bounces; where there is room for a match: the lead rolls it to the left, it is crossed over to the right, and passed back
 	tmw: {
-		lasts: 2.6, peak: 5.2, pivot: 5.5, kicks: [.1], lands: [1.05, 1.66, 2.0], pose: t => ({ up: bounce(t, .1, 5.2, .95), pitch: -Math.PI * 2 * ease(t / 2.4) }),
-		wide: { lasts: 4.3, peak: 4.6, pivot: 5.5, kicks: [.1, 1.1, 2.9], lands: [2.35, 2.7], pose: (t, far) => {
-			const across = far * (2 * clamp((t - 1.1) / 1.25, 0, 1) - go(t, .1, 1.1) - go(t, 2.9, 4.2));
-			return { across, roll: across / BALL, up: 4.6 * leap(t, 1.1, 2.35) + .6 * leap(t, 2.35, 2.7) };
+		lasts: 2.9, peak: 5.2, pivot: 5.5, kicks: [.1], lands: [1.35, 1.96, 2.3], pose: t => ({ up: bounce(t, .1 + SWING, 5.2, .95), pitch: -Math.PI * 2 * roll(t, .1 + SWING, 2.7) }),
+		wide: { lasts: 5, peak: 4.6, pivot: 5.5, kicks: [.1, 1.4, 3.3], lands: [2.95, 3.3], pose: (t, far) => {
+			const across = far * (2 * clamp((t - 1.4 - SWING) / 1.25, 0, 1) - roll(t, .1 + SWING, 1.6) - roll(t, 3.3 + SWING, 4.9));
+			return { across, roll: across / BALL, up: 4.6 * leap(t, 1.4 + SWING, 2.95) + .6 * leap(t, 2.95, 3.3) };
 		} },
 	},
 	// three dots: somebody is typing
@@ -95,11 +97,10 @@ function headroom(s, { peak, tilt = 0 }, size) {
 export const WING = .62;
 /** Whoever is nearest to the object gives it a kick. */
 function kick(s) {
-	const [x] = s.pose.origin, crew = crewOf(s).filter(m => m.st === "free" && m.mark?.watch !== undefined);
+	const [x] = s.pose.origin, crew = crewOf(s).filter(m => m.st === "free" && m.mark?.watch !== undefined && Math.abs(m.x - m.mark.x) < 8);
 	if (!crew.length) return;
 	const m = crew.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a);
-	m.vy = -s.unit * 4;
-	noise("land", x);
+	m.kick = 0;
 }
 const STILL = { across: 0, up: 0, roll: 0, pitch: 0, yaw: 0 };
 /** Moves the act on and works out where the object stands: its rotation, and the point of the floor its cubes are counted from. */
@@ -113,7 +114,7 @@ export function moveObject(s, dt, turn) {
 		for (const moment of script.kicks || []) if (before < moment && s.act >= moment) kick(s);
 		if (s.act >= script.lasts) { s.act = null; s.rest = REST; s.acts++; }
 	}
-	const far = Math.max(0, stage.pitch * WING - stage.half - s.unit * .3) / size;
+	const far = Math.max(0, stage.pitch * WING - stage.half - s.unit * .12) / size;
 	const on = s.act !== null, { across = 0, up = 0, roll = 0, pitch = 0, yaw = 0 } = on && script.pose?.(s.act, far) || STILL;
 	const matrix = euler(pitch, turn + yaw, roll), pivot = (script.pivot || 0) * size, low = LOW[s.id] || 1;
 	for (const axis of matrix) axis[1] *= low; // after the turn, so that it stays round while it rolls
