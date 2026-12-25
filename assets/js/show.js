@@ -28,7 +28,7 @@ function choose(s, top, dt) {
 	if (want && s.built) s.ready = true;
 	if (want && s.ready) for (let k = 2; k <= n; k++) if (top < .44 - .2 * (k - 1) / (n - 1)) want = k;
 	s.since += dt;
-	if (want > s.shown && s.since > (s.shown ? 1.5 : 0) || want < s.shown && s.since > .3) {
+	if (want > s.shown && s.since > (s.shown ? 1.1 : 0) || want < s.shown && s.since > .3) {
 		s.shown += Math.sign(want - s.shown);
 		s.since = 0;
 	}

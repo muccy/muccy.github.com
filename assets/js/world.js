@@ -72,7 +72,7 @@ export const team = Array.from({ length: TEAM + 1 }, (_, i) => {
 	const lead = i === TEAM, [tall, stout, shade] = lead ? [1.12, 1, 0] : BUILDS[i * 5 % BUILDS.length];
 	return {
 		i, lead, tall, stout, shade, glasses: GLASSES.has(i), sec: hero, st: "free", wait: 0,
-		x: innerWidth + 60 + i * 26, y: 0, z: 60, vy: 0, yaw: -1, ground: 0,
+		x: innerWidth + 40 + i * 12, y: 0, z: 60, vy: 0, yaw: -1, ground: 0,
 		/** squash and its speed, arms up, running, stride, cheeks and mouth, sitting */
 		squash: 0, squashing: 0, arms: 0, run: 0, stride: i, puff: 0, blow: 0, seated: 0,
 		/** the face: eyes aside and up, eyelids, smile */

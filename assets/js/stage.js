@@ -141,7 +141,7 @@ function shapeOf(s) {
 /** The biggest cell for an object this wide; on a big screen the object does not grow for ever. */
 const unitFor = (s, width) => Math.min(width / shapeOf(s).wide, innerHeight * .05);
 /** How many pieces an object is carried in, more or less, and the fewest cubes that are worth a trip. */
-const PIECES = 17, FEWEST = 8;
+const PIECES = 8, FEWEST = 14;
 /**
  * Cuts an object, from the floor up, into pieces that somebody can carry on the head: a part of a layer, or a few small layers together.
  * Within a layer the first piece is the one furthest from where they come in; what has a gap in the middle is two pieces.

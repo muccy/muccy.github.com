@@ -12,10 +12,13 @@ const exit = (s, m, far) => (s.hero ? 1 : s.stage.side || m.x - s.w * .5) > 0 ? 
 /* ---------- letters: the team never leaves one out of its word ---------- */
 
 const waiting = l => !l.by && (l.st === "spec" || l.st === "fall" && l.rest > .35);
-/** Where letters are blown up: two rows of places on the stage, so nobody crowds and the text stays clear. */
+/** The rows of places where letters are blown up: how far each is moved aside, as a share of a place, and how near the reader. */
+const ROWS = [[.12, .5], [.36, 1.35], [.24, 2.2]];
+/** Where letters are blown up: as many places on the stage as there is room for, and the text stays clear. */
 function* workshops(s) {
-	const { x0, x1 } = s.stage, S = s.unit, n = clamp(Math.floor((x1 - x0) / (S * 1.75)), 2, 6), wide = (x1 - x0) / n;
-	for (let i = 0; i < 2 * n; i++) yield { id: i, x: x0 + wide * (i % n + (i < n ? .30 : .52)), z: S * (i < n ? .9 : 2.1) };
+	const { x0, x1 } = s.stage, S = s.unit, widest = Math.max(...s.letters.map(l => l.hx)) * 2 * ROOM;
+	const n = clamp(Math.floor((x1 - x0) / (S * .8 + widest)), 2, 6), wide = (x1 - x0) / n;
+	for (let i = 0; i < ROWS.length * n; i++) { const [aside, near] = ROWS[Math.floor(i / n)]; yield { id: i, x: x0 + wide * (i % n + aside), z: S * near }; }
 }
 /** A free worker takes a letter that is missing: the first one to blow up, or the nearest one that lies about. */
 function claim(m, s) {
@@ -42,17 +45,19 @@ export function summon(s) {
 	if (top) release(top);
 }
 
-const BREATH = .46, INHALE = .42;
-/** A long title is blown up with fewer breaths, so nobody waits longer for it. */
-const breathsFor = s => s.letters.length > 23 ? 2 : 3;
+/** How much faster than at a walk somebody goes to fetch, and with a load on the head. */
+const FETCHING = 2.8, HAULING = 2.4;
+const BREATH = .27, INHALE = .42;
+/** How many breaths a letter takes. */
+const BREATHS = 2;
 /** How big a letter gets on the floor; it finishes growing on its way up, so a whole word never crowds the stage. */
 const ROOM = .62;
 /** walk → blow (a few breaths: the worker swells, then the letter does) → free. The letter then floats up into the word. */
 function blowUp(m, s, S, dt) {
-	const l = m.job, breaths = breathsFor(s);
+	const l = m.job;
 	if (m.st === "walk") {
 		const { x, z } = l.shop;
-		if (Math.abs(m.x - x) > 8 || Math.abs(m.z - z) > 10) return [x, z, 1.5];
+		if (Math.abs(m.x - x) > 8 || Math.abs(m.z - z) > 10) return [x, z, FETCHING];
 		m.st = "blow";
 		m.t = 0;
 		Object.assign(l, { st: "grow", k: .03, to: .05, swelling: 0, rx: 0, ry: 0, rz: 0, by: m, age: 0 });
@@ -60,13 +65,13 @@ function blowUp(m, s, S, dt) {
 	const before = m.t % 1;
 	m.t += dt / BREATH;
 	const breath = Math.floor(m.t), now = m.t - breath, out = clamp((now - INHALE) / (1 - INHALE), 0, 1);
-	if (m.t >= breaths) {
-		Object.assign(l, { st: "rise", t: 0, start: [l.x, l.y, l.z], by: null, to: 1, duration: .75 + Math.max(0, l.y - l.Y) / 1100 });
-		Object.assign(m, { job: null, st: "free", wait: .15, puff: 0, blow: 0, vy: -S * 3.4 });
+	if (m.t >= BREATHS) {
+		Object.assign(l, { st: "rise", t: 0, start: [l.x, l.y, l.z], by: null, to: 1, duration: .45 + Math.max(0, l.y - l.Y) / 2200 });
+		Object.assign(m, { job: null, st: "free", wait: .05, puff: 0, blow: 0, vy: -S * 3.4 });
 	} else {
 		m.puff = now < INHALE ? ease(now / INHALE) : 1 - ease(out);
 		m.blow = now < INHALE ? .35 : 1;
-		l.to = Math.max(l.to, ROOM * (breath + ease(out)) / breaths);
+		l.to = Math.max(l.to, ROOM * (breath + ease(out)) / BREATHS);
 		if (before < INHALE && now >= INHALE) { m.squashing -= 2.4; noise("puff", m.x, breath); }
 	}
 	return stay(m);
@@ -116,9 +121,9 @@ function hoist(m, s, S, lean, dt) {
 
 const ready = (b, st) => b.st === st && !b.by && (st === "spec" || b.rest > .22);
 /** As many build as can come and go without getting in each other's way, the lead among them. */
-const builds = m => m.lead || m.i < (narrow() ? 5 : 7);
+const builds = m => m.lead || m.i < 10;
 /** The most cubes of a pile picked up from the floor. */
-const PILE = 12;
+const PILE = 16;
 /** An armful for one trip: a pile of loose ones that lie near each other first, then the next piece of the object. */
 function armful(s, m) {
 	const loose = s.cubes.filter(b => ready(b, "fall"));
@@ -283,12 +288,10 @@ function early(s, m) {
 }
 /** How high above its feet somebody can put something, in workers: over the head, and a little throw. */
 const REACH = 1.6;
-/** How much faster than at a walk somebody goes to fetch, and with a load on the head. */
-const FETCHING = 2.4, HAULING = 2;
 /** How long the leap takes that brings something this high up. */
-const leapFor = high => .26 + high / 1900;
+const leapFor = high => .24 + high / 2400;
 /** From one who comes in with a piece to the next, in workers: so that they never come in a bunch. */
-const SPACED = 1.25;
+const SPACED = .95;
 /** free → (load | gather) → haul → place (one leap, and it is put where it belongs) → free. */
 function build(m, s, S, dt) {
 	if (m.seat) {
@@ -316,8 +319,11 @@ function build(m, s, S, dt) {
 		if (!b) m.st = "haul";
 		else {
 			if (Math.abs(m.x - b.x) < 16 && m.wait < 0) {
-				takeUp(s, m, m.take.shift(), [b.x, b.y, b.z]);
-				m.wait = .07;
+				// everything within reach at once
+				const reached = m.take.filter(o => Math.abs(o.x - m.x) < S * .7);
+				for (const o of reached) takeUp(s, m, o, [o.x, o.y, o.z]);
+				m.take = m.take.filter(o => !reached.includes(o));
+				m.wait = .05;
 				m.squashing -= 2;
 			}
 			return [b.x, Math.abs(m.x - b.x) > S * .7 ? lane(m, S, .15) : Math.max(S * .15, b.z - s.cube - S * .24), HAULING];
@@ -383,7 +389,7 @@ function perform(m, s, S, dt) {
 	}
 	const level = m.level = formation[m.spot][1], place = placeOf(s, formation[m.spot]);
 	if (m.st === "run") {
-		if (Math.abs(m.x - place.x) > 6 || level && Math.abs(m.z - S * 1.75) > 8) return [place.x, level ? S * 1.75 : S, 1.6];
+		if (Math.abs(m.x - place.x) > 6 || level && Math.abs(m.z - S * 1.75) > 8) return [place.x, level ? S * 1.75 : S, 2.1];
 		Object.assign(m, { st: "climb", t: 0, start: [m.y, m.z] });
 		m.squashing -= 4;
 		noise("hop", m.x, level);
@@ -428,14 +434,14 @@ const armsUp = (m, S) => m.has.length || waving(m) || ["carry", "toss", "lift", 
 
 /** Out of a section that is no longer read, and into the one that is. */
 function leave(m, s) {
-	if (m.st !== "leave") { release(m); m.st = "leave"; m.wait = 1.1; }
+	if (m.st !== "leave") { release(m); m.st = "leave"; m.wait = s.visible ? .5 : 0; }
 	const x = exit(s, m, 90);
 	if (m.x < -60 || m.x > s.w + 60 || m.wait < 0) {
 		const { active } = world;
 		const right = active.hero || (active.stage.side || m.i % 2) > 0, queue = 70 + m.i * clamp(active.w * .02, 12, 30);
 		Object.assign(m, { sec: active, z: near(active, m), x: right ? active.w + queue : -queue, st: "free", wait: m.i * .03 });
 	}
-	return [x, m.z, 1.7];
+	return [x, m.z, FETCHING];
 }
 /** The letters come first, then the section's own work. */
 function work(m, s, S, dt) {

@@ -631,7 +631,7 @@ withSite(async (browser, origin) => {
 		const { page, wrong, close } = await visit("/", { viewport: { width: PHONE.height, height: PHONE.width }, hasTouch: true, isMobile: true });
 		await running(page);
 		await goTo(page, "imagonist");
-		assert.ok((await play(page, 1.7)).missing > 0, `${name}: nobody is building any more`);
+		assert.ok((await play(page, .8)).missing > 0, `${name}: nobody is building any more`);
 		await page.setViewportSize(PHONE);
 		await page.evaluate(async () => { (await import("/assets/js/stage.js")).layout(); (await import("/assets/js/crew.js")).resettle(); });
 		await goTo(page, "imagonist");
@@ -661,6 +661,30 @@ withSite(async (browser, origin) => {
 		assert.deepEqual(wrong, [], name);
 		await close();
 		console.log("ok", name);
+	});
+
+	// nobody waits for the show: the title is there in three seconds, an object in two
+	await run("quick", async name => {
+		for (const [address, viewport] of [["/", DESKTOP], ["/it/", PHONE]]) {
+			const { page, wrong, close } = await visit(address, { viewport });
+			await running(page);
+			const seconds = await page.evaluate(async () => {
+				const { cubesOut, hero, lettersOut, sections, world } = await import("/assets/js/world.js"), { step } = await import("/assets/js/show.js"), { cut } = await import("/assets/js/glyphs.js");
+				world.paused = true;
+				while (!hero.letters.every(l => l.atlas)) { cut(hero); await new Promise(done => setTimeout(done, 20)); }
+				const until = (test, from = 0) => { let t = from; while (t < 20 && !test()) { step(1 / 60); t += 1 / 60; } return +t.toFixed(2); };
+				const times = { top: until(() => !lettersOut(hero), world.time) };
+				for (const s of sections.slice(1)) {
+					scrollTo(0, s.el.offsetTop + s.title.offsetTop + s.title.offsetHeight / 2 - innerHeight * .42);
+					times[s.id] = until(() => world.active === s && !cubesOut(s));
+				}
+				return times;
+			});
+			for (const [id, time] of Object.entries(seconds)) assert.ok(time <= (id === "top" ? 3 : 2), `${name} ${address}: ${id} takes too long ${JSON.stringify(seconds)}`);
+			assert.deepEqual(wrong, [], name);
+			await close();
+			console.log("ok", name, address, JSON.stringify(seconds));
+		}
 	});
 
 	await run("seats", async name => {
