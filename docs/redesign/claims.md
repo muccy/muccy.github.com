@@ -87,7 +87,7 @@ Where each visible fact comes from. Order of authority: CONTEXT.md and ADR-0001,
 | 'Tech Lead' beside the name | CONTEXT.md 'Tech Lead' |
 | meta keywords | Profile.pdf Summary skills (iOS, Swift, Objective-C, Flutter, Dart, mobile architecture) and headline (Tech Lead); iOS kept as a keyword per ADR-0001 |
 | JSON-LD jobTitle | CONTEXT.md 'Tech Lead' |
-| JSON-LD worksFor and address | CONTEXT.md 'Imagonist (Zucchetti Group)'; Profile.pdf Summary 'Milan' |
+| JSON-LD worksFor and address | The jobs of src/jobs.json that last until now; Profile.pdf Summary 'Milan' |
 | JSON-LD knowsAbout | Profile.pdf Summary: iOS (Swift, Objective-C), Flutter (Dart), REST APIs, mobile architecture; Top Skills: Technical Leadership; headline 'across iOS, Flutter, web & backend' (cross-platform) |
 | JSON-LD knowsLanguage | Profile.pdf Languages |
 | JSON-LD alumniOf | Profile.pdf Education |

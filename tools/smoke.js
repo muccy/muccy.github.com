@@ -465,6 +465,21 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	});
 
+	await run("end", async name => {
+		for (const [width, height] of [[700, 900], [1024, 768], [1280, 720], [1366, 625], [1440, 780], [1440, 900], [1920, 950]]) for (const address of ["/", "/it/"]) {
+			const { page, close } = await visit(address, { viewport: { width, height } });
+			await running(page);
+			await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+			const top = await page.evaluate(async () => {
+				const s = (await import("/assets/js/world.js")).sections.at(-1);
+				return Math.min(...s.letters.map(l => l.Y - l.hy + l.pad)) + s.el.getBoundingClientRect().top;
+			});
+			assert.ok(top > 8, `${name} ${address} ${width}x${height}: the last title is cut (${top})`);
+			await close();
+		}
+		console.log("ok", name);
+	});
+
 	// the reader's own text size changes the height of every text while the show runs: the drawing follows, never stretched
 	for (const reducedMotion of ["no-preference", "reduce"]) await run(`taller-${reducedMotion}`, async name => {
 		const { page, wrong, close } = await visit("/", { viewport: PHONE, reducedMotion });
@@ -595,19 +610,21 @@ withSite(async (browser, origin) => {
 		await goTo(page, "imagonist");
 		const seen = await page.evaluate(async () => {
 			const { crewOf, missing, world } = await import("/assets/js/world.js"), { step } = await import("/assets/js/show.js"), s = world.active;
-			let lean = 0, high = 0, outside = 0;
+			let lean = 0, high = 0, outside = 0, hidden = 0;
 			for (let i = 0; i < 60 * 20 && missing(s); i++) {
 				step(1 / 60);
 				for (const m of crewOf(s)) {
 					if (m.st === "throw" && (m.x < 0 || m.x > s.w)) outside++;
+					if (m.st === "throw" && m.z < s.stage.z + s.stage.radius) hidden++;
 					for (const [j, b] of m.has.entries()) if (j) { high = Math.max(high, j); lean = Math.max(lean, Math.abs(b.x - m.x) / (j * 2 * s.cube)); }
 				}
 			}
-			return { lean, high, outside, missing: missing(s) };
+			return { lean, high, outside, hidden, missing: missing(s) };
 		});
 		assert.ok(seen.high > 5, `${name}: no pile was high enough to tell`);
-		assert.ok(seen.lean < .5, `${name}: a pile leans too much (${seen.lean})`);
+		assert.ok(seen.lean < .26, `${name}: a pile leans too much (${seen.lean})`);
 		assert.equal(seen.outside, 0, `${name}: cubes thrown from outside the window`);
+		assert.equal(seen.hidden, 0, `${name}: somebody throws from inside the object`);
 		assert.equal(seen.missing, 0, name);
 		assert.deepEqual(wrong, [], name);
 		await close();

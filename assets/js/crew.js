@@ -2,7 +2,7 @@
 import { calm, clamp, ease, mix, narrow, random, toward, wide } from "./util.js";
 import { noise } from "./sound.js";
 import { TEAM, crewOf, hand, inRoom, near, release, team, world } from "./world.js";
-import { formationOf, leadPlace, placeOf } from "./stage.js";
+import { FRONT, formationOf, leadPlace, placeOf } from "./stage.js";
 import { seat } from "./acts.js";
 
 const stay = m => [null, m.z, 1];
@@ -151,8 +151,8 @@ function armful(s, m) {
 	for (const b of cubes) b.by = m;
 	return { cubes, loose: loose.length > 0 };
 }
-/** Everybody has a lane, so two loads that cross pass one behind the other. */
-const lane = (m, S) => S * (.15 + m.i * 7 % TEAM / TEAM * .85);
+/** Everybody has a lane, so two loads that cross pass one behind the other; whoever brings cubes stays in front of the object (stage.z). */
+const lane = (m, S, from = FRONT + .1) => S * (from + m.i * 7 % TEAM / TEAM * (1.2 - from));
 /**
  * Who stays once a section is built, and where, as shares of the title's width: on its letters, or standing in front of it.
  * Everybody standing looks at the next one's place, or at the object. Whoever has no part here goes: a crowd with nothing to do
@@ -304,7 +304,8 @@ function build(m, s, S, dt) {
 		m.st = found.loose ? "gather" : "load";
 	}
 	if (m.st === "load") {
-		if (m.x >= -50 && m.x <= s.w + 50) return [exit(s, m, 60), S * 1.9, 1.7];
+		// out between the object and those at work, and far enough for nobody to be seen waiting
+		if (m.x >= -S * .85 && m.x <= s.w + S * .85) return [exit(s, m, S), S * (FRONT + .03), 1.7];
 		// one after the other, never in a bunch
 		if (crewOf(s).some(o => o !== m && o.st === "haul" && Math.abs(o.x - m.x) < S * .85)) return stay(m);
 		for (const b of m.take) Object.assign(b, { st: "carried", x: m.x, y: s.floor - S * 1.2, z: m.z, rx: 0, ry: 0, rz: 0 });
@@ -322,7 +323,7 @@ function build(m, s, S, dt) {
 				m.wait = .07;
 				m.squashing -= 2;
 			}
-			return [b.x, Math.abs(m.x - b.x) > S * .7 ? lane(m, S) : Math.max(S * .15, b.z - s.cube - S * .24), 1.4];
+			return [b.x, Math.abs(m.x - b.x) > S * .7 ? lane(m, S, .15) : Math.max(S * .15, b.z - s.cube - S * .24), 1.4];
 		}
 	}
 	if (m.st === "haul") {

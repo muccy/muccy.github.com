@@ -201,7 +201,7 @@ def image_size(path):
     return f' width="{width}" height="{height}"'
 
 
-def render_jsonld(copy):
+def render_jsonld(copy, work):
     person = {
         "@context": "https://schema.org",
         "@type": "Person",
@@ -212,7 +212,7 @@ def render_jsonld(copy):
         "description": copy["jsonld_description"],
         "url": "https://www.muccy.it" + copy["path"],
         "email": "muccymac@gmail.com",
-        "worksFor": {"@type": "Organization", "name": "Imagonist"},
+        "worksFor": [{"@type": "Organization", "name": job["org"]} for job in work["jobs"] if job["to"] == "now"],
         "address": {"@type": "PostalAddress", "addressLocality": copy["place"].split(",")[0], "addressCountry": "IT"},
         "sameAs": [
             "https://www.linkedin.com/in/muccy/",
@@ -250,7 +250,7 @@ def render(lang, template, copy, work):
     # The show waits for every width of the titles; the plain page needs only the one the template asks for
     values["title_fonts"] = json.dumps([f"/{path.relative_to(ROOT)}" for path in sorted((ROOT / "assets/fonts").glob("roboto-flex-black-*.woff2"))
                                         if path.stem != "roboto-flex-black-80"])
-    values["jsonld"] = render_jsonld(copy)
+    values["jsonld"] = render_jsonld(copy, work)
     values["now"] = str(work["now"])
     template = template.replace("{{buttons}}", (SRC / "buttons.html").read_text().rstrip())
     missing = set(PLACEHOLDER.findall(template)) - values.keys()

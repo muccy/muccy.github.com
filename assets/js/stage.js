@@ -36,8 +36,19 @@ const twoColumns = s => s.hero && wide();
 /** How much of the height of its stage an object takes: the rest is air. */
 const FILL = .93;
 
+/** How far in front of the wall the nearest side of an object is, in workers: where the floor is free for the team. */
+export const FRONT = .45;
+
 /** The object stands under its title: everywhere on a narrow screen, and at the end of the page. */
 const under = s => !s.hero && (narrow() || s.staging === "middle");
+
+/** Height left for the title and the object of the end of the page, so that its last picture fits in the window; where the text is as wide as the window it does not have to. */
+function roomBelow(s) {
+	if (s.staging !== "middle" || innerWidth < 600) return Infinity;
+	s.unit = teamUnit();
+	return Math.max(220, innerHeight - s.title.offsetTop - depth(s) - 26 - $(".body", s.el).offsetHeight);
+}
+const teamUnit = () => clamp(innerHeight * .084, 42, 78);
 
 /**
  * The stage is where the team works: on the right of the first page, beside a job's title on wide screens, under the title on narrow ones.
@@ -47,10 +58,10 @@ const under = s => !s.hero && (narrow() || s.staging === "middle");
 function setStage(s, gutter, lines) {
 	const small = narrow(), room = s.w - 2 * gutter, beside = !s.hero && !under(s), left = beside && s.staging === "left";
 	const width = twoColumns(s) ? room * .52 : beside ? room * .37 : s.hero && !small ? room * .8 : room;
-	const height = s.hero ? innerHeight * (small ? .23 : .32) : under(s) ? innerHeight * .31 : Math.min(innerHeight * (lines > 1 ? .45 : .38), width * 1.15, unitFor(s, width) * shapeOf(s).tall / FILL);
+	const height = s.hero ? innerHeight * (small ? .23 : .32) : under(s) ? Math.min(innerHeight * .31, roomBelow(s) * .56) : Math.min(innerHeight * (lines > 1 ? .45 : .38), width * 1.15, unitFor(s, width) * shapeOf(s).tall / FILL);
 	const x1 = left ? gutter + width : beside || twoColumns(s) ? s.w - gutter : s.w / 2 + width / 2;
 	s.stage = { height, beside, side: left ? -1 : beside ? 1 : 0, x0: x1 - width, x1 };
-	if (!twoColumns(s)) s.unit = s.hero ? clamp(Math.min(height / 4.7, width / 5.6), 28, 96) : clamp(innerHeight * .084, 42, 78);
+	if (!twoColumns(s)) s.unit = s.hero ? clamp(Math.min(height / 4.7, width / 5.6), 28, 96) : teamUnit();
 	return left ? s.w - gutter - parseFloat(getComputedStyle(s.title).paddingLeft) : beside ? room * .60 : room;
 }
 /** Height left for the hero's word once the team and the text have theirs. */
@@ -66,7 +77,7 @@ function roomForWord(top) {
  */
 function setTitle(s, lines, { typed = false, measure = false } = {}) {
 	const gutter = gutterOf(s), width = setStage(s, gutter, lines.length), { stage } = s, top = s.title.offsetTop;
-	const { letters, bottom } = typeset(lines, width, s.hero ? roomForWord(top) : innerHeight * (under(s) ? .30 : .42), parseFloat(getComputedStyle(s.title).paddingLeft), top, s.hero ? { tight: true } : { most: narrow() ? hero.size : Infinity });
+	const { letters, bottom } = typeset(lines, width, s.hero ? roomForWord(top) : (under(s) ? Math.min(innerHeight * .30, roomBelow(s) * .44) : innerHeight * .42), parseFloat(getComputedStyle(s.title).paddingLeft), top, s.hero ? { tight: true } : { most: narrow() ? hero.size : Infinity });
 	if (s.hero && !typed) s.size = letters[0].size;
 	if (!typed && twoColumns(s)) {
 		s.title.style.height = bottom - top + 2 + "px";
@@ -139,7 +150,7 @@ function setThing(s) {
 	stage.radius = deep * unit;
 	stage.half = wide * unit / 2;
 	stage.high = high * unit;
-	stage.z = s.unit * .45 - stage.radius;
+	stage.z = s.unit * FRONT - stage.radius;
 	// a cube is a little smaller than its cell; its size is half its side, as for everything that is drawn
 	s.cell = unit;
 	s.cube = unit * .485;

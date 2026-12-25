@@ -15,6 +15,10 @@
 // space, rw the ray in the room, cov how much of the pixel is covered, k the colour so far.
 
 /** What a rectangle can be. HOLLOW: the place of a letter that is not there yet. */
+/** Where shadows fall: on the floor for each pixel of height, on the wall for each pixel in front of it (numbers with a point, as the shader wants them). */
+const point = v => v.map(n => n.toFixed(2)).join();
+export const LIGHT = { floor: [.30, 1, -.42], wall: [.22, 1.1, -1] };
+const FALL = point(LIGHT.floor), THROW = point(LIGHT.wall);
 export const KIND = { GROUND: 0, LETTER: 1, WORKER: 2, LETTER_ON_FLOOR: 3, LETTER_ON_WALL: 4, SOFT_SHADOW: 5, HOLLOW: 6, CUBE: 7, OBJECT_ON_FLOOR: 8 };
 
 export const VERTEX = `#version 300 es
@@ -67,7 +71,7 @@ flat in vec4 place, size, extra, state, more;
 flat in mat3 Turn;
 const int BLUEPRINT = 0, GLOSS = 1, FLAT = 2, BOLD = 3, GLASS = 4;
 const int ${Object.entries(KIND).map(([name, value]) => `${name} = ${value}`).join(", ")};
-const vec3 INK = vec3(.133, .024, .18), SUN = vec3(-.36, -.83, .43), FALL = vec3(.30, 1., -.42);
+const vec3 INK = vec3(.133, .024, .18), SUN = vec3(-.36, -.83, .43), FALL = vec3(${FALL}), THROW = vec3(${THROW});
 int era(float x) {
 	return x < Edges.w ? GLASS : x < Edges.z ? BOLD : x < Edges.y ? FLAT : x < Edges.x ? GLOSS : BLUEPRINT;
 }
@@ -534,7 +538,7 @@ vec4 shadowOf(vec2 p, int look, bool wall) {
 	if (wall) {
 		vec3 rw = vec3(p, 0) - Eye;
 		X = Eye + rw * ((-state.w - Eye.z) / rw.z);
-		Ld = vec3(.22, 1.1, -1);
+		Ld = THROW;
 	} else {
 		X = onFloor(p);
 		if (X.z < -560.) discard;
@@ -550,7 +554,9 @@ vec4 shadowOf(vec2 p, int look, bool wall) {
 	float d = atl(u).x;
 	float so = wall ? state.w * .37 : 4. + k * (look == GLASS ? .15 : .045);
 	if (look == FLAT) so = 1.;
-	float a = smoothstep(so, -so * .7, d) * (wall ? (look == FLAT || look == BLUEPRINT || look == GLASS ? 0. : .95) : 1. * exp(-max(k - 6., 0.) * (look == GLASS ? .016 : .010)));
+	// a letter in its place has one shadow: on the floor if it is glass, on the wall if it is solid, none in the flat years. Away from the wall it is the floor's
+	float away = smoothstep(6., 40., place.z);
+	float a = (wall ? 1. - away : look == GLASS || look == BLUEPRINT ? 1. : away) * smoothstep(so, -so * .7, d) * (wall ? (look == FLAT || look == BLUEPRINT || look == GLASS ? 0. : .95) : 1. * exp(-max(k - 6., 0.) * (look == GLASS ? .016 : .010)));
 	if (look != GLASS) return shade(look, a);
 	// light that has gone through coloured glass leaves its colour on the floor
 	vec3 col = mix(tint(place.x), vec3(1), .10);

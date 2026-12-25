@@ -154,7 +154,10 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 }
 /* the end of the page is in the middle, the object under its title */
 @media screen and (min-width: 600px) {
+	/* all of it fits in the window (stage.js) */
 	[data-stage=middle] h2 { text-align: center; }
+	.js [data-stage=middle] h2 { margin-top: clamp(58px, 8vh, 104px); }
+	.mail { font-size: min(40px + 3.2vw, 7.4vw, 11.5vh, 96px); }
 	[data-stage=middle] :is(.mail, .more, .colophon) { justify-self: center; justify-content: center; text-align: center; }
 	[data-stage=middle] .colophon { padding: 0; }
 	html:not(.js) .job[data-stage=middle] h2:not(:has(span + span)) { padding-top: 0; margin: 48px 0 24px; }
