@@ -12,7 +12,7 @@ Fifteen workers build the first title and a cube object for every section, and e
 
 - **src/page.html**, **src/buttons.html**: the page template, `{{key}}` placeholders. `data-t` marks what changes with the language: the show swaps those elements, in page order, with the other page's
 - **src/copy.json**: every visible string, per language (`en`, `it`); both languages must have the same keys. `|` breaks a title in lines; `say_*` is what the show says while it runs
-- **src/jobs.json**: one section per job, newest first; its years decide which looks it goes through, `stage` where its object stands on wide screens when that is not the right of the title
+- **src/jobs.json**: one section per job, newest first; its years decide which looks it goes through, `stage` where its object stands on wide screens when that is not the right of the title: `left` of it, or in the `middle`, under it, with the stage as wide as the page; `lines_wide` and `lines_narrow` break its title otherwise on wide and on narrow screens
 - **src/sources.json**: the source of every copy key and job (CONTEXT.md and ADR-0001, then Profile.pdf)
 - **tools/build.py**: renders `index.html`, `it/index.html` and `docs/redesign/claims.md`; refuses a missing source or a forbidden term (confidential client names, the title omitted by ADR-0001, social-card meta)
 - **assets/css/site.css**: the only stylesheet, hand-written. The colours of a section, for every look it goes through, live only here (`--glass` and `--glass-end` are the two ends of a title's colour today); the materials, the red gloss of 2008 included, are in `shaders.js`. `.js` rules are for the show, `html:not(.js)` rules for the plain page
@@ -29,7 +29,7 @@ Fifteen workers build the first title and a cube object for every section, and e
 2. Run `python3 tools/build.py` and commit the generated files with the sources
 3. `python3 tools/build.py --check` fails when a committed page is stale
 4. `NODE_PATH=<node_modules with playwright> node tools/smoke.js [part of a test's name]` goes through every section, size, language and fallback in Chromium; `SHOTS=<directory>` keeps the pictures, `BROWSER=webkit` or `firefox` tries another browser, one test at a time: drawing in software they are slow, and a test that lets the show run may be given the plain page by `pace.js`
-5. A new job in `src/jobs.json` (with `"stage": "left"` if its object stands on the left) needs, under the same id: its source in `src/sources.json`, its colours in `site.css`, its object in `things.js` (`THINGS`, `TURNED`), its act in `acts.js`, who stays there in `crew.js` (`SCENES`), then its still. Without them the whole show gives way to the plain page
+5. A new job in `src/jobs.json` (with its `stage`, if that is not the right) needs, under the same id: its source in `src/sources.json`, its colours in `site.css`, its object in `things.js` (`THINGS`, `TURNED`), its act in `acts.js`, who stays there in `crew.js` (`SCENES`), then its still. Without them the whole show gives way to the plain page
 6. After changing an object in `things.js`: `node tools/stills.js`, then the build
 
 The build needs the list of forbidden terms, which is confidential and never committed: `info/forbidden-terms` in the git directory (`git rev-parse --git-common-dir`), shared by all worktrees. On another machine copy it from there; `new_term()` in `tools/build.py` makes the lines of a new entry, and `python3 tools/test_build.py` proves with invented terms that the search finds them.

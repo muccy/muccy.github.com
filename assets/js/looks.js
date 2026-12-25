@@ -16,6 +16,9 @@ export const arrivalYear = look => Math.floor(ARRIVED[look - 1][1]);
 /** A letter that looks inflated bursts; a drawn, flat or solid one can only fall. */
 export const inflated = look => look === GLOSS || look === GLASS;
 
+/** A glossy or a bold letter is solid and leaves its shadow on the wall behind it; one of glass, or only drawn, leaves it on the floor (shaders.js). */
+export const solid = look => look === GLOSS || look === BOLD;
+
 /** The look that has reached x: each one covers the section from the left, up to its edge. */
 export const lookAt = (edges, x) => x < edges[3] ? GLASS : x < edges[2] ? BOLD : x < edges[1] ? FLAT : x < edges[0] ? GLOSS : BLUEPRINT;
 

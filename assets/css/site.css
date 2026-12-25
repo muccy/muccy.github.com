@@ -152,17 +152,17 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	.js .points li:nth-child(even) { max-width: min(23em, var(--room)); }
 	.js .facts > :nth-child(even) { max-width: var(--room); }
 }
-/* the end of the page is in the middle, the object under its title */
+/* the end of the page is in the middle, the object under its title (CENTRED in util.js is the same width) */
 @media screen and (min-width: 600px) {
 	/* all of it fits in the window (stage.js) */
-	[data-stage=middle] h2 { text-align: center; }
-	.js [data-stage=middle] h2 { margin-top: clamp(58px, 8vh, 104px); }
+	#contact h2 { text-align: center; }
+	.js #contact h2 { margin-top: clamp(58px, 8vh, 104px); }
 	.mail { font-size: min(40px + 3.2vw, 7.4vw, 11.5vh, 96px); }
-	[data-stage=middle] :is(.mail, .more, .colophon) { justify-self: center; justify-content: center; text-align: center; }
-	[data-stage=middle] .colophon { padding: 0; }
-	html:not(.js) .job[data-stage=middle] h2:not(:has(span + span)) { padding-top: 0; margin: 48px 0 24px; }
-	html:not(.js) [data-stage=middle] h2 span { margin-inline: auto; }
-	html:not(.js) [data-stage=middle] .still { position: static; align-self: center; margin-bottom: 40px; }
+	#contact :is(.mail, .more, .colophon) { justify-self: center; justify-content: center; text-align: center; }
+	#contact .colophon { padding: 0; }
+	html:not(.js) #contact h2:not(:has(span + span)) { padding-top: 0; margin: 48px 0 24px; }
+	html:not(.js) #contact h2 span { margin-inline: auto; }
+	html:not(.js) #contact .still { position: static; align-self: center; margin-bottom: 40px; }
 }
 /* where there is room for an object beside its title, some stand on the left of it */
 @media screen and (min-width: 901px), screen and (min-width: 761px) and (orientation: landscape) {

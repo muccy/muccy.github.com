@@ -368,10 +368,13 @@ withSite(async (browser, origin) => {
 			await running(page);
 			await page.evaluate(() => { document.querySelector("#blogo .body").scrollIntoView({ block: "center" }); });
 			await page.waitForFunction(() => history.state?.reading?.id === "blogo");
+			const again = async () => {
+				// (this machine may be judged too slow for the show, which would then not start again; and the pictures still to be drawn would keep the next page waiting)
+				await page.evaluate(async () => { (await import("/assets/js/world.js")).world.paused = true; sessionStorage.clear(); });
+				await page.reload();
+			};
 			const where = () => page.evaluate(() => document.querySelector("#blogo .body").getBoundingClientRect().top), before = await where();
-			// (this machine may be judged too slow for the show, which would then not start again)
-			await page.evaluate(() => sessionStorage.clear());
-			await page.reload();
+			await again();
 			await running(page);
 			await page.waitForTimeout(500);
 			const now = await where();
@@ -379,8 +382,7 @@ withSite(async (browser, origin) => {
 			// started again as soon as the scroll is noted, it does not go back to the place that was read before
 			await page.evaluate(() => { document.querySelector("#tannico .body").scrollIntoView({ block: "center", behavior: "instant" }); });
 			await page.waitForFunction(() => history.state?.reading?.id === "tannico", null, { polling: 20 });
-			await page.evaluate(() => sessionStorage.clear());
-			await page.reload();
+			await again();
 			await running(page);
 			assert.ok(await page.evaluate(() => { const { top, bottom } = document.querySelector("#tannico").getBoundingClientRect(); return top < innerHeight && bottom > 0; }), `${name} ${viewport.width} ${address}: back at an old place`);
 			assert.deepEqual(wrong, [], name);
@@ -506,7 +508,7 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	});
 
-	/** An act stays inside its section: no cube is ever cut by the upper edge. */
+	/** An act stays inside its section: no cube is ever cut by an edge, and the ball that is passed comes back. */
 	await run("acts", async name => {
 		for (const viewport of [DESKTOP, { width: 1280, height: 720 }, { width: 1024, height: 768 }]) {
 			const { page, close } = await visit("/", { viewport });
@@ -515,7 +517,7 @@ withSite(async (browser, origin) => {
 				const { projection, sections, world } = await import("/assets/js/world.js"), { act, moveObject, seat } = await import("/assets/js/acts.js"), { turn } = await import("/assets/js/stage.js");
 				world.paused = true;
 				return Object.fromEntries(sections.filter(s => s.cubes.length).map(s => {
-					let top = Infinity;
+					let top = Infinity, aside = Infinity, across = 0;
 					for (const b of s.cubes) b.st = "set";
 					s.built = true;
 					moveObject(s, 0, turn(s));
@@ -523,12 +525,14 @@ withSite(async (browser, origin) => {
 					const { at } = projection(s);
 					while (s.act !== null) {
 						moveObject(s, .02, turn(s));
-						for (const b of s.cubes) { const [x, y, z] = seat(s, b); top = Math.min(top, at(x, y - s.cube, z - s.cube)[1]); }
+						for (const b of s.cubes) { const [x, y, z] = seat(s, b); top = Math.min(top, at(x, y - s.cube, z - s.cube)[1]); aside = Math.min(aside, x - s.cube, s.w - x - s.cube); }
+						across = Math.max(across, Math.abs(s.pose.origin[0] - s.stage.cx));
 					}
-					return [s.id, [Math.round(top), +s.leap.toFixed(2)]];
+					return [s.id, [Math.round(top), +s.leap.toFixed(2), Math.round(aside), Math.round(across)]];
 				}));
 			});
-			for (const [id, [top]] of Object.entries(highest)) assert.ok(top >= 0, `${name} ${viewport.width}: ${id} leaves its section by ${-top} ${JSON.stringify(highest)}`);
+			for (const [id, [top, , aside]] of Object.entries(highest)) assert.ok(top >= 0 && aside >= 0, `${name} ${viewport.width}: ${id} leaves its section ${JSON.stringify(highest)}`);
+			assert.ok(highest.tmw[3] > viewport.width * .1, `${name} ${viewport.width}: nobody passes the ball`);
 			await close();
 			console.log("ok", name, viewport.width, JSON.stringify(highest));
 		}

@@ -40,7 +40,7 @@ export const sections = [...document.querySelectorAll("section")].map((el, n) =>
 	const hero = n === 0, title = $("h1, h2", el);
 	return {
 		el, n, id: el.id, hero, title, colours: coloursOf(el),
-		/** where the object is on wide screens: on the right of the title unless the page says "left" of it, or in the "middle", under it */
+		/** where the object is on wide screens: on the right of the title unless the page says "left" of it, or in the "middle", under it: then the stage is as wide as the page */
 		staging: el.dataset.stage || "right",
 		/** where the stage ends and the text begins: from here down nothing ever moves */
 		end: 0,

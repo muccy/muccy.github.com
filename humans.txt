@@ -32,6 +32,6 @@
 
 # SITE
 
-    Last update: 2026-12-24
+    Last update: 2026-12-25
     Languages: English, Italian
     Standards: HTML5, CSS3, JavaScript (optional)

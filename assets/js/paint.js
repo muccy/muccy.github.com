@@ -3,6 +3,7 @@ import { euler } from "./util.js";
 import { UPRIGHT, begin, canvas, finish, grid, put } from "./gpu.js";
 import { KIND, LIGHT } from "./shaders.js";
 import { cut } from "./glyphs.js";
+import { FLAT, lookAt, solid } from "./looks.js";
 import { GRID, HALF } from "./things.js";
 import { DISTANCE, hand, projection, sections, team, world } from "./world.js";
 import { seat } from "./acts.js";
@@ -30,8 +31,9 @@ function letter(s, l, at) {
 	const corners = SIDES.flatMap(a => SIDES.map(b => [l.x, l.y, l.z].map((v, i) => v + matrix[0][i] * a * ex + matrix[1][i] * b * ey)));
 	const state = [l.shear, l.squash, l.flash, wallOf(l)];
 	const shadow = (kind, box) => put(box, [l.x, l.y, l.z, kind], matrix, half, l.atlas, state);
-	if (l.z < 40) shadow(KIND.LETTER_ON_WALL, around(corners.map(([x, y, z]) => { const k = z + wallOf(l); return at(x + WALL_X * k, y + WALL_Y * k, -wallOf(l)); }), 20));
-	if (s.floor - l.y - l.hy < HIGH * l.size && !(l.st === "set" && l.row < s.letters[s.letters.length - 1].row)) shadow(KIND.LETTER_ON_FLOOR, around(corners.map(([x, y, z]) => { const k = Math.max(0, s.floor - y); return at(x + FALL_X * k, s.floor, z + FALL_Z * k); }), 70));
+	const looks = [l.x - ex, l.x + ex].map(x => lookAt(s.edges, x));
+	if (l.z < 40 && looks.some(solid)) shadow(KIND.LETTER_ON_WALL, around(corners.map(([x, y, z]) => { const k = z + wallOf(l); return at(x + WALL_X * k, y + WALL_Y * k, -wallOf(l)); }), 20));
+	if ((l.z > 6 || looks.some(look => look !== FLAT && !solid(look))) && s.floor - l.y - l.hy < HIGH * l.size && !(l.st === "set" && l.row < s.letters[s.letters.length - 1].row)) shadow(KIND.LETTER_ON_FLOOR, around(corners.map(([x, y, z]) => { const k = Math.max(0, s.floor - y); return at(x + FALL_X * k, s.floor, z + FALL_Z * k); }), 70));
 	const box = around(corners.flatMap(p => SIDES.map(q => at(...p.map((v, i) => v + matrix[2][i] * q * half[2] * 1.4)))), 3);
 	return { z: l.st === "carried" ? l.z - .5 : l.z, order: 0, draw: () => put(box, [l.x, l.y, l.z, KIND.LETTER], matrix, half, l.atlas, state) };
 }

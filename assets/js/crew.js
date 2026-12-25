@@ -3,7 +3,7 @@ import { calm, clamp, ease, mix, narrow, random, toward, wide } from "./util.js"
 import { noise } from "./sound.js";
 import { TEAM, crewOf, hand, inRoom, near, release, team, world } from "./world.js";
 import { FRONT, formationOf, leadPlace, placeOf } from "./stage.js";
-import { seat } from "./acts.js";
+import { WING, seat } from "./acts.js";
 
 const stay = m => [null, m.z, 1];
 /** The way out: always on the side of the object when that stands beside the title, so nobody carries cubes across the letters. */
@@ -158,6 +158,7 @@ const lane = (m, S, from = FRONT + .1) => S * (from + m.i * 7 % TEAM / TEAM * (1
  * Everybody standing looks at the next one's place, or at the object. Whoever has no part here goes: a crowd with nothing to do
  * would only be in the way of reading.
  * front: before the object, with the back to the reader, as shares of half its width.
+ * pitch: where the stage is as wide as the page, how far from its middle, as shares of half its width; the lead is beside the object.
  * row: the whole team stands in one line, as at the end of a play, and looks at the reader.
  * phone: who is there where the object is under its title. at: how far from its side, in workers, negative on the left; next: whom this one
  * stands beside, further from the object; watch: whom it looks at, when that is not the object.
@@ -169,7 +170,8 @@ const SCENES = {
 	tannico: { sit: [.52], stand: [.80, .92], phone: [{ who: 0, at: -.55, z: 1.5 }, { who: LEAD, at: 1, z: 1.5 }] },
 	// an audience for the television
 	fascino: { sit: [.62, .98], stand: [], front: [-.1, .62], phone: [LEFT, { who: 0, front: -.12 }, { who: 1, front: .62 }] },
-	tmw: { sit: [.58], stand: [.62], phone: [LEFT, { who: 0, at: .7, z: 1.5 }] },
+	// two sides, and the lead for referee
+	tmw: { pitch: [-WING, WING, -.75, .75, -.94, .94], phone: [LEFT, { who: 0, at: .7, z: 1.5 }] },
 	blogo: { sit: [.60, .97], stand: [.42, .54], phone: PAIR },
 	// a job done alone
 	spk: { sit: [], stand: [], phone: [LEFT], alone: true },
@@ -214,11 +216,18 @@ function aroundObject(s, me) {
 	if (mine.front) return before(s, mine.front);
 	return { x: xOf(mine), z: S * mine.z, watch: mine.watch ? xOf(places[mine.watch]) : stage.cx };
 }
+/** On its side of the pitch, looking at the ball. */
+function onPitch(s, slot, lead) {
+	const { stage } = s, S = s.unit, share = SCENES[s.id].pitch[slot], half = (stage.x1 - stage.x0) / 2;
+	if (lead) return { x: stage.cx + stage.half + S * .5, z: S * 1.5, watch: stage.cx };
+	return share ? { x: stage.cx + half * share, z: S * (slot < 2 ? .75 : slot < 4 ? 1.7 : 1.2), watch: stage.cx } : null;
+}
 /** This worker's place at rest, and what is worth looking at from there; null is off the stage. */
 function markOf(s, { i, lead }) {
-	const { stage } = s, S = s.unit, slot = (i + s.n * 4) % TEAM, { sit, stand, front = [], row, alone } = SCENES[s.id];
+	const { stage } = s, S = s.unit, slot = (i + s.n * 4) % TEAM, { sit = [], stand = [], front = [], row, pitch, alone } = SCENES[s.id];
 	if (row) return inRow(s, slot, lead);
 	if (narrow()) return aroundObject(s, lead ? LEAD : slot);
+	if (pitch) return onPitch(s, slot, lead);
 	const { side } = stage, post = clamp(stage.cx - side * (stage.half + S * .55), S * .7, s.w - S * .7);
 	// never in front of the nearest letter
 	if (lead) return { x: side < 0 ? Math.min(post, s.titleLeft - S * .45) : Math.max(post, s.titleRight + S * .45), z: S * 1.35, watch: stage.cx };
@@ -446,6 +455,8 @@ function work(m, s, S, dt) {
 const idle = m => ["free", "on", "sit"].includes(m.st);
 /** What an idle worker looks at, as an x: what the mark is there for, or the reader's hand; it changes its mind now and then. */
 function watching(m, dt) {
+	// an act has everybody's eyes
+	if (m.sec.act !== null) return m.gaze = m.sec.pose.origin[0];
 	m.bored -= dt;
 	if (m.bored < 0) { m.bored = random(1.5, 5); m.gaze = m.mark?.watch !== undefined && Math.random() < .6 ? m.mark.watch : null; }
 	return m.gaze ?? (hand.seen ? hand.x : m.x);

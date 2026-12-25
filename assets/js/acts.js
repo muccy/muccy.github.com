@@ -1,8 +1,8 @@
 // What an object does once it is built: a short act of its own, now and then, and whenever the pointer comes near.
 // An act gives, for a moment t (in seconds), the pose of the whole object and where each cube has gone. Lengths are cubes, y up.
-import { calm, clamp, ease, euler } from "./util.js";
+import { calm, clamp, ease, euler, narrow } from "./util.js";
 import { noise } from "./sound.js";
-import { DISTANCE, EYE, world } from "./world.js";
+import { DISTANCE, EYE, crewOf, world } from "./world.js";
 import { BARS, COLOURS, SCREEN } from "./things.js";
 
 const dye = letter => COLOURS.indexOf(letter);
@@ -10,6 +10,8 @@ const dye = letter => COLOURS.indexOf(letter);
 const leap = (t, a, b) => { const k = clamp((t - a) / (b - a), 0, 1); return 4 * k * (1 - k); };
 /** Three bounces, each lower than the one before, from second a on. */
 const bounce = (t, a, high, long) => high * leap(t, a, a + long) + high * .34 * leap(t, a + long, a + long * 1.6) + high * .09 * leap(t, a + long * 1.6, a + long * 1.92);
+/** From one place to another between seconds a and b. */
+const go = (t, a, b) => ease((t - a) / (b - a));
 const hold = (t, a, b, soft) => ease((t - a) / soft) * (1 - ease((t - b) / soft));
 
 /** What is on: rows from the top, one letter per cube. */
@@ -19,7 +21,9 @@ const PROGRAMMES = [
 	["TTTTTTTTT", "TTWWTWWTT", "TWWWWWWWT", "TWWWWWWWT", "TTWWWWWTT", "TTTTWTTTT"],
 ];
 
-/** lasts: seconds; pose(t): up, roll, pitch, yaw, around the height "pivot"; cube([x, y, z, colour], t): [dx, dy, dz, dye]; lands: when it touches the floor; peak: how high it leaps, kept lower where there is less room, under a title or the edge of the section; tilt: how much higher than that a corner gets while it turns. */
+/** Radius of the football, in cubes. */
+const BALL = 5.3;
+/** lasts: seconds; pose(t, far): up, roll, pitch, yaw, around the height "pivot", and how far across the stage, up to "far", where a player waits for it; kicks: when whoever is nearest hits it; cube([x, y, z, colour], t): [dx, dy, dz, dye]; lands: when it touches the floor; peak: how high it leaps, kept lower where there is less room, under a title or the edge of the section; tilt: how much higher than that a corner gets while it turns; wide: another act, for where the stage is as wide as the page. */
 const ACTS = {
 	// the layers spring apart, and drop back one after the other
 	imagonist: { lasts: 1.9, peak: 3.1, lands: [1.0, 1.15, 1.3, 1.45], cube: ([, y], t) => {
@@ -40,8 +44,14 @@ const ACTS = {
 		if (now < .22) return [0, 0, 0, dye(Math.sin(x * 91.7 + y * 47.3 + Math.floor(t * 18) * 13.1) > 0 ? "W" : "K")];
 		return [0, 0, 0, dye(n < PROGRAMMES.length ? PROGRAMMES[n][row][column] : BARS[column] || c)];
 	} },
-	// kicked up, it spins and bounces
-	tmw: { lasts: 2.6, peak: 5.2, pivot: 5.5, lands: [1.05, 1.66, 2.0], pose: t => ({ up: bounce(t, .1, 5.2, .95), pitch: -Math.PI * 2 * ease(t / 2.4) }) },
+	// kicked up, it spins and bounces; where there is room for a match: rolled to one side, crossed over to the other, and back
+	tmw: {
+		lasts: 2.6, peak: 5.2, pivot: 5.5, kicks: [.1], lands: [1.05, 1.66, 2.0], pose: t => ({ up: bounce(t, .1, 5.2, .95), pitch: -Math.PI * 2 * ease(t / 2.4) }),
+		wide: { lasts: 4.3, peak: 4.6, pivot: 5.5, kicks: [.1, 1.1, 2.9], lands: [2.35, 2.7], pose: (t, far) => {
+			const across = far * (2 * clamp((t - 1.1) / 1.25, 0, 1) - go(t, .1, 1.1) - go(t, 2.9, 4.2));
+			return { across, roll: across / BALL, up: 4.6 * leap(t, 1.1, 2.35) + .6 * leap(t, 2.35, 2.7) };
+		} },
+	},
 	// three dots: somebody is typing
 	blogo: { lasts: 3.6, lands: [], cube: ([x, , z, c], t) => c === "W" && z === 0 ? [0, 0, .9 * Math.max(0, Math.sin(t * 5.2 - (x + 3) * .3)) * hold(t, 0, 3.2, .3)] : null },
 	// the crown never sits quite still
@@ -58,6 +68,7 @@ const ACTS = {
 	// it hops as if it could not wait to be sent, and the seal beats
 	contact: { lasts: 2.4, peak: 1.8, tilt: .5, pivot: 5, lands: [.62], pose: t => ({ up: 1.8 * leap(t, .1, .62), roll: .10 * leap(t, .1, .62) }), cube: ([, , , c], t) => c === "R" ? [0, 0, .75 * (leap(t, .8, 1.05) + leap(t, 1.15, 1.45) + leap(t, 1.8, 2.05))] : null },
 };
+const scriptOf = s => !narrow() && ACTS[s.id].wide || ACTS[s.id];
 /** Seconds from the end of an act to the next, and how many acts an object does by itself: then it leaves the reader in peace, unless somebody asks. */
 const REST = 9, ENCORES = 2;
 
@@ -65,7 +76,7 @@ const REST = 9, ENCORES = 2;
 export function act(s) {
 	if (calm || !s.built || s.act !== null || !s.cubes.length) return;
 	s.act = 0;
-	s.leap = headroom(s, ACTS[s.id], s.cell);
+	s.leap = headroom(s, scriptOf(s), s.cell);
 }
 
 /** The least distance of an act from the upper edge of its section, in pixels. */
@@ -80,21 +91,33 @@ function headroom(s, { peak, tilt = 0 }, size) {
 	}));
 	return clamp((room / size - tilt) / peak, beside ? 0 : .3, 1);
 }
-const STILL = { up: 0, roll: 0, pitch: 0, yaw: 0 };
+/** The players who are passed the ball: how far from the middle of the stage, as a share of half its width. */
+export const WING = .56;
+/** Whoever is nearest to the object gives it a kick. */
+function kick(s) {
+	const [x] = s.pose.origin, crew = crewOf(s).filter(m => m.st === "free" && m.mark?.watch !== undefined);
+	if (!crew.length) return;
+	const m = crew.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a);
+	m.vy = -s.unit * 4;
+	noise("land", x);
+}
+const STILL = { across: 0, up: 0, roll: 0, pitch: 0, yaw: 0 };
 /** Moves the act on and works out where the object stands: its rotation, and the point of the floor its cubes are counted from. */
 export function moveObject(s, dt, turn) {
-	const script = ACTS[s.id], size = s.cell;
+	const script = scriptOf(s), size = s.cell, { stage } = s;
 	if (!s.built) { s.act = null; s.rest = 1.6; s.acts = 0; } else if (s.act === null && s === world.active && s.acts < ENCORES && (s.rest -= dt) < 0) act(s);
 	if (s.act !== null) {
 		const before = s.act;
 		s.act += dt;
-		for (const moment of script.lands) if (before < moment && s.act >= moment) noise("land", s.stage.cx);
+		for (const moment of script.lands) if (before < moment && s.act >= moment) noise("land", stage.cx);
+		for (const moment of script.kicks || []) if (before < moment && s.act >= moment) kick(s);
 		if (s.act >= script.lasts) { s.act = null; s.rest = REST; s.acts++; }
 	}
-	const on = s.act !== null, { up = 0, roll = 0, pitch = 0, yaw = 0 } = on && script.pose?.(s.act) || STILL;
+	const far = Math.max(0, (stage.x1 - stage.x0) / 2 * WING - stage.half - s.unit * .3) / size;
+	const on = s.act !== null, { across = 0, up = 0, roll = 0, pitch = 0, yaw = 0 } = on && script.pose?.(s.act, far) || STILL;
 	const matrix = euler(pitch, turn + yaw, roll), pivot = (script.pivot || 0) * size;
 	// it turns around its pivot, which is that high above the floor
-	const origin = [s.stage.cx + matrix[1][0] * pivot, s.floor - pivot + matrix[1][1] * pivot - up * size * s.leap, s.stage.z + matrix[1][2] * pivot];
+	const origin = [stage.cx + across * size + matrix[1][0] * pivot, s.floor - pivot + matrix[1][1] * pivot - up * size * s.leap, stage.z + matrix[1][2] * pivot];
 	s.pose = { matrix, origin };
 	for (const b of s.cubes.concat(s.stuffing)) {
 		const moved = on && script.cube?.(b.cell, s.act) || null;

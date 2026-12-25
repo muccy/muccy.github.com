@@ -1,5 +1,5 @@
 // Where everything goes: title, room for the team, the object and its cubes. Runs again whenever the size, the language or the word changes.
-import { $, calm, clamp, narrow, wide } from "./util.js";
+import { $, CENTRED, calm, clamp, narrow, wide } from "./util.js";
 import { ZERO, gl } from "./gpu.js";
 import { balance, fit, typeset } from "./glyphs.js";
 import { AROUND, COLOURS, HALF, THINGS, TURNED, range } from "./things.js";
@@ -29,8 +29,8 @@ function pitch(s, i, n) {
 }
 
 const gutterOf = s => parseFloat(getComputedStyle(s.title).paddingRight);
-/** Height the floor needs below the letters' feet for the team to walk on. */
-const depth = s => { const z = s.unit * 2.65; return EYE * z / (DISTANCE - z) + 10; };
+/** Height the floor needs below the letters' feet for a team this big to walk on. */
+const depth = unit => { const z = unit * 2.65; return EYE * z / (DISTANCE - z) + 10; };
 /** The first page has its text on the left and the team on the right. */
 const twoColumns = s => s.hero && wide();
 /** How much of the height of its stage an object takes: the rest is air. */
@@ -39,14 +39,13 @@ const FILL = .93;
 /** How far in front of the wall the nearest side of an object is, in workers: where the floor is free for the team. */
 export const FRONT = .45;
 
-/** The object stands under its title: everywhere on a narrow screen, and at the end of the page. */
+/** The object stands under its title: everywhere on a narrow screen, and in the sections that have it in the middle. */
 const under = s => !s.hero && (narrow() || s.staging === "middle");
 
-/** Height left for the title and the object of the end of the page, so that its last picture fits in the window; where the text is as wide as the window it does not have to. */
+/** Height left for a title and the object under it, so that they fit in the window with their text: at the end of the page as soon as it is centred, elsewhere on wide screens. */
 function roomBelow(s) {
-	if (s.staging !== "middle" || innerWidth < 600) return Infinity;
-	s.unit = teamUnit();
-	return Math.max(220, innerHeight - s.title.offsetTop - depth(s) - 26 - $(".body", s.el).offsetHeight);
+	if (s.staging !== "middle" || (s.id === "contact" ? innerWidth < CENTRED : narrow())) return Infinity;
+	return Math.max(220, innerHeight - s.title.offsetTop - depth(teamUnit()) - 26 - $(".body", s.el).offsetHeight);
 }
 const teamUnit = () => clamp(innerHeight * .084, 42, 78);
 
@@ -68,7 +67,7 @@ function setStage(s, gutter, lines) {
 function roomForWord(top) {
 	const text = $(".low").offsetHeight;
 	return twoColumns(hero) ? clamp(innerHeight - top - text - 150, Math.min(120, innerHeight * .28), innerHeight * .40)
-		: clamp(innerHeight - top - depth(hero) - text - 24 - hero.stage.height, Math.max(110, innerHeight * (narrow() ? .24 : 0)), innerHeight * (narrow() ? .38 : .47));
+		: clamp(innerHeight - top - depth(hero.unit) - text - 24 - hero.stage.height, Math.max(110, innerHeight * (narrow() ? .24 : 0)), innerHeight * (narrow() ? .38 : .47));
 }
 
 /**
@@ -86,13 +85,13 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 		// the tallest formation is five workers high, arms up, and needs its floor
 		const { clientHeight } = s.el;
 		s.unit = clamp(Math.min((clientHeight - bottom - 24) / 6.2, (stage.x1 - stage.x0) / 7.2), 30, 112);
-		s.floor = clientHeight - depth(s);
+		s.floor = clientHeight - depth(s.unit);
 		s.end = clientHeight;
 	} else if (!typed) {
 		s.floor = (stage.beside ? Math.max(bottom, top + stage.height) : bottom + 14 + stage.height) + 2;
 		s.title.style.height = s.floor - top + 2 + "px";
-		s.title.style.marginBottom = depth(s) + 10 + "px";
-		s.end = s.floor + depth(s) + 10;
+		s.title.style.marginBottom = depth(s.unit) + 10 + "px";
+		s.end = s.floor + depth(s.unit) + 10;
 		s.base = bottom;
 	}
 	if (measure) return;
@@ -214,8 +213,8 @@ function placeCaption(s) {
 }
 /** What a title says and how it breaks, from the page. */
 function linesOf(s) {
-	const { narrow: other } = s.title.dataset;
-	return narrow() && other ? other.split("|") : [...s.title.children].map(line => line.textContent.trim());
+	const { dataset } = s.title, other = narrow() ? dataset.narrow : dataset.wide;
+	return other ? other.split("|") : [...s.title.children].map(line => line.textContent.trim());
 }
 function canvasFor(s) {
 	s.canvas = document.createElement("canvas");

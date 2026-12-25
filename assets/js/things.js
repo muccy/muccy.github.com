@@ -70,10 +70,10 @@ export const THINGS = {
 	],
 	/** A pear, with a crown. */
 	spk: () => shell([
-		...turned([2.3, 3.3, 3.7, 3.7, 3.3, 2.9, 2.3, 1.5, 1.5], () => "L"),
-		// the points of the crown stand apart, each with its stone
-		...turned([2.9, 2.9], (x, y, z) => (!y || Math.hypot(x, z) > 2) && "Y", 0, 9),
-		...[[0, 1], [1, 0], [0, -1], [-1, 0]].flatMap(([a, b]) => [[a * 2 + b * 2, 11, b * 2 - a * 2, "Y"], [a * 2 + b * 2, 12, b * 2 - a * 2, "R"]]),
+		...turned([2.9, 4.3, 4.6, 4.6, 4.3, 3.3, 2.3, 2.3, 1.5, 1.5], () => "L"),
+		// a small crown, on top of a long neck: its points stand apart, each with its stone
+		...turned([2.3], () => "Y", 0, 10),
+		...[[2, 0], [0, 2], [-2, 0], [0, -2]].flatMap(([x, z]) => [[x, 11, z, "Y"], [x, 12, z, "R"]]),
 	]),
 	/** A graduation cap. */
 	ds: () => shell([
@@ -98,7 +98,7 @@ export const THINGS = {
 	contact: () => [
 		...carve(-7, 7, 0, 9, 0, 0, (x, y) => {
 			const fold = 8 - Math.round(Math.abs(Math.abs(x) - 7) * .72);
-			return Math.abs(x) <= 2 && Math.abs(y - 4) <= 2 && !(Math.abs(x) === 2 && Math.abs(y - 4) === 2) ? "R" : y === fold ? "P" : y > fold ? "C" : "W";
+			return Math.abs(x) + Math.abs(y - 4) <= 2 && Math.max(Math.abs(x), Math.abs(y - 4)) < 2 ? "R" : y === fold ? "P" : y > fold ? "C" : "W";
 		}),
 		...carve(-7, 7, 0, 9, -1, -1, (x, y) => (Math.abs(x) > 5 || y > 7 || y < 2) && "W"),
 	],

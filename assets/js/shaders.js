@@ -14,11 +14,11 @@
 // In the functions: p a point of the canvas, q one of the shape, n its normal, ro and rd the ray in the shape's own
 // space, rw the ray in the room, cov how much of the pixel is covered, k the colour so far.
 
-/** What a rectangle can be. HOLLOW: the place of a letter that is not there yet. */
 /** Where shadows fall: on the floor for each pixel of height, on the wall for each pixel in front of it (numbers with a point, as the shader wants them). */
 const point = v => v.map(n => n.toFixed(2)).join();
 export const LIGHT = { floor: [.30, 1, -.42], wall: [.22, 1.1, -1] };
 const FALL = point(LIGHT.floor), THROW = point(LIGHT.wall);
+/** What a rectangle can be. HOLLOW: the place of a letter that is not there yet. */
 export const KIND = { GROUND: 0, LETTER: 1, WORKER: 2, LETTER_ON_FLOOR: 3, LETTER_ON_WALL: 4, SOFT_SHADOW: 5, HOLLOW: 6, CUBE: 7, OBJECT_ON_FLOOR: 8 };
 
 export const VERTEX = `#version 300 es
@@ -88,7 +88,9 @@ vec3 studio(vec2 p) {
 	float dy = p.y - Eye.y, z = dy > 1. ? Eye.z * (1. - (Floor - Eye.y) / dy) : -1e4, floorness = smoothstep(-700., -120., z);
 	float L = max(Room.x, Floor * .9);
 	vec2 q = (p - vec2(Room.x * .36, Floor - L * .20)) / L;
-	float pool = exp(-dot(q, q) * 5.);
+	// on an upright window the title is high above the floor: the light reaches up to it
+	vec2 up = q * vec2(1, min(1., .6 * Room.x / Floor));
+	float pool = exp(-dot(up, up) * 5.);
 	vec3 wall = Sky * mix(.93, 1.05, pool), ground = mix(Sky, vec3(1), .34 + .30 * exp(-dot(q, q) * 3.));
 	float near = smoothstep(Floor + 260., Floor + 40., p.y);
 	ground = mix(mix(Sky, vec3(1), .40), ground, near);
@@ -556,7 +558,9 @@ vec4 shadowOf(vec2 p, int look, bool wall) {
 	if (look == FLAT) so = 1.;
 	// a letter in its place has one shadow: on the floor if it is glass, on the wall if it is solid, none in the flat years. Away from the wall it is the floor's
 	float away = smoothstep(6., 40., place.z);
-	float a = (wall ? 1. - away : look == GLASS || look == BLUEPRINT ? 1. : away) * smoothstep(so, -so * .7, d) * (wall ? (look == FLAT || look == BLUEPRINT || look == GLASS ? 0. : .95) : 1. * exp(-max(k - 6., 0.) * (look == GLASS ? .016 : .010)));
+	float here = wall ? (look == GLOSS || look == BOLD ? 1. - away : 0.) : look == GLASS || look == BLUEPRINT ? 1. : away;
+	float strong = wall ? .95 : exp(-max(k - 6., 0.) * (look == GLASS ? .016 : .010));
+	float a = here * strong * smoothstep(so, -so * .7, d);
 	if (look != GLASS) return shade(look, a);
 	// light that has gone through coloured glass leaves its colour on the floor
 	vec3 col = mix(tint(place.x), vec3(1), .10);

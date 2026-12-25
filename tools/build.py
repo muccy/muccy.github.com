@@ -154,9 +154,9 @@ def spaced(name, lines):
     return lines if name == "".join(lines) else [line + " " for line in lines[:-1]] + lines[-1:]
 
 
-def heading(key, lines, narrow=None):
-    """An h2 that the show redraws; data-narrow is how it breaks on a phone, when that differs."""
-    attribute = f' data-narrow="{html.escape("|".join(narrow))}"' if narrow else ""
+def heading(key, lines, narrow=None, wide=None):
+    """An h2 that the show redraws; data-narrow is how it breaks on a phone, data-wide on a wide screen, when that differs."""
+    attribute = "".join(f' data-{name}="{html.escape("|".join(other))}"' for name, other in (("narrow", narrow), ("wide", wide)) if other)
     return f'<h2 data-t="{key}"{attribute}>{title_lines(lines)}</h2>'
 
 
@@ -168,17 +168,17 @@ def render_jobs(work, lang):
             return typeset(pick(value, lang), lang)
         name, end = job["org"], now if job["to"] == "now" else job["to"]
         require(FIRST_LOOK <= job["from"] < end <= now, f"{job['id']}: {job['from']}..{end} outside {FIRST_LOOK}..now")
-        narrow = job.get("lines_narrow")
-        if narrow:
-            spaced(name, narrow)
+        narrow, wide = job.get("lines_narrow"), job.get("lines_wide")
+        for other in filter(None, (narrow, wide)):
+            spaced(name, other)
         # where the object stands on wide screens, when that is not the right (assets/js/world.js)
-        require(job.get("stage", "left") == "left", f"{job['id']}: the object of a job stands on the right, or with \"stage\": \"left\" on the left")
+        require(job.get("stage", "left") in ("left", "middle"), f"{job['id']}: the object of a job stands on the right, or with \"stage\" on the \"left\" or in the \"middle\"")
         stage = f' data-stage="{job["stage"]}"' if "stage" in job else ""
         earlier = f' <small>{text(job["earlier"])}</small>' if "earlier" in job else ""
         story = "".join(f"<p>{typeset(p, lang)}</p>" for p in job["story"][lang])
         sections.append(
             f'<section class="job" id="{job["id"]}" data-from="{job["from"]}" data-to="{end}"{stage}>\n'
-            f'{heading(job["id"], spaced(name, job["lines"]), narrow)}\n'
+            f'{heading(job["id"], spaced(name, job["lines"]), narrow, wide)}\n'
             f"{still(job['id'])}\n"
             f'<div class="body"><div class="role" data-t="{job["id"]}_role"><h3>{text(job["role"])}</h3> <small>{text(job["when"])}</small>{earlier}</div>\n'
             f'<div class="story" data-t="{job["id"]}_story">{story}</div></div>\n</section>'

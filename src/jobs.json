@@ -94,11 +94,14 @@
     },
     {
       "id": "tmw",
-      "stage": "left",
+      "stage": "middle",
       "org": "TuttoMercatoWeb.com",
       "lines": [
         "TuttoMercato",
         "Web.com"
+      ],
+      "lines_wide": [
+        "TuttoMercatoWeb.com"
       ],
       "from": 2010,
       "to": 2021.08,
