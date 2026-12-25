@@ -3,7 +3,7 @@
 import { calm, clamp, ease, euler, narrow } from "./util.js";
 import { noise } from "./sound.js";
 import { DISTANCE, EYE, crewOf, world } from "./world.js";
-import { BARS, COLOURS, SCREEN } from "./things.js";
+import { BARS, COLOURS, LOW, SCREEN } from "./things.js";
 
 const dye = letter => COLOURS.indexOf(letter);
 /** A leap from a to b, 0 at both ends and 1 in the middle. */
@@ -91,8 +91,8 @@ function headroom(s, { peak, tilt = 0 }, size) {
 	}));
 	return clamp((room / size - tilt) / peak, beside ? 0 : .3, 1);
 }
-/** The players who are passed the ball: how far from the middle of the stage, as a share of half its width. */
-export const WING = .56;
+/** The players who are passed the ball: how far from the middle of the stage, as a share of half the pitch. */
+export const WING = .62;
 /** Whoever is nearest to the object gives it a kick. */
 function kick(s) {
 	const [x] = s.pose.origin, crew = crewOf(s).filter(m => m.st === "free" && m.mark?.watch !== undefined);
@@ -113,11 +113,12 @@ export function moveObject(s, dt, turn) {
 		for (const moment of script.kicks || []) if (before < moment && s.act >= moment) kick(s);
 		if (s.act >= script.lasts) { s.act = null; s.rest = REST; s.acts++; }
 	}
-	const far = Math.max(0, (stage.x1 - stage.x0) / 2 * WING - stage.half - s.unit * .3) / size;
+	const far = Math.max(0, stage.pitch * WING - stage.half - s.unit * .3) / size;
 	const on = s.act !== null, { across = 0, up = 0, roll = 0, pitch = 0, yaw = 0 } = on && script.pose?.(s.act, far) || STILL;
-	const matrix = euler(pitch, turn + yaw, roll), pivot = (script.pivot || 0) * size;
+	const matrix = euler(pitch, turn + yaw, roll), pivot = (script.pivot || 0) * size, low = LOW[s.id] || 1;
+	for (const axis of matrix) axis[1] *= low; // after the turn, so that it stays round while it rolls
 	// it turns around its pivot, which is that high above the floor
-	const origin = [stage.cx + across * size + matrix[1][0] * pivot, s.floor - pivot + matrix[1][1] * pivot - up * size * s.leap, stage.z + matrix[1][2] * pivot];
+	const origin = [stage.cx + across * size + matrix[1][0] * pivot, s.floor - pivot * low + matrix[1][1] * pivot - up * size * s.leap, stage.z + matrix[1][2] * pivot];
 	s.pose = { matrix, origin };
 	for (const b of s.cubes.concat(s.stuffing)) {
 		const moved = on && script.cube?.(b.cell, s.act) || null;

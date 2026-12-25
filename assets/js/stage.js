@@ -2,7 +2,7 @@
 import { $, CENTRED, calm, clamp, narrow, wide } from "./util.js";
 import { ZERO, gl } from "./gpu.js";
 import { balance, fit, typeset } from "./glyphs.js";
-import { AROUND, COLOURS, HALF, THINGS, TURNED, range } from "./things.js";
+import { AROUND, COLOURS, HALF, LOW, THINGS, TURNED, range } from "./things.js";
 import { DISTANCE, EYE, TEAM, crewOf, hero, release, sections, team, world } from "./world.js";
 import { moveObject } from "./acts.js";
 
@@ -136,7 +136,7 @@ function shapeOf(s) {
 	const X = most(0), Z = most(2), high = Math.max(...cells.map(cell => cell[1])) + 1, c = Math.cos(TURNED[s.id]), n = Math.abs(Math.sin(TURNED[s.id]));
 	const wide = 2 * (X * c + Z * n), deep = X * n + Z * c;
 	// seen from above, what is deep is tall as well: a flat object that is very deep would leave no room for its leap
-	return { wide, deep, high, tall: under(s) ? high + deep * .8 : Math.max(high + deep * .52, (high + deep * 1.1) / 1.35) };
+	return { wide, deep, high: high * (LOW[s.id] || 1), tall: under(s) ? high + deep * .8 : Math.max(high + deep * .52, (high + deep * 1.1) / 1.35) };
 }
 /** The biggest cell for an object this wide; on a big screen the object does not grow for ever. */
 const unitFor = (s, width) => Math.min(width / shapeOf(s).wide, innerHeight * .05);
@@ -150,6 +150,8 @@ function setThing(s) {
 	stage.half = wide * unit / 2;
 	stage.high = high * unit;
 	stage.z = s.unit * FRONT - stage.radius;
+	// the match is played clear of the strip of the buttons (site.css), on both sides alike
+	stage.pitch = Math.min(width / 2, s.w / 2 - 60 - s.unit * .55);
 	// a cube is a little smaller than its cell; its size is half its side, as for everything that is drawn
 	s.cell = unit;
 	s.cube = unit * .485;

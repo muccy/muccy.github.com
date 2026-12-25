@@ -459,6 +459,9 @@ withSite(async (browser, origin) => {
 					seen.push(box(s.caption).left - text, ...s.letters.filter((l, i) => l.row !== s.letters[i - 1]?.row).map(l => l.X - l.hx + l.pad - text));
 				}
 				if (innerWidth >= 600) for (const el of document.querySelectorAll("#contact :is(.mail, .more, .colophon)")) seen.push(middle(box(el)) - (sections.at(-1).titleLeft + sections.at(-1).titleRight) / 2);
+				// (nor does anybody play under the buttons, where those have a strip beside the text)
+				const { cx, pitch } = sections.find(s => s.id === "tmw").stage;
+				if (innerWidth >= 1000 || innerHeight <= 520) seen.push(Math.max(0, cx + pitch + sections.find(s => s.id === "tmw").unit * .5 - box(document.querySelector(".dock")).left));
 				return Math.max(...seen.map(Math.abs));
 			});
 			assert.ok(off < 3, `${name} ${width}: off by ${off}`);
@@ -532,7 +535,7 @@ withSite(async (browser, origin) => {
 				}));
 			});
 			for (const [id, [top, , aside]] of Object.entries(highest)) assert.ok(top >= 0 && aside >= 0, `${name} ${viewport.width}: ${id} leaves its section ${JSON.stringify(highest)}`);
-			assert.ok(highest.tmw[3] > viewport.width * .1, `${name} ${viewport.width}: nobody passes the ball`);
+			assert.ok(highest.tmw[3] > viewport.width * .08, `${name} ${viewport.width}: nobody passes the ball ${JSON.stringify(highest)}`);
 			await close();
 			console.log("ok", name, viewport.width, JSON.stringify(highest));
 		}

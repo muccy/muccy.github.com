@@ -103,5 +103,7 @@ export const THINGS = {
 		...carve(-7, 7, 0, 9, -1, -1, (x, y) => (Math.abs(x) > 5 || y > 7 || y < 2) && "W"),
 	],
 };
+/** How tall an object is drawn, as a share of its real height: seen from above everything gets taller, and a ball would look like an egg. */
+export const LOW = { tmw: .8 };
 /** How far each object is turned, so its solid sides show. */
 export const TURNED = { imagonist: -.4, tannico: -.3, fascino: -.42, tmw: -.3, blogo: -.34, spk: -.6, ds: -.78, good: -.4, background: -.5, contact: -.36 };

@@ -158,7 +158,7 @@ const lane = (m, S, from = FRONT + .1) => S * (from + m.i * 7 % TEAM / TEAM * (1
  * Everybody standing looks at the next one's place, or at the object. Whoever has no part here goes: a crowd with nothing to do
  * would only be in the way of reading.
  * front: before the object, with the back to the reader, as shares of half its width.
- * pitch: where the stage is as wide as the page, how far from its middle, as shares of half its width; the lead is beside the object.
+ * pitch: where the stage is as wide as the page, how far from its middle, as shares of half the pitch (stage.js); the lead is beside the object.
  * row: the whole team stands in one line, as at the end of a play, and looks at the reader.
  * phone: who is there where the object is under its title. at: how far from its side, in workers, negative on the left; next: whom this one
  * stands beside, further from the object; watch: whom it looks at, when that is not the object.
@@ -171,7 +171,7 @@ const SCENES = {
 	// an audience for the television
 	fascino: { sit: [.62, .98], stand: [], front: [-.1, .62], phone: [LEFT, { who: 0, front: -.12 }, { who: 1, front: .62 }] },
 	// two sides, and the lead for referee
-	tmw: { pitch: [-WING, WING, -.75, .75, -.94, .94], phone: [LEFT, { who: 0, at: .7, z: 1.5 }] },
+	tmw: { pitch: [-WING, WING, -.79, .79, -.97, .97], phone: [LEFT, { who: 0, at: .7, z: 1.5 }] },
 	blogo: { sit: [.60, .97], stand: [.42, .54], phone: PAIR },
 	// a job done alone
 	spk: { sit: [], stand: [], phone: [LEFT], alone: true },
@@ -218,9 +218,9 @@ function aroundObject(s, me) {
 }
 /** On its side of the pitch, looking at the ball. */
 function onPitch(s, slot, lead) {
-	const { stage } = s, S = s.unit, share = SCENES[s.id].pitch[slot], half = (stage.x1 - stage.x0) / 2;
+	const { stage } = s, S = s.unit, share = SCENES[s.id].pitch[slot];
 	if (lead) return { x: stage.cx + stage.half + S * .5, z: S * 1.5, watch: stage.cx };
-	return share ? { x: stage.cx + half * share, z: S * (slot < 2 ? .75 : slot < 4 ? 1.7 : 1.2), watch: stage.cx } : null;
+	return share ? { x: stage.cx + stage.pitch * share, z: S * (slot < 2 ? .75 : slot < 4 ? 1.7 : 1.2), watch: stage.cx } : null;
 }
 /** This worker's place at rest, and what is worth looking at from there; null is off the stage. */
 function markOf(s, { i, lead }) {

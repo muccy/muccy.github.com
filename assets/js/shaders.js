@@ -140,9 +140,16 @@ vec3 corner(int i) {
 	return i == 0 ? vec3(1, -1, -1) : i == 1 ? vec3(-1, -1, 1) : i == 2 ? vec3(-1, 1, -1) : vec3(1);
 }
 
+/** Undoes a rotation, and the shortening of what is drawn lower than it is (LOW in things.js): that makes the middle row of the matrix shorter than one. */
+mat3 undone(mat3 turn) {
+	mat3 back = transpose(turn);
+	back[1] /= dot(back[1], back[1]);
+	return back;
+}
+
 /* ---------- the object's own light: which cells of its grid are full ---------- */
 vec3 cellOf(vec3 X) {
-	vec3 l = transpose(ObjectTurn) * (X - ObjectAt) / CellSize;
+	vec3 l = undone(ObjectTurn) * (X - ObjectAt) / CellSize;
 	return vec3(l.x, -l.y - .5, l.z);
 }
 float full(vec3 q) {
@@ -167,7 +174,7 @@ float reached(vec3 q, vec3 l) {
 	return 1. - k;
 }
 vec3 toCells(vec3 v) {
-	v = transpose(ObjectTurn) * v;
+	v = normalize(undone(ObjectTurn) * v);
 	return vec3(v.x, -v.y, v.z);
 }
 
@@ -317,8 +324,8 @@ const vec3 DYES[14] = vec3[](
 	vec3(1., .93, .80),
 	vec3(.66, .80, .16));
 vec4 brick(vec2 p, int look) {
-	mat3 I = transpose(Turn);
-	vec3 rw = normalize(vec3(p, 0) - Eye), ro = I * (Eye - place.xyz), rd = I * rw;
+	mat3 I = undone(Turn);
+	vec3 rw = normalize(vec3(p, 0) - Eye), ro = I * (Eye - place.xyz), rd = normalize(I * rw);
 	vec2 reach = through(ro, rd, vec3(more.x + 1.5));
 	float a = reach.x, z = reach.y;
 	if (a > z) discard;
@@ -333,7 +340,9 @@ vec4 brick(vec2 p, int look) {
 	float cov = m < .12 ? 1. : clamp(1. - (m - .12) * Density, 0., 1.);
 	if (cov <= 0.) discard;
 	vec3 q = ro + rd * tm;
-	vec3 n = Turn * bnorm(q), col = DYES[int(state.w)], k;
+	vec3 n = normalize(transpose(I) * bnorm(q)), col = DYES[int(state.w)], k;
+	// in the studio a pure white would burn out, and its sides with it
+	if (look == GLASS) col = min(col, vec3(.86));
 	if (dot(n, rw) > 0.) n = normalize(n - 1.02 * dot(n, rw) * rw);
 	vec3 b3 = smoothstep(vec3(.70), vec3(.93), abs(q) / more.x);
 	float ed = min(1., b3.x * b3.y + b3.y * b3.z + b3.z * b3.x);
