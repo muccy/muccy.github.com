@@ -435,7 +435,7 @@ withSite(async (browser, origin) => {
 			const held = new Promise(resolve => { start = resolve; });
 			await page.route("**/main.js", async route => { await held; await route.continue(); });
 			await page.goto(origin + address, { waitUntil: "commit" });
-			await page.waitForFunction(() => document.querySelector("#contact .body") && document.styleSheets.length && [...document.fonts].some(f => f.status === "loaded") && document.fonts.status === "loaded");
+			await page.waitForFunction(() => document.querySelector("#contact .body") && document.styleSheets.length && [...document.fonts].filter(f => f.status === "loaded").length > 1 && [...document.fonts].every(f => f.status !== "loading"));
 			const before = await places();
 			start();
 			await running(page, COARSE);
