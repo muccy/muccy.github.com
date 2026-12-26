@@ -61,7 +61,7 @@ async function prepare() {
 	await drawn();
 }
 
-const LATE = Error("the graphics card is not getting ready");
+const LATE = Error("the show is not getting ready");
 /** Fails with LATE if the first picture takes too long. A page in the background gets no graphics card, so there it does not count. */
 async function overdue() {
 	for (let waited = 0; waited < world.patience; waited += 250) do await nap(250); while (document.hidden);
@@ -169,7 +169,8 @@ async function start() {
 	let begin;
 	// before anything that can take long: whoever is quick is not left without an answer
 	listen(new Promise(done => { begin = done; }), ears.signal);
-	await Promise.all(FACES.map(face => document.fonts.load(fontOf(20, face))).concat(document.fonts.load("500 20px 'Roboto Flex'")));
+	// (letters that are late on a poor network say nothing about the machine: the next pages try again)
+	await Promise.race([Promise.all(FACES.map(face => document.fonts.load(fontOf(20, face))).concat(document.fonts.load("500 20px 'Roboto Flex'"))), overdue()]);
 	// the titles are about to change size: whoever came for a section stays at its beginning, whoever was reading stays at the same words
 	const goal = location.hash && document.getElementById(location.hash.slice(1)), arrived = goal && Math.abs(goal.getBoundingClientRect().top) < 2;
 	inPlace(layout);

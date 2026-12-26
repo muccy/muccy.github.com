@@ -33,12 +33,14 @@ function choose(s, top, dt) {
 		s.since = 0;
 	}
 }
-/** The line that dates the look; a section that only knows today's needs none. */
+/** How far across the section the front of a look has come. */
+const frontOf = (s, j) => ease(s.wipe[j]) * s.w * 1.002;
+/** The line that dates the look it stands on; a section that only knows today's needs none. */
 function date(s) {
-	const look = s.looks[s.shown - 1], silent = !s.shown || s.looks[0] === GLASS;
+	const arrived = s.wipe.filter((_, j) => frontOf(s, j) > s.dated).length, look = s.looks[arrived - 1], silent = !arrived || s.looks[0] === GLASS;
 	s.caption.classList.toggle("on", !silent);
 	if (silent) return;
-	const line = look === GLASS ? say("era_today") : s.shown === 1 ? say("era", Math.floor(s.from)) : say("era_from", arrivalYear(look));
+	const line = look === GLASS ? say("era_today") : arrived === 1 ? say("era", Math.floor(s.from)) : say("era_from", arrivalYear(look));
 	if (s.caption.textContent !== line) s.caption.textContent = line;
 }
 /** Moves the front of each look, and works out how far each one covers the section. */
@@ -46,9 +48,9 @@ function wipe(s, dt) {
 	let edge = 0;
 	s.edges = [0, 0, 0, 0];
 	for (let j = s.looks.length - 1; j >= 0; j--) {
-		const front = () => ease(s.wipe[j]) * s.w * 1.002, before = front();
+		const before = frontOf(s, j);
 		s.wipe[j] = clamp(s.wipe[j] + (j < s.shown ? dt : -dt) / .85, 0, 1);
-		const now = front();
+		const now = frontOf(s, j);
 		if (now > before && j && s === world.active) ring(s, before, now);
 		edge = Math.max(edge, now);
 		for (let look = 0; look < s.looks[j]; look++) s.edges[look] = Math.max(s.edges[look], edge);

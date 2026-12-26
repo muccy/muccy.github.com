@@ -411,10 +411,13 @@ float wmap(vec3 p) {
 	b = melt(b, cap(k, vec3(.205, .415, .0), ha, .042), .04);
 	float gl = length(k - ha) - .070;
 	if (gl < b) { b = gl; part = GLOVE; }
-	float turn = ph + (side > 0. ? 0. : 3.14159);
-	vec3 fo = vec3(.12 * side, .062 + max(0., -cos(turn)) * .08 * state.x - bob(), .05 + sin(turn) * state.x * .14);
-	fo = mix(fo, vec3(.13 * side, .03 + .05 * sin(ph + side), .30), extra.w);
-	float f = ell(q - fo, vec3(.105, .068, .15));
+	// both boots, wherever the point is: at a wide stride the one of the other side can be nearer
+	float f = 1e6;
+	for (float foot = -1.; foot < 2.; foot += 2.) {
+		float turn = ph + (foot > 0. ? 0. : 3.14159);
+		vec3 fo = vec3(.12 * foot, .062 + max(0., -cos(turn)) * .08 * state.x - bob(), .05 + sin(turn) * state.x * .14);
+		f = min(f, ell(q - mix(fo, vec3(.13 * foot, .03 + .05 * sin(ph + foot), .30), extra.w), vec3(.105, .068, .15)));
+	}
 	if (f < b) { b = f; part = BOOT; }
 	vec3 h = q - vec3(0, .675, -.012);
 	h.yz = mat2(.995, -.10, .10, .995) * h.yz;

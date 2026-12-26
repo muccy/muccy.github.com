@@ -77,8 +77,8 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	}
 
-	const plain = async (name, address, options, prepare, check = () => {}) => {
-		const { page, wrong, close } = await visit(address, options, prepare);
+	const plain = async (name, address, options, prepare, check = () => {}, waitUntil) => {
+		const { page, wrong, close } = await visit(address, options, prepare, waitUntil);
 		await page.waitForFunction(() => document.documentElement.className === "" && document.querySelectorAll("img.still").length === document.querySelectorAll("section").length).catch(() => { throw Error(`${name}: no plain page`); });
 		assert.ok(await page.locator("h1").isVisible(), name);
 		assert.notEqual(await page.locator("h1").evaluate(el => getComputedStyle(el).color), "rgba(0, 0, 0, 0)", `${name}: invisible title`);
@@ -199,6 +199,15 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	});
 	await run("fallback-no-font", name => plain(name, "/", {}, page => page.route("**/roboto-flex-black-60.woff2", route => route.abort())));
+
+	await run("fallback-late-font", async name => {
+		const waiting = [];
+		// (nor does the page finish loading before its fonts, and a picture of it waits for them)
+		await plain(name, "/", {}, page => page.route("**/roboto-flex-black-60.woff2", route => { waiting.push(route); }), async page => {
+			assert.equal(await page.evaluate(() => sessionStorage.getItem("plain")), null, `${name}: the next pages are plain as well`);
+			for (const route of waiting) await route.abort();
+		}, "commit");
+	});
 
 	// whatever fails while the show ends, the plain page comes back
 	await run("fallback-broken-end", name => plain(name, "/", {}, page => page.addInitScript(() => {
@@ -429,15 +438,16 @@ withSite(async (browser, origin) => {
 				for (let t = 0; t < seconds * 1000; t += ms(world.quality, t)) if (govern(ms(world.quality, t))) return "hopeless";
 				return world.quality;
 			};
-			return [after(10, () => 16), after(30, q => 40 * q * q), after(30, q => Math.ceil(28 * q * q / 16.7) * 16.7), after(30, () => 33), after(30, (q, t) => t < 5000 ? 60 * q : 16), after(30, (q, t) => (t < 8000 ? 28 : 45) * q * q), after(60, () => 400), after(60, () => 3000)];
+			return [after(10, () => 16), after(30, q => 40 * q * q), after(30, q => Math.ceil(28 * q * q / 16.7) * 16.7), after(30, () => 33), after(30, (q, t) => t < 5000 ? 60 * q : 16), after(30, (q, t) => (t < 8000 ? 28 : 45) * q * q), after(40, (q, t) => t < 10000 ? 33 : Math.max(33, 80 * q * q)), after(40, (q, t) => t < 10000 ? 33 : Math.max(33, 60 * q * q)), after(60, () => 400), after(60, () => 3000)];
 		});
-		const [fast, slower, beats, saving, late, warm, ...hopeless] = seen;
+		const [fast, slower, beats, saving, late, warm, saved, saver, ...hopeless] = seen;
 		assert.equal(fast, 1, name);
 		assert.ok(slower < 1, `${name}: a machine that coarser pictures help stays at ${slower}`);
 		assert.ok(beats < 1, `${name}: a screen that shows pictures at even beats stays at ${beats}`);
 		assert.equal(saving, 1, `${name}: coarser pictures that do not help`);
 		assert.equal(late, 1, `${name}: a machine that was busy only at the beginning stays at ${late}`);
 		assert.ok(warm < .8, `${name}: a machine that slows down later stays at ${warm}`);
+		for (const quality of [saved, saver]) assert.ok(quality < 1, `${name}: a machine that saves power, and slows down later, stays at ${quality}`);
 		assert.deepEqual(hopeless, ["hopeless", "hopeless"], name);
 		await close();
 		console.log("ok", name);

@@ -96,6 +96,10 @@ ATTRIBUTE_KEYS = {
 }
 
 
+MONTHS = ("January|February|March|April|May|June|July|August|September|October|November|December|"
+          "gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre")
+
+
 def typeset(text, lang):
     """Escape for HTML and keep lines from ending badly: hyphenated words, year
     ranges and titles such as "Tech Lead" stay whole, a figure stays with what it counts, and short
@@ -108,6 +112,8 @@ def typeset(text, lang):
     text = re.sub(r"\b(\d{4}–(?:\d{4}|today|oggi))\b", r'<span class="nb">\1</span>', text)
     # A figure stays with the word it counts ("15 people", "20+ brands"), unless that is a long compound
     text = re.sub(r"(?<![\w–])(\d{1,3}\+?) (?=\w)","\\1\u00a0", text)
+    # A month stays with its year
+    text = re.sub(rf"\b({MONTHS}) (?=\d{{4}})", "\\1\u00a0", text, flags=re.I)
     # Names, titles and terms stay whole (a company name may break like any phrase)
     text = re.sub(r"\b(Tech Lead|Frontend Tech Leader|Head of iOS Development|Marco Muccinelli)\b",
                   lambda m: f'<span class="nb">{m.group(1)}</span>', text)
@@ -230,6 +236,15 @@ def render_jsonld(copy, work):
     return json.dumps(person, ensure_ascii=False, indent=2).replace("</", "<\\/")
 
 
+def assert_same_breakpoints():
+    """The show and the stylesheet lay the page out together, so they have to change at the same widths."""
+    script, css = (ROOT / "assets/js/util.js").read_text(), (ROOT / "assets/css/site.css").read_text()
+    conditions = re.findall(r'matchMedia\("(.*?width.*?)"\)', script) + [f"screen and (min-width: {width}px)" for width in re.findall(r"CENTRED = (\d+)", script)]
+    require(len(conditions) == 3, "util.js: expected two layouts and the width of CENTRED")
+    for condition in conditions:
+        require(f"@media {condition} {{" in css, f"site.css has no layout for {condition}, util.js has")
+
+
 def render(lang, template, copy, work):
     values = {
         k: html.escape(v) if k in ATTRIBUTE_KEYS else typeset(v, lang)
@@ -305,6 +320,7 @@ def main():
     work = json.loads((SRC / "jobs.json").read_text())
     sources = json.loads((SRC / "sources.json").read_text())
     require(copies["en"].keys() == copies["it"].keys(), "EN and IT copy keys differ")
+    assert_same_breakpoints()
     files = {OUTPUT[lang]: render(lang, template, copies[lang], work) for lang in OUTPUT}
     files[CLAIMS] = render_claims(copies, work, sources)
     for out, text in files.items():

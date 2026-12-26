@@ -236,6 +236,8 @@ function pose() {
 function placeCaption(s) {
 	const ink = Math.min(...s.letters.map(l => l.Y - l.hy + l.pad));
 	s.caption.style.left = getComputedStyle(s.title).paddingLeft;
+	// a new look has reached the line once it is behind most of it
+	s.dated = s.caption.offsetLeft + parseFloat(getComputedStyle(s.caption).fontSize) * 10;
 	const high = s.caption.offsetHeight, top = Math.max(12, ink - high - s.letters[0].size * .10 - 6);
 	s.caption.style.top = top + "px";
 	s.ruled = top + high / 2 + parseFloat(getComputedStyle(s.caption).fontSize) * .6;
