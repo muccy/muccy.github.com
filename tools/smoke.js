@@ -5,6 +5,8 @@ const { running, withSite } = require("./browser.js");
 
 const DESKTOP = { width: 1440, height: 900 }, TABLET = { width: 700, height: 900 }, PHONE = { width: 390, height: 844 }, SMALL = { width: 320, height: 568 }, LARGE = { width: 1728, height: 1117 };
 const { SHOTS } = process.env;
+/** For the tests that keep no picture and measure none. */
+const COARSE = .25;
 
 withSite(async (browser, origin) => {
 	/** A page that fails the run on any error or any request to somewhere else. */
@@ -369,7 +371,7 @@ withSite(async (browser, origin) => {
 	await run("place", async name => {
 		for (const viewport of [DESKTOP, PHONE]) {
 			const { page, wrong, close } = await visit("/", { viewport });
-			await running(page);
+			await running(page, COARSE);
 			await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
 			await page.evaluate(async () => { const { world } = await import("/assets/js/world.js"); while (world.active.id !== "contact") await new Promise(done => setTimeout(done, 30)); });
 			const before = await reading(page), same = async what => { const now = await reading(page); assert.ok(Math.abs(now - before) < 40, `${name} ${viewport.width}: ${what} moved the text from ${before} to ${now}`); };
@@ -403,7 +405,7 @@ withSite(async (browser, origin) => {
 			await page.waitForFunction(() => document.querySelector("#contact .body") && document.styleSheets.length && [...document.fonts].some(f => f.status === "loaded") && document.fonts.status === "loaded");
 			const before = await places();
 			start();
-			await running(page);
+			await running(page, COARSE);
 			const after = await places(), moved = after.map((y, i) => Math.round(y - before[i]));
 			assert.ok(moved.every(y => Math.abs(y) < 90), `${name} ${viewport.width}: the text of the sections moves by ${moved}`);
 			await page.close();
@@ -414,7 +416,7 @@ withSite(async (browser, origin) => {
 	await run("reload", async name => {
 		for (const [viewport, address] of [[DESKTOP, "/#imagonist"], [DESKTOP, "/"], [PHONE, "/"]]) {
 			const { page, wrong, close } = await visit(address, { viewport });
-			await running(page);
+			await running(page, COARSE);
 			await page.evaluate(() => { document.querySelector("#blogo .body").scrollIntoView({ block: "center" }); });
 			await page.waitForFunction(() => history.state?.reading?.id === "blogo");
 			const again = async () => {
@@ -424,7 +426,7 @@ withSite(async (browser, origin) => {
 			};
 			const where = () => page.evaluate(() => document.querySelector("#blogo .body").getBoundingClientRect().top), before = await where();
 			await again();
-			await running(page);
+			await running(page, COARSE);
 			await page.waitForTimeout(500);
 			const now = await where();
 			assert.ok(Math.abs(now - before) < 40, `${name} ${viewport.width} ${address}: the text went from ${before} to ${now}`);
@@ -432,14 +434,14 @@ withSite(async (browser, origin) => {
 			await page.evaluate(() => { document.querySelector("#tannico .body").scrollIntoView({ block: "center", behavior: "instant" }); });
 			await page.waitForFunction(() => history.state?.reading?.id === "tannico", null, { polling: 20 });
 			await again();
-			await running(page);
+			await running(page, COARSE);
 			assert.ok(await page.evaluate(() => { const { top, bottom } = document.querySelector("#tannico").getBoundingClientRect(); return top < innerHeight && bottom > 0; }), `${name} ${viewport.width} ${address}: back at an old place`);
 			assert.deepEqual(wrong, [], name);
 			await close();
 		}
 		// whoever comes for a section finds its beginning
 		const { page, close } = await visit("/#blogo");
-		await running(page);
+		await running(page, COARSE);
 		assert.ok(Math.abs(await page.evaluate(() => document.querySelector("#blogo").getBoundingClientRect().top)) < 2, `${name}: not at the section asked for`);
 		await close();
 		console.log("ok", name);
@@ -504,7 +506,7 @@ withSite(async (browser, origin) => {
 	await run("aligned", async name => {
 		for (const [width, height] of [[390, 844], [700, 900], [740, 360], [844, 390], [1024, 768], [1280, 720], [1366, 768], [1440, 900], [1728, 1117]]) {
 			const { page, close } = await visit("/", { viewport: { width, height } });
-			await running(page);
+			await running(page, COARSE);
 			const off = await page.evaluate(async () => {
 				const { sections } = await import("/assets/js/world.js");
 				const middle = ({ left, right }) => (left + right) / 2, box = el => el.getBoundingClientRect(), seen = [];
@@ -527,7 +529,7 @@ withSite(async (browser, origin) => {
 	await run("end", async name => {
 		for (const [width, height] of [[700, 900], [1024, 768], [1280, 720], [1366, 625], [1440, 780], [1440, 900], [1920, 950]]) for (const address of ["/", "/it/"]) {
 			const { page, close } = await visit(address, { viewport: { width, height } });
-			await running(page);
+			await running(page, COARSE);
 			await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
 			const top = await page.evaluate(async () => {
 				const s = (await import("/assets/js/world.js")).sections.at(-1);
@@ -569,7 +571,7 @@ withSite(async (browser, origin) => {
 	await run("acts", async name => {
 		for (const viewport of [DESKTOP, { width: 1280, height: 720 }, { width: 1024, height: 768 }]) {
 			const { page, close } = await visit("/", { viewport });
-			await running(page);
+			await running(page, COARSE);
 			const highest = await page.evaluate(async () => {
 				const { projection, sections, world } = await import("/assets/js/world.js"), { act, moveObject, seat } = await import("/assets/js/acts.js"), { turn } = await import("/assets/js/stage.js");
 				world.paused = true;
@@ -663,7 +665,7 @@ withSite(async (browser, origin) => {
 	await run("piles", async name => {
 		// a phone is turned upright while everybody is carrying
 		const { page, wrong, close } = await visit("/", { viewport: { width: PHONE.height, height: PHONE.width }, hasTouch: true, isMobile: true });
-		await running(page);
+		await running(page, COARSE);
 		await goTo(page, "imagonist");
 		assert.ok((await play(page, .8)).missing > 0, `${name}: nobody is building any more`);
 		await page.setViewportSize(PHONE);
@@ -701,7 +703,7 @@ withSite(async (browser, origin) => {
 	await run("quick", async name => {
 		for (const [address, viewport] of [["/", DESKTOP], ["/it/", PHONE]]) {
 			const { page, wrong, close } = await visit(address, { viewport });
-			await running(page);
+			await running(page, COARSE);
 			const seconds = await page.evaluate(async () => {
 				const { cubesOut, hero, lettersOut, sections, world } = await import("/assets/js/world.js"), { step } = await import("/assets/js/show.js"), { cut } = await import("/assets/js/glyphs.js");
 				world.paused = true;
@@ -724,7 +726,7 @@ withSite(async (browser, origin) => {
 	await run("kicks", async name => {
 		for (const viewport of [DESKTOP, PHONE]) {
 			const { page, wrong, close } = await visit("/", { viewport });
-			await running(page);
+			await running(page, COARSE);
 			await goTo(page, "tmw");
 			await sharp(page, "tmw");
 			assert.equal((await play(page, 34)).missing, 0, name);
@@ -751,7 +753,7 @@ withSite(async (browser, origin) => {
 
 	await run("seats", async name => {
 		const { page, wrong, close } = await visit("/");
-		await running(page);
+		await running(page, COARSE);
 		await goTo(page, "imagonist");
 		await sharp(page, "imagonist");
 		assert.equal((await play(page, 34)).missing, 0, name);
@@ -782,7 +784,7 @@ withSite(async (browser, origin) => {
 		await page.locator("input").fill("Hi");
 		await page.locator("form button").click();
 		arrive();
-		await running(page);
+		await running(page, COARSE);
 		await sharp(page, "top");
 		assert.equal((await play(page, 24)).missing, 0, name);
 		assert.equal(await page.evaluate(async () => (await import("/assets/js/world.js")).hero.letters.length), 2, name);

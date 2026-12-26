@@ -353,7 +353,7 @@ function build(m, s, S, dt) {
 export function resettle() {
 	world.restless = true;
 	// whoever was putting something in its place goes on where that place is now
-	for (const m of team) if (m.st === "place") m.x = below(m.sec, m.has);
+	for (const m of team) if (m.st === "place") { m.x = below(m.sec, m.has); m.z = lane(m, m.sec.unit); }
 	for (const m of team) if (m.mark) {
 		const { stage } = m.sec;
 		if (!m.seat) m.mark = null;

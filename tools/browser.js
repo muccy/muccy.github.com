@@ -36,16 +36,18 @@ async function withSite(task) {
 	try { return await task(browser, site.origin); } finally { await browser.close(); site.close(); }
 }
 
-/** Resolves once the pen has finished and the show has begun; from then on nobody gives it up because the machine is slow. */
-const running = page => page.evaluate(async () => {
+/** Resolves once the pen has finished and the show has begun; from then on nobody gives it up because the machine is slow. Coarse pictures are enough, and much quicker, where only places and times are measured. */
+const running = (page, quality = 1) => page.evaluate(async quality => {
 	const { world } = await import("/assets/js/world.js"), { forget } = await import("/assets/js/pace.js");
 	// drawing in software, the first picture can take longer than a reader would wait, and so can the next ones
 	world.patience = Infinity;
-	setInterval(forget, 200);
+	const keep = () => { forget(); world.quality = quality; };
+	keep();
+	setInterval(keep, 200);
 	while (world.time < .1) {
 		if (!document.documentElement.classList.contains("js")) throw Error("the page has gone back to its plain self");
 		await new Promise(done => setTimeout(done, 100));
 	}
-});
+}, quality);
 
 module.exports = { ROOT, running, withSite };
