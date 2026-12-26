@@ -460,9 +460,9 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	if (pt == BODY && q2.z > 0.) { // the eyes are painted on: the white, the pupil with its glint, and the lid, a line that comes down
 		float sd = q2.x < 0. ? -1. : 1.;
 		vec2 k = q2.xy - vec2(.100 * sd, .530), pu = k - vec2(more.y * .030 - .008 * sd, state.z * .028);
-		// cheeks push the lower edge up in a smile; a closed lid comes down to it
+		// cheeks push the lower edge up in a smile; a closed lid comes down to it, straighter than an open one: an arch over half an eye is a raised eyebrow
 		float cheek = mix(-.13, -.062, extra.y), low = cheek - k.x * k.x * 3.;
-		float lid = mix(.12, max(cheek, -.088) + .004, more.z) - k.x * k.x * mix(4., 9., 4. * more.z * (1. - more.z));
+		float lid = mix(.12, max(cheek, -.088) + .004, more.z) - k.x * k.x * mix(4., 6.7, fall(.5, .16, more.z));
 		float white = (length(k / vec2(.076, .094)) - 1.) * .082, open = max(white, max(k.y - lid, low - k.y));
 		col = mix(col, vec3(.98, .98, 1.), fall(px, -px, open));
 		if (open < 0.) pt = EYE;
@@ -488,8 +488,8 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	if (look == FLAT) return col * (pt == GLOVE ? vec3(.84, .85, .95) : vec3(1));
 	if (look == BOLD) {
 		if (pt == HELMET) di = dot(dome(q2), SUN) * .5 + .5;
-		// (yellow in the shade is orange, not mud)
-		return mix(col * (pt == HELMET && more.w > 1.5 ? vec3(.86, .58, .40) : vec3(.42, .42, .62)), col, smoothstep(.50, .54, di));
+		// (yellow in the shade is orange, not mud, and a white helmet keeps one shape: as dark as the bodies, its brim would come off)
+		return mix(col * (pt == HELMET && more.w > 1.5 ? vec3(.86, .58, .40) : pt == HELMET ? vec3(.74, .77, .90) : vec3(.42, .42, .62)), col, smoothstep(.50, .54, di));
 	}
 	// soft vinyl: the shade is a deeper blue, not a grey one, and the floor sends its colour back up
 	float under = mix(.45, 1., smoothstep(.0, .13, abs(q2.y - .655) + smoothstep(.66 - px, .66 + px, q2.y))), low = mix(.55, 1., smoothstep(.0, .30, q2.y));

@@ -154,7 +154,7 @@ export function step(dt) {
 	}
 	for (const shred of shreds) shred.t += dt / .4;
 	while (shreds[0]?.t > 1) shreds.shift();
-	for (const s of sections) if (s.cubes.length && s.nearby) { s.yaw = turn(s); moveObject(s, s.visible ? dt : 0, s.yaw); pushApart(s); }
+	for (const s of sections) if (s.cubes.length && s.nearby) { s.yaw = turn(s); moveObject(s, s.visible ? dt : 0, s.yaw); pushApart(s, dt); }
 	finish(active);
 	for (const s of sections) celebrate(s, dt);
 	const text = status();

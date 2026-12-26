@@ -12,7 +12,7 @@ import { shreds } from "./letters.js";
 const TILT = .30;
 /** How far behind a letter the wall is: closer for a small one, or its shadow would be as big as itself (shaders.js gets it with each letter). */
 const wallOf = l => Math.min(46, l.size * .24);
-/** A letter higher than this above the floor, in letter sizes, leaves no shadow on it, nor does one that has another line under it: it would look like a word nobody can read. */
+/** A letter higher than this above the floor, in letter sizes, leaves no shadow on it, nor does one that has another line or the object under it: it would look like a word nobody can read, or a stain. */
 const HIGH = 1.2;
 const [FALL_X, , FALL_Z] = LIGHT.floor, [WALL_X, WALL_Y] = LIGHT.wall;
 /** How many pixels per CSS pixel: as many as the screen has, and a few more on a coarse one, up to what a good graphics card draws comfortably; for the others there is pace.js. */
@@ -33,7 +33,7 @@ function letter(s, l, at) {
 	const shadow = (kind, box) => put(box, [l.x, l.y, l.z, kind], matrix, half, l.atlas, state);
 	const looks = [l.x - ex, l.x + ex].map(x => lookAt(s.edges, x));
 	if (l.z < 40 && looks.some(solid)) shadow(KIND.LETTER_ON_WALL, around(corners.map(([x, y, z]) => { const k = z + wallOf(l); return at(x + WALL_X * k, y + WALL_Y * k, -wallOf(l)); }), 20));
-	if ((l.z > 6 || looks.some(look => look !== FLAT && !solid(look))) && s.floor - l.y - l.hy < HIGH * l.size && !(l.st === "set" && l.row < s.letters[s.letters.length - 1].row)) shadow(KIND.LETTER_ON_FLOOR, around(corners.map(([x, y, z]) => { const k = Math.max(0, s.floor - y); return at(x + FALL_X * k, s.floor, z + FALL_Z * k); }), 70));
+	if ((l.z > 6 || looks.some(look => look !== FLAT && !solid(look))) && s.floor - l.y - l.hy < HIGH * l.size && !(l.st === "set" && (l.row < s.letters[s.letters.length - 1].row || !s.hero && !s.stage.beside))) shadow(KIND.LETTER_ON_FLOOR, around(corners.map(([x, y, z]) => { const k = Math.max(0, s.floor - y); return at(x + FALL_X * k, s.floor, z + FALL_Z * k); }), 70));
 	const box = around(corners.flatMap(p => SIDES.map(q => at(...p.map((v, i) => v + matrix[2][i] * q * half[2] * 1.4)))), 3);
 	return { z: l.st === "carried" ? l.z - .5 : l.z, order: 0, draw: () => put(box, [l.x, l.y, l.z, KIND.LETTER], matrix, half, l.atlas, state) };
 }

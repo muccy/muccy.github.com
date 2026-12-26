@@ -398,7 +398,7 @@ function perform(m, s, S, dt) {
 		m.ground = 0;
 		m.climbing = mix(m.start[0], place.y, t) - Math.sin(Math.PI * t) * S * (.35 + level * .12);
 		m.z = mix(m.start[1], S, t);
-		m.x += (place.x - m.x) * .3;
+		m.x += (place.x - m.x) * toward(21, dt);
 		if (t >= 1) {
 			Object.assign(m, { st: "on", climbing: null, ground: place.y, y: place.y });
 			m.squashing -= 5;
@@ -470,8 +470,10 @@ function face(m, s, moving, dt) {
 	m.seated += ((m.st === "sit" ? 1 : 0) - m.seated) * toward(12, dt);
 	if (!calm) m.blink -= dt;
 	if (m.blink < -.12) m.blink = random(1.6, 6);
-	const lid = m.blink < 0 ? 1 : m.st === "blow" && m.blow > .5 ? 1 : m.arms > .5 ? 0 : .16;
-	m.lid += (lid - m.lid) * toward(38, dt);
+	// (a pause in the middle of a blink opens the eyes again: nobody sleeps in a still picture)
+	const lid = m.blink < 0 && !calm ? 1 : m.st === "blow" && m.blow > .5 ? 1 : m.arms > .5 ? 0 : .16;
+	// (at once, or nearly: half a lid over an eye looks sly)
+	m.lid += (lid - m.lid) * toward(80, dt);
 }
 
 /** Seconds a kick takes, from the first step to standing still again, and for how many of them the eyes and the leg follow the ball. */

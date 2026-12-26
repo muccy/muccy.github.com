@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import unicodedata
+from itertools import groupby
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -151,6 +152,17 @@ def pick(value, lang):
     return value[lang] if isinstance(value, dict) else value
 
 
+def role(value, lang):
+    """A role, with the parts of it that are the same in English marked as English, to be read out as such."""
+    if lang == "en":
+        return typeset(pick(value, lang), lang)
+    shared = set(re.split(r"(?<=[:,]) ", pick(value, "en")))
+    runs = [(english, " ".join(parts)) for english, parts in groupby(re.split(r"(?<=[:,]) ", pick(value, lang)), shared.__contains__)]
+    # (two characters that no text has stand for the markup until the rest is typeset)
+    text = typeset(" ".join(f"\ue000{words}\ue001" if english else words for english, words in runs), lang)
+    return text.replace("\ue000", '<span lang="en">').replace("\ue001", "</span>")
+
+
 def title_lines(lines):
     """A display title: one block per line, with a space between two lines unless they are one word."""
     return "".join(f"<span>{html.escape(line)}</span>" for line in lines)
@@ -185,15 +197,13 @@ def render_jobs(work, lang):
         # where the object stands on wide screens, when that is not the right (assets/js/world.js)
         require(job.get("stage", "left") in ("left", "middle"), f"{job['id']}: the object of a job stands on the right, or with \"stage\" on the \"left\" or in the \"middle\"")
         stage = f' data-stage="{job["stage"]}"' if "stage" in job else ""
-        # a role that is the same in every language is in English, and is read out in English
-        foreign = ' lang="en"' if lang != "en" and pick(job["role"], lang) == pick(job["role"], "en") else ""
-        earlier = f' <small>{text(job["earlier"])}</small>' if "earlier" in job else ""
+        earlier = f' <small>{role(job["earlier"], lang)}</small>' if "earlier" in job else ""
         story = "".join(f"<p>{typeset(p, lang)}</p>" for p in job["story"][lang])
         sections.append(
             f'<section class="job" id="{job["id"]}" data-from="{job["from"]}" data-to="{end}"{stage}>\n'
             f'{heading(job["id"], spaced(name, job["lines"]), narrow, wide)}\n'
             f"{still(job['id'])}\n"
-            f'<div class="body"><div class="role" data-t="{job["id"]}_role"><h3{foreign}>{text(job["role"])}</h3> <small>{text(job["when"])}</small>{earlier}</div>\n'
+            f'<div class="body"><div class="role" data-t="{job["id"]}_role"><h3>{role(job["role"], lang)}</h3> <small>{text(job["when"])}</small>{earlier}</div>\n'
             f'<div class="story" data-t="{job["id"]}_story">{story}</div></div>\n</section>'
         )
     return "\n\n".join(sections)
@@ -267,8 +277,8 @@ def render(lang, template, copy, work):
     # What the show says while it runs, for assets/js/say.js
     values["say"] = json.dumps({k.removeprefix("say_"): v for k, v in copy.items() if k.startswith("say_")},
                                ensure_ascii=False).replace("</", "<\\/")
-    values["modules"] = "\n\t".join(f'<link rel="modulepreload" href="/{path.relative_to(ROOT)}">'
-                                    for path in sorted((ROOT / "assets/js").glob("*.js")))
+    # The plain page asks for none of the show's code
+    values["modules"] = json.dumps([f"/{path.relative_to(ROOT)}" for path in sorted((ROOT / "assets/js").glob("*.js"))])
     # The show waits for every width of the titles; the plain page needs only the one the template asks for
     values["title_fonts"] = json.dumps([f"/{path.relative_to(ROOT)}" for path in sorted((ROOT / "assets/fonts").glob("roboto-flex-black-*.woff2"))
                                         if path.stem != "roboto-flex-black-80"])

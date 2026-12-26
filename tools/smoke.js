@@ -177,13 +177,13 @@ withSite(async (browser, origin) => {
 		HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" ? null : get.call(this, kind, ...rest); };
 	})));
 	await run("fallback-forced-colors", async name => {
-		const prepare = page => page.route("**/main.js", async route => { await new Promise(done => setTimeout(done, 300)); await route.continue(); });
-		await plain(name, "/", { forcedColors: "active" }, prepare);
-		// and the show does not start on top of it later
-		const { page, close } = await visit("/", { forcedColors: "active" });
-		await page.waitForTimeout(4000);
-		assert.equal(await page.locator("canvas, .era").count(), 0, `${name}: the show has started anyway`);
-		await close();
+		const asked = [];
+		// the show does not start on top of the plain page later: nothing of it is even asked for
+		await plain(name, "/", { forcedColors: "active" }, page => page.on("request", request => { asked.push(new URL(request.url()).pathname); }), async page => {
+			await page.waitForTimeout(1000);
+			assert.deepEqual(asked.filter(path => path.startsWith("/assets/js/")), [], name);
+			assert.equal(await page.locator("canvas, .era").count(), 0, `${name}: the show has started anyway`);
+		});
 	});
 	await run("fallback-no-worker", name => plain(name, "/", {}, page => page.addInitScript(() => {
 		window.Worker = class extends EventTarget { postMessage() { setTimeout(() => this.onerror?.(new Event("error"))); } terminate() {} };

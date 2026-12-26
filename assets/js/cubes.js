@@ -65,14 +65,15 @@ export function moveCube(s, b, dt) {
 }
 
 /** Cubes on the floor push each other apart, and out of the lane where the team walks. */
-export function pushApart(s) {
+export function pushApart(s, dt) {
 	const lying = s.cubes.filter(b => b.st === "fall" && b.rest > 0), gap = s.cube * 2.35, margin = s.cube * 1.3;
+	const share = toward(21, dt);
 	for (const [i, a] of lying.entries()) {
-		a.z = Math.max(a.z, Math.min(a.z + 3, s.unit * 1.25));
+		a.z = Math.max(a.z, Math.min(a.z + 180 * dt, s.unit * 1.25));
 		for (const b of lying.slice(0, i)) {
 			const dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz) || 1;
 			if (d >= gap) continue;
-			const k = (gap - d) * .3 / d, push = (dx || 1) * k;
+			const k = (gap - d) * share / d, push = (dx || 1) * k;
 			a.x = inRoom(s, a.x + push, margin);
 			b.x = inRoom(s, b.x - push, margin);
 			if (!a.by) a.z += dz * k * .4;

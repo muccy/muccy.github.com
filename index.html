@@ -20,12 +20,16 @@
 		// "js" hides what the show is about to draw; still() gives the plain page back, with an image in place of each drawing
 		(root => {
 			let plain;
+			const add = (tag, what) => document.head.append(Object.assign(document.createElement(tag), what));
 			// this machine has already failed to keep up, on another page of this visit (main.js)
 			try { plain = sessionStorage.getItem("plain"); } catch { }
 			window.still = () => { root.className = ""; for (const n of document.querySelectorAll("noscript")) n.outerHTML = n.textContent; };
 			if (!plain && "noModule" in HTMLScriptElement.prototype && window.WebGL2RenderingContext && !matchMedia("(forced-colors: active)").matches) {
 				root.className = "js";
-				for (const href of ["/assets/fonts/roboto-flex-black-105.woff2", "/assets/fonts/roboto-flex-black-25.woff2", "/assets/fonts/roboto-flex-black-40.woff2", "/assets/fonts/roboto-flex-black-60.woff2"]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href }));
+				for (const href of ["/assets/fonts/roboto-flex-black-105.woff2", "/assets/fonts/roboto-flex-black-25.woff2", "/assets/fonts/roboto-flex-black-40.woff2", "/assets/fonts/roboto-flex-black-60.woff2"]) add("link", { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href });
+				for (const href of ["/assets/js/acts.js", "/assets/js/crew.js", "/assets/js/cubes.js", "/assets/js/glyphs.js", "/assets/js/gpu.js", "/assets/js/hands.js", "/assets/js/language.js", "/assets/js/letters.js", "/assets/js/looks.js", "/assets/js/main.js", "/assets/js/pace.js", "/assets/js/paint.js", "/assets/js/pen.js", "/assets/js/say.js", "/assets/js/shaders.js", "/assets/js/show.js", "/assets/js/sound.js", "/assets/js/stage.js", "/assets/js/things.js", "/assets/js/util.js", "/assets/js/world.js"]) add("link", { rel: "modulepreload", href });
+				// (a script added by another one does not wait for the page by itself)
+				document.addEventListener("DOMContentLoaded", () => add("script", { type: "module", src: "/assets/js/main.js", onerror: still }));
 				// until the show has loaded and answers for itself (main.js)
 				window.onerror = () => still();
 				// the show takes the word without leaving the page, even when it is asked before it has loaded (hands.js)
@@ -36,28 +40,6 @@
 	<link rel="preload" href="/assets/fonts/roboto-flex.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="preload" href="/assets/fonts/roboto-flex-black-80.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="stylesheet" href="/assets/css/site.css">
-	<link rel="modulepreload" href="/assets/js/acts.js">
-	<link rel="modulepreload" href="/assets/js/crew.js">
-	<link rel="modulepreload" href="/assets/js/cubes.js">
-	<link rel="modulepreload" href="/assets/js/glyphs.js">
-	<link rel="modulepreload" href="/assets/js/gpu.js">
-	<link rel="modulepreload" href="/assets/js/hands.js">
-	<link rel="modulepreload" href="/assets/js/language.js">
-	<link rel="modulepreload" href="/assets/js/letters.js">
-	<link rel="modulepreload" href="/assets/js/looks.js">
-	<link rel="modulepreload" href="/assets/js/main.js">
-	<link rel="modulepreload" href="/assets/js/pace.js">
-	<link rel="modulepreload" href="/assets/js/paint.js">
-	<link rel="modulepreload" href="/assets/js/pen.js">
-	<link rel="modulepreload" href="/assets/js/say.js">
-	<link rel="modulepreload" href="/assets/js/shaders.js">
-	<link rel="modulepreload" href="/assets/js/show.js">
-	<link rel="modulepreload" href="/assets/js/sound.js">
-	<link rel="modulepreload" href="/assets/js/stage.js">
-	<link rel="modulepreload" href="/assets/js/things.js">
-	<link rel="modulepreload" href="/assets/js/util.js">
-	<link rel="modulepreload" href="/assets/js/world.js">
-	<script type="module" src="/assets/js/main.js" onerror="still()"></script>
 </head>
 <body>
 <a class="skip" href="#lede" data-t="skip">Skip to content</a>

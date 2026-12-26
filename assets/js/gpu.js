@@ -3,7 +3,7 @@ import { nap, thread } from "./util.js";
 import { FRAGMENT, VERTEX } from "./shaders.js";
 import { GRID } from "./things.js";
 
-const STRIDE = 36, MOST = 900;
+const STRIDE = 36, MOST = 1200;
 const ATTRIBUTES = { antialias: false, alpha: false, depth: false, preserveDrawingBuffer: true };
 /** What they mean is in shaders.js. */
 const UNIFORMS = [
