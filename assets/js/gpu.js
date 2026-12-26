@@ -4,7 +4,7 @@ import { FRAGMENT, VERTEX } from "./shaders.js";
 import { GRID } from "./things.js";
 
 const STRIDE = 36, MOST = 900;
-const ATTRIBUTES = { antialias: false, alpha: false, preserveDrawingBuffer: true };
+const ATTRIBUTES = { antialias: false, alpha: false, depth: false, preserveDrawingBuffer: true };
 /** What they mean is in shaders.js. */
 const UNIFORMS = [
 	"Room", "Floor", "Eye", "Hand", "Edges", "Dawn", "Density", "Title", "Sky", "Glass", "GlassEnd", "Bold", "BoldLetters", "Flat", "FlatLetters", "Pad",

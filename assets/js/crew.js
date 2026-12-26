@@ -233,10 +233,12 @@ function markOf(s, { i, lead }) {
 	// it goes there in front of the letters: behind them only bits of it would be seen
 	return { x: letter.X + stemOf(letter), z: S * 1.6, letter, watch: stage.cx };
 }
+/** What is said to be a job done alone is not cheered by those who have lent a hand: they go. */
+const cheers = ({ lead, sec }) => lead || !SCENES[sec.id]?.alone;
 const topOf = l => l.Y - l.hy + l.pad;
 /** free → climb (onto a letter) → sit, or just a walk to one's own mark. */
 function rest(m, s, S, dt) {
-	if (m.st === "free" && s.party > 0 && !calm) {
+	if (m.st === "free" && s.party > 0 && !calm && cheers(m)) {
 		if (m.y >= 0 && m.wait < 0 && Math.random() < dt * 7) m.vy = -S * random(3, 5);
 		return stay(m);
 	}
@@ -429,7 +431,7 @@ function waving(m) {
 /** How long everybody cheers once something is built, in seconds. */
 export const PARTY = 1.3;
 /** Nobody raises the arms at the same moment as the next one, nor lowers them. */
-const cheering = ({ i, sec: { party } }) => party > i * 3 % 5 * .1 && party < PARTY - i * 5 % 7 * .06;
+const cheering = ({ i, lead, sec, sec: { party } }) => cheers({ lead, sec }) && party > i * 3 % 5 * .1 && party < PARTY - i * 5 % 7 * .06;
 const armsUp = (m, S) => m.has.length || waving(m) || ["carry", "toss", "lift", "climb", "tumble", "place"].includes(m.st) || m.y < m.ground - S * .12 || m.st === "on" && m.level >= 4 || m.st === "free" && cheering(m);
 
 /** Out of a section that is no longer read, and into the one that is. */

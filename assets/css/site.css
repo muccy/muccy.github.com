@@ -31,7 +31,7 @@ section { background: var(--sky, var(--bold, var(--gloss))); }
 #ds { --gloss: #c0dcf7; }
 #good { --sky: #cfdcff; --glass: #1b2fd6; --glass-end: #a01fd8; }
 #background { --sky: #ffe6a6; --glass: #b0202c; --glass-end: #d95f00; }
-#contact { --sky: #ffd0e2; --glass: #d3104f; --glass-end: #6a1ce0; }
+#contact { box-shadow: 0 1px #ffe2ec; --sky: #ffd0e2; --glass: #d3104f; --glass-end: #6a1ce0; }
 
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -107,7 +107,7 @@ form button:active { background: var(--ink); color: #fff; }
 @media (min-width: 1000px), (min-width: 700px) and (max-height: 520px) {
 	/* the team works on the right (util.js has the same condition), the text stands on the left between the title and the floor */
 	.js #top { min-height: max(100svh, 640px); }
-	.js #top h1 { --high: min(clamp(min(120px, 28vh), 96vh - 308px - 6.9 * clamp(1.125rem, 1.5vw, 1.4375rem), 40vh) * .98, 32vw, 420px); height: var(--high); margin-bottom: 0; font-size: min(clamp(34px, 11.4vw, 200px), var(--high) / 1.8); }
+	.js #top h1 { --high: min(clamp(min(120px, 28vh), 96vh - 262px - 6.9 * clamp(1.125rem, 1.5vw, 1.4375rem), 40vh) * .98, 32vw, 420px); height: var(--high); margin-bottom: 0; font-size: min(clamp(34px, 11.4vw, 200px), var(--high) / 1.8); }
 	.js .low { flex-direction: column; align-items: flex-start; gap: clamp(16px, 2.6vh, 28px); width: calc(var(--gutter) + (100% - 2 * var(--gutter)) * .46); margin: clamp(18px, 4.4vh, 48px) 0 0; padding-right: 0; }
 	.js .lede { max-width: 34em; font-size: clamp(1.125rem, 1.5vw, 1.4375rem); line-height: 1.38; }
 	.js .controls { align-items: flex-start; }
@@ -161,6 +161,7 @@ form button:active { background: var(--ink); color: #fff; }
 /* the end of the page is in the middle, the object under its title (CENTRED in util.js is the same width) */
 @media screen and (min-width: 600px) {
 	/* all of it fits in the window (stage.js) */
+	:root { --team: 30vh; }
 	#contact h2 { text-align: center; }
 	.js #contact h2 { margin-top: clamp(58px, 8vh, 104px); }
 	.mail { font-size: min(40px + 3.2vw, 7.4vw, 11.5vh, 96px); }
@@ -210,7 +211,7 @@ form button:active { background: var(--ink); color: #fff; }
 	:is(.lede, .story, .points li, .facts dd) { text-wrap: wrap; }
 	.more > span { flex-basis: 100%; }
 	.js .job h2, .js .job h2:has(span + span):not([data-wide]), .js #contact h2 { height: calc(31vh + 16px + min(27vw, 30vh)); }
-	.js #top h1 { height: calc(16px + min(39vw, 30vh) + clamp(108px, 41vh - 152px, 23vh)); margin-bottom: 72px; }
+	.js #top h1 { height: calc(16px + min(39vw, 30vh) + clamp(108px, 41vh - 152px, var(--team, 23vh))); margin-bottom: 72px; }
 	.points { grid-template-columns: 1fr; gap: 18px; }
 	.facts { grid-template-columns: 1fr; gap: 18px; }
 	#good .facts > div { grid-column: auto; }
@@ -244,6 +245,8 @@ html:not(.js) :is(h1, h2) { margin-bottom: clamp(40px, 9vh, 90px); }
 @supports (color: color-mix(in srgb, red, red)) {
 	html:not(.js) section { background: radial-gradient(110% 90% at 32% 100%, color-mix(in srgb, var(--sky, transparent), #fff 62%), transparent), var(--sky, var(--bold, var(--gloss))); }
 }
+/* (a letter with a straight stem begins where the text does) */
+html:not(.js) section:not(#contact) :is(h1, h2) span { margin-left: -.035em; }
 /* (a line may break again when the reader wants more air between the letters) */
 html:not(.js) :is(h1, h2) span { width: fit-content; white-space: normal; padding-bottom: .12em; margin-bottom: -.12em; color: var(--bold-letters, #b0062a); }
 html:not(.js) section:is(#top, #imagonist, #tannico, #good, #background, #contact) :is(h1, h2) span { background: linear-gradient(90deg, var(--glass), var(--glass-end)); -webkit-background-clip: text; background-clip: text; color: transparent; }
