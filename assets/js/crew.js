@@ -47,7 +47,7 @@ export function summon(s) {
 
 /** How much faster than at a walk somebody goes to fetch, and with a load on the head. */
 const FETCHING = 2.8, HAULING = 2.4;
-const BREATH = .27, INHALE = .42;
+const BREATH = .24, INHALE = .42;
 /** How many breaths a letter takes. */
 const BREATHS = 2;
 /** How big a letter gets on the floor; it finishes growing on its way up, so a whole word never crowds the stage. */
@@ -66,7 +66,7 @@ function blowUp(m, s, S, dt) {
 	m.t += dt / BREATH;
 	const breath = Math.floor(m.t), now = m.t - breath, out = clamp((now - INHALE) / (1 - INHALE), 0, 1);
 	if (m.t >= BREATHS) {
-		Object.assign(l, { st: "rise", t: 0, start: [l.x, l.y, l.z], by: null, to: 1, duration: .45 + Math.max(0, l.y - l.Y) / 2200 });
+		Object.assign(l, { st: "rise", t: 0, start: [l.x, l.y, l.z], by: null, to: 1, duration: .42 + Math.max(0, l.y - l.Y) / 2400 });
 		Object.assign(m, { job: null, st: "free", wait: .05, puff: 0, blow: 0, vy: -S * 3.4 });
 	} else {
 		m.puff = now < INHALE ? ease(now / INHALE) : 1 - ease(out);
