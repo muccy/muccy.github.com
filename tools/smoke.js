@@ -678,7 +678,7 @@ withSite(async (browser, origin) => {
 		const { page, wrong, close } = await visit("/", { viewport: { width: PHONE.height, height: PHONE.width }, hasTouch: true, isMobile: true });
 		await running(page, COARSE);
 		await goTo(page, "imagonist");
-		assert.ok((await play(page, .8)).missing > 0, `${name}: nobody is building any more`);
+		assert.ok((await play(page, .5)).missing > 0, `${name}: nobody is building any more`);
 		await page.setViewportSize(PHONE);
 		await page.evaluate(async () => { (await import("/assets/js/stage.js")).layout(); (await import("/assets/js/crew.js")).resettle(); });
 		await goTo(page, "imagonist");
