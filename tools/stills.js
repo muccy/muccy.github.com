@@ -3,16 +3,18 @@
 const fs = require("node:fs"), path = require("node:path");
 const { ROOT, running, withSite } = require("./browser.js");
 
-/** In the page: each section's object, or the team, cut out of its background. */
+/** In the page: each section's object, or the team, with its shadow, cut out of its background. */
 async function shoot() {
 	const { gl, canvas } = await import("/assets/js/gpu.js"), { compose } = await import("/assets/js/paint.js"), { sections } = await import("/assets/js/world.js");
-	const DENSITY = 2, MARGIN = 4, images = {};
+	const MARGIN = 4, images = {};
 	for (const s of sections) {
+		// on the wide stages the object is smaller, and its image has to be as good as the others
+		const density = s.staging === "middle" ? 3 : 2;
 		// the card's canvas has no transparency: the same picture on black and on white tells how much shows through
-		const [w, h] = compose(s, DENSITY, true), [black, white] = [0, 1].map(shade => {
+		const [w, h] = compose(s, density, { bare: true }), [black, white] = [0, 1].map(shade => {
 			gl.clearColor(shade, shade, shade, 1);
 			gl.clear(gl.COLOR_BUFFER_BIT);
-			compose(s, DENSITY, true);
+			compose(s, density, { bare: true });
 			const pixels = new Uint8Array(w * h * 4);
 			gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
 			return pixels;

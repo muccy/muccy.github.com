@@ -1,21 +1,31 @@
 // From a word to solid letters: which cut of the face fills the box, and how thick each letter is at every point.
 import { clamp, narrow, thread } from "./util.js";
-import { gl, texture } from "./gpu.js";
+import { gl, stamp, texture } from "./gpu.js";
 
-/** Roboto Flex Black, from the widest cut to the narrowest. */
-export const FACES = ["Black 151", "Black 105", "Black 80", "Black 60", "Black 40"];
+/** Roboto Flex Black, from the widest cut to the narrowest: a wider one looks stretched. */
+export const FACES = ["Black 105", "Black 80", "Black 60", "Black 40", "Black 25"];
 const ruler = document.createElement("canvas").getContext("2d");
-const LEADING = .86;
+/** From one line to the next, in letter sizes: more when a tail could run into the line below. */
+const leading = lines => lines.slice(0, -1).some(line => /[gjpqyQ,]/.test(line)) ? 1 : .86;
 export const fontOf = (size, face) => `${size}px "${face}"`;
 
-/** The lines of a title share one letter width and one size: the widest cut that is as big as the box allows. */
-export function fit(lines, width, height) {
+/** The hook of an f would touch the dot after it once both are solid: room for each such pair, in letter sizes. */
+const HOOK = .025;
+/** The narrowest letters are solid and close: some air after each, in letter sizes. */
+const AIR = { "Black 25": .016 };
+/** What a text gets besides its own width. */
+const extra = (text, face) => (text.match(/f(?=[ij])/g) || []).length * HOOK + (text.length - 1) * (AIR[face] || 0);
+
+/** The lines of a title share one letter width and one size: the cut that covers the most of the box, and no bigger than "most"; ink is the area it covers. */
+export function fit(lines, width, height, { most = Infinity, tight = false } = {}) {
 	let best = null;
-	for (const face of FACES) {
+	// in the narrowest cut only light tells the letters apart: it is for the first title on phones, which would otherwise be low
+	for (const face of tight && narrow() ? FACES : FACES.slice(0, -1)) {
 		ruler.font = fontOf(100, face);
-		const longest = Math.max(...lines.map(line => ruler.measureText(line).width));
-		const size = Math.min(width / longest * 100, height / lines.length / LEADING);
-		if (!best || size > best.size * 1.02) best = { face, size };
+		const widths = lines.map(line => ruler.measureText(line).width + extra(line, face) * 100), longest = Math.max(...widths);
+		const size = Math.min(width / longest * 100, height / lines.length / leading(lines), most);
+		const ink = size * size * widths.reduce((a, b) => a + b);
+		if (!best || ink > best.ink * 1.02) best = { face, size, ink };
 	}
 	return best;
 }
@@ -32,17 +42,18 @@ export function balance(words, n) {
 }
 
 /** Lays the lines out and returns one letter per glyph, in reading order: X, Y the centre, hx, hy half its box, bottom where its ink ends. */
-export function typeset(lines, width, height, left, top) {
-	const { face, size } = fit(lines, width, height), letters = [], pad = size * .05 + 9;
+export function typeset(lines, width, height, left, top, limits) {
+	const { face, size } = fit(lines, width, height, limits), letters = [], pad = size * .05 + 9, step = leading(lines);
 	ruler.font = fontOf(size, face);
 	for (const [row, line] of lines.entries()) {
-		const base = top + size * (row * LEADING + .74);
+		// every line begins where its ink does: an F has more air on its left than a T
+		const base = top + size * (row * step + .74), start = left + ruler.measureText(line[0]).actualBoundingBoxLeft;
 		[...line].forEach((char, i, chars) => {
 			if (char === " ") return;
-			const m = ruler.measureText(char), x = left + ruler.measureText(chars.slice(0, i + 1).join("")).width - m.width;
+			const m = ruler.measureText(char), so = chars.slice(0, i + 1).join(""), x = start + ruler.measureText(so).width - m.width + extra(so, face) * size;
 			const x0 = x - m.actualBoundingBoxLeft, x1 = x + m.actualBoundingBoxRight, y0 = base - m.actualBoundingBoxAscent, y1 = base + m.actualBoundingBoxDescent;
 			letters.push({
-				char, face, size, pad,
+				char, face, size, pad, row,
 				hx: (x1 - x0) / 2 + pad, hy: (y1 - y0) / 2 + pad,
 				originX: x - x0 + pad, originY: base - y0 + pad,
 				X: (x0 + x1) / 2, Y: (y0 + y1) / 2, bottom: y1,
@@ -94,6 +105,11 @@ function solid(pixels, W, H, k) {
 		const relax = round < 8 ? 1.3 : 1.82;
 		for (let j = 0; j < cells.length; j++) { const i = cells[j]; z[i] += relax * ((z[i - 1] + z[i + 1] + z[i - w] + z[i + w] + 4) * .25 - z[i]); }
 	}
+	// its edge is a staircase of cells, and glass makes every step seen: smooth it out
+	for (let pass = 0; pass < 2; pass++) for (const step of [1, w]) {
+		const was = z.slice();
+		for (let i = step; i < z.length - step; i++) z[i] = (was[i - step] + 2 * was[i] + was[i + step]) / 4;
+	}
 	const out = new Float32Array(n * 2);
 	for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
 		const i = y * W + x, fx = clamp((x - .5) / 2, 0, w - 1.01), fy = clamp((y - .5) / 2, 0, h - 1.01), xi = fx | 0, yi = fy | 0, ax = fx - xi, ay = fy - yi, m = yi * w + xi;
@@ -110,18 +126,25 @@ function grind(pixels, W, H, k) {
 	if (!mill) {
 		mill = thread(`const clamp = ${clamp}; ${distanceLine} ${distances} ${solid}
 			onmessage = ({ data }) => { const out = solid(...data); postMessage(out, [out.buffer]); }`);
-		mill.onmessage = e => orders.shift()(e.data);
+		mill.onmessage = e => orders.shift().done(e.data);
+		mill.onerror = () => { for (const { fail } of orders.splice(0)) fail(Error("no letters")); };
 	}
-	const answer = new Promise(done => orders.push(done));
+	const answer = new Promise((done, fail) => orders.push({ done, fail }));
 	mill.postMessage([pixels, W, H, k], [pixels.buffer]);
 	return answer;
 }
 
-/** Cuts a section's letters at their current size, one job at a time; until it is done the old cut is used, stretched to the new size. */
+/** No more letters will be asked for. */
+export function rest() { mill?.terminate(); }
+
+/**
+ * Cuts a section's letters at their current size, in reading order. A new word that has to be blown up gets each letter as soon as it is cut
+ * ("atlas" says where it is); all the others go to the card together, which costs it one interruption, and until then an old cut is used, stretched.
+ */
 export async function cut(s) {
 	if (s.cutting || s.sharp) return;
 	s.cutting = s.sharp = true;
-	const { letters } = s, k = Math.min(devicePixelRatio || 1, 1.5) * (narrow() ? 1.2 : .9), W = 2048, cells = [];
+	const { letters } = s, k = clamp((devicePixelRatio || 1) * 1.1, 1.4, 2), W = 2048, cells = [];
 	let x = 0, y = 0, row = 0;
 	for (const l of letters) {
 		const w = Math.ceil(l.hx * 2 * k), h = Math.ceil(l.hy * 2 * k);
@@ -130,22 +153,34 @@ export async function cut(s) {
 		x += w;
 		row = Math.max(row, h);
 	}
-	const H = y + row, sheet = document.createElement("canvas");
-	sheet.width = W;
-	sheet.height = H;
-	const pen = sheet.getContext("2d", { willReadFrequently: true });
-	for (const [i, l] of letters.entries()) {
-		pen.setTransform(k, 0, 0, k, cells[i][0], cells[i][1]);
+	const H = y + row, sheet = texture(W, H, null), eager = s.hero && !s.atlas, done = [], places = cells.map(([x, y, w, h]) => [(x + .5) / W, (y + .5) / H, (x + w - .5) / W, (y + h - .5) / H]);
+	if (eager) { s.atlas = sheet; for (const l of letters) l.atlas = null; }
+	const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+	// all ordered at once, so that a busy page does not keep the worker waiting
+	const cuts = letters.map((l, i) => {
+		const [, , w, h] = cells[i];
+		Object.assign(pen.canvas, { width: w, height: h });
+		pen.setTransform(k, 0, 0, k, 0, 0);
 		pen.font = fontOf(l.size, l.face);
 		pen.fillText(l.char, l.originX, l.originY);
-	}
-	const data = await grind(pen.getImageData(0, 0, W, H).data, W, H, k);
-	s.cutting = false;
-	if (s.letters !== letters) return;
-	gl.deleteTexture(s.atlas);
-	s.atlas = texture(W, H, data);
+		return grind(pen.getImageData(0, 0, w, h).data, w, h, k);
+	});
+	// if the worker fails they all fail, and the first one has already said so
+	Promise.all(cuts).catch(() => {});
 	for (const [i, l] of letters.entries()) {
-		const [x, y, w, h] = cells[i];
-		l.atlas = [(x + .5) / W, (y + .5) / H, (x + w - .5) / W, (y + h - .5) / H];
+		const [x, y, w, h] = cells[i], data = await cuts[i];
+		// another word or another size has been asked for, or the card has been lost (asking the card itself would wait for all it has to draw)
+		if (s.letters !== letters || !s.sharp) {
+			if (s.atlas !== sheet) gl.deleteTexture(sheet);
+			s.cutting = false;
+			return;
+		}
+		if (eager) { stamp(sheet, x, y, w, h, data); l.atlas = places[i]; } else done.push([x, y, w, h, data]);
 	}
+	s.cutting = false;
+	if (eager) return;
+	for (const part of done) stamp(sheet, ...part);
+	gl.deleteTexture(s.atlas);
+	s.atlas = sheet;
+	for (const [i, l] of letters.entries()) l.atlas = places[i];
 }

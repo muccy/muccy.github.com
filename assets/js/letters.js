@@ -2,11 +2,10 @@
 import { clamp, ease, euler, mix, random, toward } from "./util.js";
 import { inflated, lookAt } from "./looks.js";
 import { noise, note } from "./sound.js";
-import { inRoom } from "./world.js";
+import { GRAVITY, inRoom } from "./world.js";
 
 /** The shreds of a burst letter, for the time they fly (t from 0 to 1). */
 export const shreds = [];
-const GRAVITY = 2300;
 
 /** How far a tilted letter extends from its centre along one axis (0 x, 1 y, 2 z). */
 function reach(l, axis) {
@@ -45,16 +44,17 @@ function moveBalloon(s, l, dt) {
 	l.k = clamp(l.k + l.swelling * dt, .02, 1.25);
 	if (l.st === "grow") {
 		const m = l.by, S = s.unit;
-		l.x = m.x + l.side * (S * .40 + (l.hx - l.pad) * l.k);
+		l.x = m.x + S * .40 + (l.hx - l.pad) * l.k;
 		l.z = m.z;
 		l.y = s.floor - Math.max((l.hy - l.pad) * l.k, S * .44);
 		l.rz = Math.sin(l.age * 9 + l.i) * .05 * (1 - l.k);
 		l.age += dt;
 	} else if (l.st === "rise") {
 		l.t += dt / l.duration;
-		const t = Math.min(1, l.t), e = ease(t);
+		// up first, then across: never over the text beside the stage
+		const t = Math.min(1, l.t), e = ease((t - .22) / .78);
 		l.x = mix(l.start[0], l.X, e) + Math.sin(t * 9 + l.i) * 14 * (1 - t) * t * 2;
-		l.y = mix(l.start[1], l.Y, e);
+		l.y = mix(l.start[1], l.Y, ease(t / .72));
 		l.z = mix(l.start[2], 0, e);
 		l.rz = Math.sin(t * 8 + l.i) * .16 * (1 - t);
 		if (t >= 1) Object.assign(l, { st: "set", x: l.X, y: l.Y, z: 0, rz: 0, slot: 0, squashing: -5 });
@@ -75,7 +75,8 @@ function moveSolid(s, l, dt) {
 		l.vy += GRAVITY * dt;
 		l.x = inRoom(s, l.x + l.vx * dt, l.hx);
 		l.y += l.vy * dt;
-		l.z = Math.min(l.z + l.vz * dt, 34);
+		// they come to rest at three depths, so they can still be told apart
+		l.z = Math.min(l.z + l.vz * dt, 34 + l.i % 3 * s.unit * .55);
 		if (l.y > ground) {
 			l.y = ground;
 			if (l.vy > 240) { l.vy *= -.34; l.squashing -= 2.5; note(lookAt(s.edges, l.x), l.midi - 24, .35, l.x); } else l.vy = 0;

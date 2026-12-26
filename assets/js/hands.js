@@ -1,14 +1,21 @@
 // The visitor's hands: touching letters makes them ring, a tap knocks things down, and the form asks for another word.
-import { $, calm, clamp } from "./util.js";
+import { $, calm, clamp, rememberCalm } from "./util.js";
 import { isOn, toggle } from "./sound.js";
 import { say } from "./say.js";
-import { hand, hero, sections, team } from "./world.js";
+import { crewOf, hand, hero, release, sections, team } from "./world.js";
 import { setWord } from "./stage.js";
 import { hurt, pop, strike } from "./letters.js";
 import { blast } from "./cubes.js";
+import { act } from "./acts.js";
 import { topple } from "./crew.js";
+import { freeze, thaw } from "./show.js";
 
+/** Whether a point of the section is on its object. */
+const onObject = (s, x, y) => s.cubes.some(b => b.st === "set" && b.seen && Math.abs(b.seen[0] - x) < s.cube * 1.4 && Math.abs(b.seen[1] - y) < s.cube * 1.6);
 const busy = target => target.closest?.("a, button, input");
+
+/** Whoever of the team is at a point of the section. */
+const someone = (s, X, Y) => team.find(m => m.sec === s && Math.abs(m.x - X) < s.unit * .55 && Math.abs(s.floor + m.y - s.unit * .4 - Y) < s.unit * .8);
 
 /** The section at a point of the window, the point in it, and the letter there. */
 function under(x, y) {
@@ -29,47 +36,82 @@ function move(e) {
 		}
 		hand.letter = l;
 	}
-	hand.x = e.clientX;
-	hand.y = e.clientY;
+	Object.assign(hand, { x: e.clientX, y: e.clientY, seen: true });
+	// a pointer that comes over the object asks for its act; a finger is there to scroll or to knock it down
+	const there = e.pointerType === "mouse" && !busy(e.target) && under(hand.x, hand.y), over = there && onObject(there.s, there.X, there.Y) ? there.s : null;
+	if (over && over !== hand.object) act(over);
+	hand.object = over;
+	if (e.pointerType === "mouse") document.documentElement.classList.toggle("over", !calm && !!there && !!(over || there.l || someone(there.s, there.X, there.Y)));
 }
 
+/** Where the pointer went down. */
+const pressed = { x: 0, y: 0 };
+/** A pointer that moved more than this before it was lifted was not tapping. */
+const STILL = 12;
+function press({ clientX: x, clientY: y }) {
+	Object.assign(pressed, { x, y });
+	Object.assign(hand, { x, y, seen: true });
+}
+/** A click on a drawing, so a finger that starts to scroll knocks nothing down. */
 function tap(e) {
-	hand.x = e.clientX;
-	hand.y = e.clientY;
-	const hit = !calm && !busy(e.target) && under(e.clientX, e.clientY);
+	const hit = !calm && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < STILL && under(e.clientX, e.clientY);
 	if (!hit) return;
-	const { s, l, X, Y } = hit, S = s.unit, crew = team.filter(m => m.sec === s);
-	if (s.cubes.some(b => b.st === "set" && b.seen && Math.abs(b.seen[0] - X) < s.cube * 1.4 && Math.abs(b.seen[1] - Y) < s.cube * 1.6)) blast(s, X, Y);
-	else if (s.hero && crew.some(m => m.st === "on" && Math.abs(m.x - X) < S * .6 && Math.abs(s.floor + m.y - S * .4 - Y) < S * .8)) topple(s, X);
+	const { s, l, X, Y } = hit, m = someone(s, X, Y);
+	if (onObject(s, X, Y)) blast(s, X, Y);
+	else if (s.hero && m?.st === "on") topple(s, X);
 	else if (l) hurt(s, l, l.x - X);
-	else if (Y > s.floor - S * 1.2 && Y < s.floor + 60) for (const m of crew) if (Math.abs(m.x - X) < S * .5) m.vy = -S * 6;
+	else if (m) m.vy = -s.unit * 6;
 }
 
-/** Only what the display face can draw: letters, digits and a little punctuation. */
-const clean = text => text.normalize("NFC").replace(/[^\p{Script=Latin}\p{Nd}.,'’!?&\- ]/gu, "").replace(/'/g, "’").replace(/\s+/g, " ").trim();
-function ask(e) {
-	e.preventDefault();
-	const field = $("input", e.target);
+const PLAINER = { Ł: "L", ł: "l", Đ: "D", đ: "d", ı: "i", Œ: "OE", œ: "oe" };
+/** Only what the display face can draw: the letters of western Europe, digits and a little punctuation; other letters lose their accent. */
+const clean = text => text.normalize("NFC").replace(/[^\0-ÿ’]/g, c => PLAINER[c] || c.normalize("NFD")).replace(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9.,'’!?&\- ]/g, "").replace(/'/g, "’").replace(/\s+/g, " ").trim();
+function ask(field) {
 	hero.built = false;
 	if (!calm) {
 		for (const l of hero.letters) pop(hero, l);
+		// they all come down, and stand together again in another way
+		crewOf(hero).forEach(release);
 		hero.formation++;
 	}
-	setWord(clean(field.value) || null);
+	const word = clean(field.value) || null;
+	setWord(word);
+	$(".told").textContent = say("word", word || $("h1").textContent.trim());
 	field.blur();
 }
 
-/** Every sound button says whether the sound is on. */
-export function labelSound() {
-	for (const button of document.querySelectorAll(".sound")) {
+const buttons = kind => document.querySelectorAll(kind);
+/** Every sound button says whether the sound is on, and every motion button what it does. */
+export function label() {
+	for (const button of buttons(".sound")) {
 		button.setAttribute("aria-pressed", isOn());
 		button.title = say(isOn() ? "sound_on" : "sound_off");
 	}
+	for (const button of buttons(".motion")) {
+		button.classList.toggle("stopped", calm);
+		button.title = say(calm ? "motion_on" : "motion_off");
+		button.setAttribute("aria-label", button.title);
+	}
+}
+function changeMotion() {
+	if (calm) thaw(); else freeze();
+	rememberCalm();
+	label();
 }
 
-export function listen() {
-	addEventListener("pointermove", move);
-	addEventListener("pointerdown", tap);
-	$("form").addEventListener("submit", ask);
-	for (const button of document.querySelectorAll(".sound")) button.addEventListener("click", () => { toggle(); labelSound(); });
+/** The form and the sound answer at once, though a word waits for the show to have started; everything else can only be touched then. */
+export function listen(started, signal) {
+	started.then(() => {
+		addEventListener("pointermove", move, { signal });
+		addEventListener("pointerdown", press, { signal });
+		// on the drawings themselves: Safari on a phone makes no click of a tap where only the window listens
+		for (const { canvas } of sections) canvas.addEventListener("click", tap, { signal });
+	});
+	const form = $("form"), build = () => started.then(() => ask($("input", form)));
+	form.addEventListener("submit", build);
+	// asked before there was anybody to listen (src/page.html)
+	if (window.asked) build();
+	for (const button of buttons(".sound")) button.addEventListener("click", () => { toggle(); label(); });
+	for (const button of buttons(".motion")) button.addEventListener("click", () => started.then(changeMotion));
+	label();
 }

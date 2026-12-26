@@ -1,83 +1,112 @@
-// The objects the team builds, one per section, in a few big cubes: [x, y, z, colour], y up from the floor.
-// Colours are letters: Red Yellow Teal Pink Indigo White blacK Blue Orange browN (M) Green Violet-red.
-export const COLOURS = "RYTPIWKBOMGV";
+// The objects the team builds, one per section, in cubes: [x, y, z, colour]. Whole numbers, y up from the floor,
+// z towards the reader, x from -12 to 12: the grid the light is worked out on (gpu.js) has no more room.
+// Colours are letters: Red Yellow Teal Pink Indigo White blacK Blue Orange browN (M) Green Violet-red Cream Lime.
+export const COLOURS = "RYTPIWKBOMGVCL";
+/** Cells along each side of the grid. */
+export const GRID = 25, HALF = (GRID - 1) / 2;
 
-/** A drawing, top row first; "." is empty. */
-const drawing = (rows, z = 0, up = 0) => rows.flatMap((row, j) => [...row].flatMap((c, i) => c === "." ? [] : [[i - (row.length - 1) / 2, rows.length - 1 - j + up, z, c]]));
-const column = (x, from, to, z, c) => Array.from({ length: to - from + 1 }, (_, i) => [x, from + i, z, c]);
-const plus = (y, c) => [[0, y, 0, c], [1, y, 0, c], [-1, y, 0, c], [0, y, 1, c], [0, y, -1, c]];
-/** The outline of a square of three by three; colour(x, z) dyes each cube. */
-const ring = (y, colour) => [-1, 0, 1].flatMap(x => [-1, 0, 1].flatMap(z => x || z ? [[x, y, z, colour(x, z)]] : []));
-const disc = (y, radius, colour, hole = 0) => {
-	const cells = [];
-	for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) {
-		const d = Math.hypot(x, z);
-		if (d <= radius && d >= hole) cells.push([x, y, z, colour(x, z)]);
-	}
-	return cells;
-};
-const slab = (y, wide, deep, colour) => {
-	const cells = [];
-	for (let x = -wide; x <= wide; x++) for (let z = -deep; z <= deep; z++) cells.push([x, y, z, colour(x, z)]);
-	return cells;
-};
-const moved = (dx, cells) => cells.map(([x, y, z, c]) => [x + dx, y, z, c]);
-/** Leaves out the cubes that have a neighbour on every side: nobody would ever see them. */
+export const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+/** Every cell of a box for which colour(x, y, z) gives a letter. */
+const carve = (x0, x1, y0, y1, z0, z1, colour) => range(y0, y1).flatMap(y => range(x0, x1).flatMap(x => range(z0, z1).flatMap(z => {
+	const c = colour(x, y, z);
+	return c ? [[x, y, z, c]] : [];
+})));
+export const AROUND = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const EDGES = [-1, 1].flatMap(a => [-1, 1].flatMap(b => [[a, b, 0], [a, 0, b], [0, a, b]]));
+/**
+ * Leaves out the cubes that have a neighbour on every side and along every edge: nobody would ever see them.
+ * Those that show only through the gap along an edge get a fifth value, true: they are there, but nobody has to bring them.
+ */
 const shell = cells => {
-	const full = new Set(cells.map(cell => cell.slice(0, 3).join()));
-	return cells.filter(([x, y, z]) => ![[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].every(([a, b, c]) => full.has([x + a, y + b, z + c].join())));
+	const full = new Set(cells.map(cell => cell.slice(0, 3).join())), shut = (cell, places) => places.every(place => full.has(place.map((v, i) => v + cell[i]).join()));
+	return cells.filter(cell => !shut(cell, AROUND) || !shut(cell, EDGES)).map(cell => shut(cell, AROUND) ? [...cell, true] : cell);
 };
-/** A drawing three cubes deep with rounded sides: only the cubes that show from the front and above. White is seeds, and only on the front. */
-const loaf = rows => {
-	const has = (x, j, z) => {
-		const row = rows[j], i = x + (z ? Math.sign(x) : 0);
-		return row && Math.abs(i) <= (row.length - 1) / 2 && row[i + (row.length - 1) / 2] !== ".";
-	};
-	return rows.flatMap((row, j) => [1, 0, -1].flatMap(z => [...row].flatMap((c, i) => {
-		const x = i - (row.length - 1) / 2;
-		return has(x, j, z) && (z > 0 || !has(x, j - 1, z) || !has(x + 1, j, z) || !has(x - 1, j, z)) ? [[x, rows.length - 1 - j, z, c === "W" && z < 1 ? "O" : c]] : [];
-	})));
+const column = (x, from, to, z, c) => range(from, to).map(y => [x, y, z, c]);
+/** A round body: one radius per level, from the floor up; colour(x, y, z) dyes it. */
+const turned = (radii, colour, dx = 0, up = 0) => radii.flatMap((r, j) => carve(-6, 6, 0, 0, -6, 6, (x, _, z) => Math.hypot(x, z) <= r && colour(x, j, z)).map(([x, , z, c]) => [x + dx, j + up, z, c]));
+
+/** The twelve black patches of a football are where the corners of an icosahedron point. */
+const GOLD = (1 + Math.sqrt(5)) / 2, PATCHES = [-1, 1].flatMap(a => [-GOLD, GOLD].flatMap(b => [[0, a, b], [a, b, 0], [b, 0, a]]));
+const patch = (x, y, z) => {
+	// tilted a little, so that one patch looks at the reader
+	const c = Math.cos(.55), n = Math.sin(.55), Y = y * c - z * n, Z = y * n + z * c, far = Math.hypot(x, y, z) * Math.hypot(1, GOLD);
+	return PATCHES.some(([a, b, d]) => (a * x + b * Y + d * Z) / far > .93);
 };
 
-export const THINGS = {
+/** The screen of the television, what it shows at each moment: columns of nine, rows of six from the top. */
+export const SCREEN = { x: -4, y: 3, wide: 9, high: 6 };
+export const BARS = "WWYBTGPRR";
+
+const THINGS = {
 	/** A hamburger. */
-	imagonist: () => loaf(["..OOOOO..", ".OWOOOWO.", "OOOOWOOOO", "TTTTTTTTT", "RRRRRRRRR", "MMMMMMMMM", ".OOOOOOO."]),
-	/** A bottle and a glass of wine. */
-	tannico: () => [
-		...moved(-2.4, [...[0, 1, 2, 3, 4].flatMap(y => ring(y, (x, z) => y && y < 4 && z > 0 ? y === 2 && !x ? "R" : "W" : "G")), ...plus(5, "G"), ...column(0, 6, 7, 0, "G"), [0, 8, 0, "R"]]),
-		...moved(2, [...plus(0, "W"), ...column(0, 1, 2, 0, "W"), ...ring(3, () => "V"), [0, 3, 0, "V"], ...ring(4, () => "V"), [0, 4, 0, "V"], ...ring(5, () => "W")]),
-	],
+	imagonist: () => shell([
+		...turned([4.6], () => "O"), ...turned([4.6], (x, _, z) => (x + z) % 5 || z < 3 ? "M" : "Y", 0, 1),
+		...turned([5.1], (x, _, z) => Math.abs(x) + Math.abs(z) < 7 && "Y", 0, 2),
+		...turned([4.6], () => "R", 0, 3), ...turned([5.1], () => "G", 0, 4),
+		...turned([4.8, 4.3, 3.2], (x, y, z) => (y ? y === 1 ? ["-2,3", "2,3", "4,0", "-4,1"] : ["0,3", "0,0", "2,1", "-2,1"] : ["0,4", "4,2"]).includes(`${x},${z}`) ? "C" : "O", 0, 5),
+	]),
+	/** A bottle and a glass of red wine. */
+	tannico: () => shell([
+		...turned([2.3, 2.3, 2.3, 2.3, 2.3, 2.3, 1.5], (x, y, z) => z > 0 && y > 0 && y < 5 && Math.abs(x) < 3 ? y === 3 && Math.abs(x) < 2 ? "V" : "C" : "G", -3),
+		...turned([1, 1, 1], (x, y) => y < 2 ? "G" : "V", -3, 7), [-3, 10, 0, "M"],
+		...turned([1.5, 0, 0], () => "W", 4), ...turned([1.5, 2.3, 2.3], () => "V", 4, 3), ...turned([2.3], (x, _, z) => Math.hypot(x, z) > 1.5 && "W", 4, 6),
+	]),
 	/** A television with its test card. */
 	fascino: () => [
-		...drawing(["..K...K..", "...K.K...", "IIIIIIIII", "IWYBTPRWI", "IWYBTPRYI", "IWYBTPRWI", "IIIIIIIII", ".K.....K."]),
-		...drawing(["IIIIIII", "IIIIIII", "IIIIIII"], -1, 2),
+		...shell(carve(-6, 6, 1, 9, -2, 0, (x, y) => (Math.abs(x) < 6 || y > 1 && y < 9) && "O")).filter(([, , z]) => z > -2),
+		...carve(-5, 5, 2, 9, 1, 1, (x, y) => {
+			const column = x - SCREEN.x, row = y - SCREEN.y;
+			return column >= 0 && column < SCREEN.wide && row >= 0 && row < SCREEN.high ? BARS[column] : y < 9 && Math.abs(x) < 6 && "K";
+		}),
+		...[-4, 4].map(x => [x, 0, 0, "K"]), ...[-1, 1].flatMap(i => [[i, 10, -1, "K"], [i, 11, -1, "K"], [i * 2, 11, -1, "K"], [i * 2, 12, -1, "K"], [i * 3, 12, -1, "R"]]),
 	],
 	/** A football. */
-	tmw: () => drawing(["..WWKWW..", ".WWKKKWW.", "WWWWKWWWW", "KWWWWWWWK", "KKWWKWWKK", "KWWKKKWWK", "WWWWKWWWW", ".WWWWWWW.", "..WKKKW.."]),
-	/** A comment. */
-	blogo: () => drawing([".PPPPPPP.", "PPPPPPPPP", "PPWWWWWPP", "PPPPPPPPP", "PPWWWPPPP", ".PPPPPPP.", "..PP.....", "..P......"]),
-	/** A pear stewed in red wine, with a crown. */
-	spk: () => drawing(["..Y.Y.Y..", "..YYYYY..", "...VVV.GG", "...VVVGG.", "..VVVVV..", ".VVVVVVV.", "VVRVVVVVV", "VVRVVVVVV", ".VVVVVVV.", "..VVVVV.."]),
+	tmw: () => shell(carve(-5, 5, 0, 10, -5, 5, (x, y, z) => Math.hypot(x, y - 5, z) < 5.3 && (patch(x, y - 5, z) ? "K" : "W"))),
+	/** A comment being typed. */
+	blogo: () => [
+		...carve(-5, 5, 3, 10, 0, 0, (x, y) => (Math.abs(x) < 5 || y > 3 && y < 10) && (y === 7 && [-3, 0, 3].includes(x) ? "W" : "P")),
+		...carve(-5, 5, 3, 10, -1, -1, (x, y) => (Math.abs(x) < 5 || y > 3 && y < 10) && (Math.abs(x) > 3 || y < 4 || y > 9) && "P"),
+		...[[-4, 2], [-3, 2], [-2, 2], [-4, 1], [-3, 1], [-4, 0]].flatMap(([x, y]) => [[x, y, 0, "P"], [x, y, -1, "P"]]),
+	],
+	/** A pear, with a crown. */
+	spk: () => shell([
+		...turned([2.9, 4.3, 4.6, 4.6, 4.3, 3.3, 2.3, 2.3, 1.5, 1.5], () => "L"),
+		// a small crown, on top of a long neck: its points stand apart, each with its stone
+		...turned([2.3], () => "Y", 0, 10),
+		...[[2, 0], [0, 2], [-2, 0], [0, -2]].flatMap(([x, z]) => [[x, 11, z, "Y"], [x, 12, z, "R"]]),
+	]),
 	/** A graduation cap. */
-	ds: () => [
-		...disc(0, 2.3, () => "B", 1.5), ...disc(1, 2.3, () => "B", 1.5),
-		...slab(2, 3, 3, (x, z) => !x && !z || x === z && x > 0 ? "Y" : "K"), ...column(4, 0, 2, 4, "Y").reverse(),
-	],
-	/** A rocket: yellow and orange flames, two fins, a window, a red nose. */
-	good: () => [
-		...plus(0, "Y"), ...disc(1, 1.5, () => "O"),
-		...[2, 3, 4, 5, 6, 7].flatMap(y => disc(y, 2.3, (x, z) => y === 2 ? "R" : z > 1 && (y === 5 || y === 6) ? "B" : "W", y === 7 ? 0 : 1.5)),
-		...disc(8, 1.5, () => "R"), ...plus(9, "R"), [0, 10, 0, "R"],
-		...[-1, 1].flatMap(side => [[3, 2], [3, 3], [3, 4], [4, 1], [4, 2], [4, 3]].map(([x, y]) => [side * x, y, 0, "R"])),
-	],
+	ds: () => shell([
+		...turned([2.9, 2.9], () => "I"), ...turned([2.9], () => "K", 0, 2),
+		...carve(-4, 4, 3, 3, -4, 4, (x, _, z) => !(x === 4 && z === 4) && (!x && !z || x === z && x > 0 ? "Y" : "K")),
+		...column(4, 0, 3, 4, "Y"),
+	]),
+	/** A rocket: flames, four fins, a window, a red nose. */
+	good: () => shell([
+		...turned([0, 1, 1.5], (x, y) => y < 2 ? "Y" : "O"),
+		...turned([1.5, 2.3, 2.3, 2.3, 2.3, 2.3, 2.3], (x, y, z) => !y ? "K" : y === 1 ? "R" : z === 2 && (y === 4 || y === 5) ? "B" : "W", 0, 3),
+		...turned([2.3, 1.5, 1, 0], () => "R", 0, 10),
+		...[[1, 0], [-1, 0], [0, 1], [0, -1]].flatMap(([a, b]) => [[3, 3], [3, 4], [3, 5], [4, 2], [4, 3], [4, 4]].map(([r, y]) => [a * r, y, b * r, "R"])),
+	]),
 	/** Two books and an apple. */
 	background: () => shell([
-		...slab(0, 4, 2, () => "I"), ...slab(1, 4, 2, x => x === -4 ? "I" : "W"), ...slab(2, 4, 2, () => "I"),
-		...slab(3, 3, 2, () => "T"), ...slab(4, 3, 2, x => x === 3 ? "T" : "W"), ...slab(5, 3, 2, () => "T"),
-		...plus(6, "R"), ...slab(7, 1, 1, () => "R"), ...slab(8, 1, 1, () => "R"), [0, 9, 0, "M"], [1, 9, 0, "G"],
+		...carve(-5, 5, 0, 2, -3, 3, (x, y, z) => y !== 1 || x === -5 ? "I" : z < 3 && x < 5 && "C"),
+		...carve(-4, 4, 3, 5, -3, 2, (x, y, z) => y !== 4 || x === 4 ? "T" : z < 2 && x > -4 && "C"),
+		...turned([1.5, 2.3, 2.3, 1.5], () => "R", 0, 6), [0, 10, 0, "M"], [1, 10, 0, "G"], [2, 11, 0, "G"], [1, 11, 0, "G"],
 	]),
-	/** An envelope. */
-	contact: () => drawing(["WWWWWWWWWWW", "WRWWWWWWWRW", "WWRWWWWWRWW", "WWWRWWWRWWW", "WWWWRWRWWWW", "WWWWWRWWWWW", "WWWWWWWWWWW"]),
+	/** A letter, sealed. */
+	contact: () => [
+		...carve(-7, 7, 0, 9, 0, 0, (x, y) => {
+			const fold = 8 - Math.round((7 - Math.abs(x)) * .72);
+			return Math.abs(x) + Math.abs(y - 4) <= 2 && Math.max(Math.abs(x), Math.abs(y - 4)) < 2 ? "R" : y >= fold ? "P" : "W";
+		}),
+		...carve(-7, 7, 0, 9, -1, -1, (x, y) => (Math.abs(x) > 5 || y > 7 || y < 2) && "W"),
+	],
 };
+const carved = {};
+/** The cubes of a section's object: carved once, since every layout asks for them more than once. Not to be changed. */
+export const cellsOf = id => carved[id] ??= THINGS[id]();
+/** How tall an object is drawn, as a share of its real height: seen from above everything gets taller, and a ball would look like an egg. */
+export const LOW = { tmw: .8 };
 /** How far each object is turned, so its solid sides show. */
-export const TURNED = { imagonist: -.34, tannico: -.42, fascino: -.42, tmw: -.3, blogo: -.4, spk: -.4, ds: -.78, good: -.36, background: -.4, contact: -.34 };
+export const TURNED = { imagonist: -.4, tannico: -.3, fascino: -.42, tmw: -.3, blogo: -.34, spk: -.6, ds: -.78, good: -.4, background: -.5, contact: -.36 };

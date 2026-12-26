@@ -4,28 +4,39 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title data-t="title">Marco Muccinelli, hands-on Tech Lead across iOS, Flutter, web and backend</title>
-	<meta name="description" content="Marco Muccinelli, hands-on Tech Lead building products from spec to production across iOS, Flutter, web and backend. Leads a cross-functional team of 15 shipping for 20+ QSR brands." data-t="description">
+	<meta name="description" content="Marco Muccinelli, hands-on Tech Lead across iOS, Flutter, web and backend. Leads a team of 15 shipping for 20+ quick-service restaurant brands." data-t="description">
 	<meta name="author" content="Marco Muccinelli">
 	<meta name="keywords" content="Marco Muccinelli, Tech Lead, Flutter Developer, Dart, iOS Developer, Swift, Objective-C, Mobile Architecture, Cross-platform">
 	<meta name="color-scheme" content="light">
-	<meta name="theme-color" content="#dbccff">
+	<meta name="theme-color" content="#d5caf7">
 	<link rel="canonical" href="https://www.muccy.it/" data-t="canonical">
 	<link rel="alternate" hreflang="en" href="https://www.muccy.it/">
 	<link rel="alternate" hreflang="it" href="https://www.muccy.it/it/">
 	<link rel="alternate" hreflang="x-default" href="https://www.muccy.it/">
+	<link rel="icon" href="/assets/favicon.png" type="image/png" sizes="64x64">
 	<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 	<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 	<script>
 		// "js" hides what the show is about to draw; still() gives the plain page back, with an image in place of each drawing
 		(root => {
+			let plain;
+			// this machine has already failed to keep up, on another page of this visit (main.js)
+			try { plain = sessionStorage.getItem("plain"); } catch { }
 			window.still = () => { root.className = ""; for (const n of document.querySelectorAll("noscript")) n.outerHTML = n.textContent; };
-			if ("noModule" in HTMLScriptElement.prototype && window.WebGL2RenderingContext) root.className = "js";
-			else document.addEventListener("DOMContentLoaded", still);
+			if (!plain && "noModule" in HTMLScriptElement.prototype && window.WebGL2RenderingContext && !matchMedia("(forced-colors: active)").matches) {
+				root.className = "js";
+				for (const href of ["/assets/fonts/roboto-flex-black-105.woff2", "/assets/fonts/roboto-flex-black-25.woff2", "/assets/fonts/roboto-flex-black-40.woff2", "/assets/fonts/roboto-flex-black-60.woff2"]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href }));
+				// until the show has loaded and answers for itself (main.js)
+				window.onerror = () => still();
+				// the show takes the word without leaving the page, even when it is asked before it has loaded (hands.js)
+				addEventListener("submit", e => { e.preventDefault(); window.asked = true; });
+			} else document.addEventListener("DOMContentLoaded", still);
 		})(document.documentElement);
 	</script>
 	<link rel="preload" href="/assets/fonts/roboto-flex.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="preload" href="/assets/fonts/roboto-flex-black-80.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="stylesheet" href="/assets/css/site.css">
+	<link rel="modulepreload" href="/assets/js/acts.js">
 	<link rel="modulepreload" href="/assets/js/crew.js">
 	<link rel="modulepreload" href="/assets/js/cubes.js">
 	<link rel="modulepreload" href="/assets/js/glyphs.js">
@@ -35,6 +46,7 @@
 	<link rel="modulepreload" href="/assets/js/letters.js">
 	<link rel="modulepreload" href="/assets/js/looks.js">
 	<link rel="modulepreload" href="/assets/js/main.js">
+	<link rel="modulepreload" href="/assets/js/pace.js">
 	<link rel="modulepreload" href="/assets/js/paint.js">
 	<link rel="modulepreload" href="/assets/js/pen.js">
 	<link rel="modulepreload" href="/assets/js/say.js">
@@ -48,30 +60,31 @@
 	<script type="module" src="/assets/js/main.js" onerror="still()"></script>
 </head>
 <body>
-<a class="skip" href="#imagonist" data-t="skip">Skip to content</a>
+<a class="skip" href="#lede" data-t="skip">Skip to content</a>
 <main>
 <section id="top">
 <header>
-	<span class="name">Marco Muccinelli</span>
+	<span class="name">Marco Muccinelli<span class="wide">, Tech Lead</span></span>
 	<nav aria-label="Sections" data-t="nav">
 		<a href="#imagonist">Work</a>
 		<a href="#good">Skills</a>
 		<a href="#contact">Contact</a>
 	</nav>
 </header>
-<h1 data-t="top"><span>From spec </span><span>to production.</span></h1>
-<noscript><img class="still" src="/assets/img/top.webp" alt="" width="580" height="532" loading="lazy"></noscript>
+<h1 data-t="top"><span>From spec </span><span>to production</span></h1>
+<noscript><img class="still" src="/assets/img/top.webp" alt="" width="919" height="740"></noscript>
 <div class="low">
-	<p class="lede" data-t="lede">I’m <span class="nb">Marco Muccinelli</span>, a <span class="nb">hands-on</span> <span class="nb">Tech Lead</span> across iOS, Flutter, web and backend. I lead a team of 15 that ships for 20+ <span class="nb">quick-service</span> restaurant brands, and I’ve been building mobile apps since 2008.</p>
+	<p class="lede" id="lede" data-t="lede">I’m <span class="nb">Marco Muccinelli</span>, a <span class="nb">hands-on</span> <span class="nb">Tech Lead</span> across iOS, Flutter, web and backend. I lead a team of 15 that ships for 20+ <span class="nb">quick-service</span> restaurant brands, and I’ve been building mobile apps since 2008.</p>
 	<div class="controls">
 		<form autocomplete="off">
 			<input name="word" aria-label="Give the team a word to build" placeholder="Give them a word" maxlength="22" enterkeyhint="go" spellcheck="false" data-t="word">
-			<button data-t="go">Build it</button>
+			<button data-t="go">Build it</button>
 		</form>
 		<div class="buttons">
 			<span class="status" aria-hidden="true"></span>
 			<a class="round language" href="/it/" hreflang="it" lang="it" aria-label="Passa all’italiano" title="Passa all’italiano" data-t="language"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/></svg></a>
 			<button type="button" class="round sound" aria-pressed="false" aria-label="Sound" title="Turn sound on" data-t="sound"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+			<button type="button" class="round motion" aria-label="Stop the animations" title="Stop the animations" data-t="motion"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path class="pause" d="M7.5 6h2v12h-2zM14.5 6h2v12h-2z"/><path class="play" d="M8.5 6v12l9.5-6z"/></svg></button>
 		</div>
 	</div>
 </div>
@@ -79,102 +92,120 @@
 
 <section class="job" id="imagonist" data-from="2021" data-to="2026.97">
 <h2 data-t="imagonist"><span>Imagonist</span></h2>
-<noscript><img class="still" src="/assets/img/imagonist.webp" alt="" width="680" height="667" loading="lazy"></noscript>
-<div class="body"><p class="role" data-t="imagonist_role">Head of iOS Development, then Frontend Tech Leader, now <span class="nb">Tech Lead</span> <small>Zucchetti Group, <span class="nb">2021–today</span></small></p>
-<div class="story" data-t="imagonist_story"><p>A <span class="nb">cross-functional</span> team of 15 shipping loyalty and ordering apps, plus the web and backend behind them. My job is architecture, code review and release coordination, with legacy code and greenfield builds running at the same time.</p><p>I began in 2021 with native iOS frameworks, Flutter apps and Flutter plugins, then led a team on Flutter apps for iOS, Android and Windows, mobile and kiosk. When Imagonist joined the Zucchetti Group I stayed on: same product, same people, new owners. I’m still <span class="nb">hands-on</span> across the stack, deepest in Flutter.</p></div></div>
+<noscript><img class="still" src="/assets/img/imagonist.webp" alt="" width="644" height="664" loading="lazy"></noscript>
+<div class="body"><div class="role" data-t="imagonist_role"><h3><span class="nb">Tech Lead</span></h3> <small>At Imagonist since 2021, now Zucchetti Group</small> <small>Earlier: <span class="nb">Head of iOS Development</span>, <span class="nb">Frontend Tech Leader</span></small></div>
+<div class="story" data-t="imagonist_story"><p>A <span class="nb">cross-functional</span> team of 15 shipping loyalty and ordering apps, plus the web and backend behind them. My job is architecture, <span class="nb">code review</span> and release coordination, with legacy code and greenfield builds running at the same time.</p><p>I began in 2021 with native iOS frameworks, Flutter apps and Flutter plugins, then led a team on Flutter apps for iOS, Android and Windows, mobile and kiosk. When Imagonist joined the Zucchetti Group I stayed on: same product, same people, new owners. I’m still <span class="nb">hands-on</span> across the stack, deepest in Flutter.</p></div></div>
 </section>
 
-<section class="job" id="tannico" data-from="2021.33" data-to="2026.97">
+<section class="job" id="tannico" data-from="2021.33" data-to="2026.97" data-stage="left">
 <h2 data-t="tannico"><span>Tannico</span></h2>
-<noscript><img class="still" src="/assets/img/tannico.webp" alt="" width="486" height="665" loading="lazy"></noscript>
-<div class="body"><p class="role" data-t="tannico_role">Mobile Apps Engineer <small><span class="nb">2021–today</span></small></p>
-<div class="story" data-t="tannico_story"><p>I look after the apps already in people’s hands: I supervise and maintain them, then design and build their enhancements.</p><p>I also streamline their whole lifecycle, especially with Flutter. It runs in parallel with my work at Imagonist, and has since May 2021.</p></div></div>
+<noscript><img class="still" src="/assets/img/tannico.webp" alt="" width="711" height="651" loading="lazy"></noscript>
+<div class="body"><div class="role" data-t="tannico_role"><h3>Mobile Apps Engineer</h3> <small><span class="nb">2021–today</span></small></div>
+<div class="story" data-t="tannico_story"><p>I look after the apps already in people’s hands: I supervise and maintain them, then design and build their enhancements.</p><p>I also streamline their whole lifecycle, especially with Flutter. I have done this since May 2021, in parallel with my work at Imagonist.</p></div></div>
 </section>
 
 <section class="job" id="fascino" data-from="2015.17" data-to="2021.25">
-<h2 data-t="fascino" data-narrow="Fascino|PGT"><span>Fascino PGT</span></h2>
-<noscript><img class="still" src="/assets/img/fascino.webp" alt="" width="597" height="626" loading="lazy"></noscript>
-<div class="body"><p class="role" data-t="fascino_role">WittyTV apps <small>2015, <span class="nb">2017–2021</span></small></p>
-<div class="story" data-t="fascino_story"><p>I designed the WittyTV iOS app in the spring of 2015, as an iOS Developer.</p><p>In November 2017 I came back as Mobile Apps Engineer, to design and build WittyTV for both iOS and Android, and stayed until March 2021.</p></div></div>
+<h2 data-t="fascino"><span>Fascino </span><span>PGT</span></h2>
+<noscript><img class="still" src="/assets/img/fascino.webp" alt="" width="724" height="776" loading="lazy"></noscript>
+<div class="body"><div class="role" data-t="fascino_role"><h3>Mobile Apps Engineer</h3> <small>2015, <span class="nb">2017–2021</span></small> <small>Earlier: iOS Developer</small></div>
+<div class="story" data-t="fascino_story"><p>I designed the WittyTV iOS app in the spring of 2015, as an iOS Developer.</p><p>In November 2017 I came back as Mobile Apps Engineer, to design and build WittyTV for both iOS and Android, and stayed until March 2021.</p></div></div>
 </section>
 
-<section class="job" id="tmw" data-from="2010" data-to="2021.08">
-<h2 data-t="tmw"><span>TuttoMercato</span><span>Web.com</span></h2>
-<noscript><img class="still" src="/assets/img/tmw.webp" alt="" width="607" height="664" loading="lazy"></noscript>
-<div class="body"><p class="role" data-t="tmw_role">Head of iOS Apps Line <small><span class="nb">2010–2021</span></small></p>
-<div class="story" data-t="tmw_story"><p>For eleven years I designed, developed and managed the network’s sports apps for iPhone and iPad.</p><p>They reached millions of users, in the <span class="nb">Objective-C</span> era. Design, development, <span class="nb">day-to-day</span> management: the whole line was mine to run.</p></div></div>
+<section class="job" id="tmw" data-from="2010" data-to="2021.08" data-stage="middle">
+<h2 data-t="tmw" data-wide="TuttoMercatoWeb.com" aria-label="TuttoMercatoWeb.com"><span>TuttoMercato</span><span>Web.com</span></h2>
+<noscript><img class="still" src="/assets/img/tmw.webp" alt="" width="546" height="531" loading="lazy"></noscript>
+<div class="body"><div class="role" data-t="tmw_role"><h3>Head of iOS Apps Line</h3> <small><span class="nb">2010–2021</span></small></div>
+<div class="story" data-t="tmw_story"><p>For eleven years I designed, developed and managed the network’s sports apps for iPhone and iPad.</p><p>They reached millions of users, in the <span class="nb">Objective-C</span> era. The whole line was mine to run.</p></div></div>
 </section>
 
 <section class="job" id="blogo" data-from="2009.25" data-to="2011.5">
 <h2 data-t="blogo"><span>Blogo.it</span></h2>
-<noscript><img class="still" src="/assets/img/blogo.webp" alt="" width="644" height="602" loading="lazy"></noscript>
-<div class="body"><p class="role" data-t="blogo_role">iPhone Developer <small><span class="nb">2009–2011</span></small></p>
-<div class="story" data-t="blogo_story"><p>I joined in April 2009, right after my thesis internship, to build for the iPhone. From January 2010 until June 2011 it ran in parallel with TuttoMercatoWeb.com.</p></div></div>
+<noscript><img class="still" src="/assets/img/blogo.webp" alt="" width="662" height="628" loading="lazy"></noscript>
+<div class="body"><div class="role" data-t="blogo_role"><h3>iPhone Developer</h3> <small><span class="nb">2009–2011</span></small></div>
+<div class="story" data-t="blogo_story"><p>I joined in April 2009, right after my thesis internship, to build for the iPhone. From January 2010 until June 2011 I worked there in parallel with TuttoMercatoWeb.com.</p></div></div>
 </section>
 
-<section class="job" id="spk" data-from="2008.67" data-to="2022">
+<section class="job" id="spk" data-from="2008.67" data-to="2022" data-stage="left">
 <h2 data-t="spk"><span>Stewed Pears </span><span>Kingdom</span></h2>
-<noscript><img class="still" src="/assets/img/spk.webp" alt="" width="535" height="661" loading="lazy"></noscript>
-<div class="body"><p class="role" data-t="spk_role">Individual iOS Apps Developer <small><span class="nb">2008–2021</span></small></p>
-<div class="story" data-t="spk_story"><p>iOS apps developed on my own, from home. It began in September 2008, together with my thesis internship, and ran alongside every other job until December 2021.</p></div></div>
+<noscript><img class="still" src="/assets/img/spk.webp" alt="" width="512" height="732" loading="lazy"></noscript>
+<div class="body"><div class="role" data-t="spk_role"><h3>Individual iOS Apps Developer</h3> <small><span class="nb">2008–2021</span></small></div>
+<div class="story" data-t="spk_story"><p>iOS apps developed on my own, from home. I began in September 2008, together with my thesis internship, and carried on alongside every other job until December 2021.</p></div></div>
 </section>
 
 <section class="job" id="ds" data-from="2008.67" data-to="2009.25">
-<h2 data-t="ds"><span>DS Group</span></h2>
-<noscript><img class="still" src="/assets/img/ds.webp" alt="" width="658" height="604" loading="lazy"></noscript>
-<div class="body"><p class="role" data-t="ds_role">iPhone Developer, thesis internship <small><span class="nb">2008–2009</span></small></p>
-<div class="story" data-t="ds_story"><p>Where it starts: an iPhone internship, from September 2008 to March 2009, to write my bachelor thesis in Computer Engineering at Politecnico di Milano.</p></div></div>
+<h2 data-t="ds" data-narrow="DS|Group"><span>DS Group</span></h2>
+<noscript><img class="still" src="/assets/img/ds.webp" alt="" width="915" height="760" loading="lazy"></noscript>
+<div class="body"><div class="role" data-t="ds_role"><h3>iPhone Developer, thesis internship</h3> <small><span class="nb">2008–2009</span></small></div>
+<div class="story" data-t="ds_story"><p>Where it starts: an iPhone internship from September 2008 to March 2009, for my bachelor’s thesis in Computer Engineering at Politecnico di Milano.</p></div></div>
 </section>
 
 <section class="job" id="good" data-from="2026.97" data-to="2026.97">
 <h2 data-t="good"><span>What I’m </span><span>good at</span></h2>
-<noscript><img class="still" src="/assets/img/good.webp" alt="" width="450" height="588" loading="lazy"></noscript>
+<noscript><img class="still" src="/assets/img/good.webp" alt="" width="442" height="696" loading="lazy"></noscript>
 <div class="body">
-	<ul class="points" data-t="points"><li>Turning chaotic, <span class="nb">multi-platform</span> codebases into something solid.</li><li>Leading the team’s move to <span class="nb">AI-assisted</span> development, in <span class="nb">day-to-day</span> work.</li><li>Setting technical direction: architecture, code review, shared standards.</li><li>Going deep on mobile and frontend, and leading the technical side of the backend the team builds.</li></ul>
+	<ul class="points" role="list" data-t="points"><li>Turning chaotic, <span class="nb">multi-platform</span> codebases into something solid.</li><li>Leading the team’s move to <span class="nb">AI-assisted</span> development, in <span class="nb">day-to-day</span> work.</li><li>Setting technical direction: architecture, <span class="nb">code review</span>, shared standards.</li><li>Going deep on mobile and frontend, and leading the technical side of the backend the team builds.</li></ul>
 	<dl class="facts" data-t="stack">
-		<div><dt>Deep expertise</dt><dd>iOS (Swift, <span class="nb">Objective-C</span>), Flutter (Dart), REST APIs, mobile architecture</dd></div>
-		<div><dt>Working knowledge</dt><dd>Backend architecture, DevOps</dd></div>
+		<div><dt>Deep expertise</dt><dd>iOS (Swift, <span class="nb">Objective-C</span>), Flutter (Dart), REST APIs, mobile architecture</dd></div>
+		<div><dt>Working knowledge</dt><dd>Backend architecture, DevOps</dd></div>
 	</dl>
 </div>
 </section>
 
 <section class="job" id="background" data-from="2026.97" data-to="2026.97">
 <h2 data-t="background"><span>Background</span></h2>
-<noscript><img class="still" src="/assets/img/background.webp" alt="" width="521" height="655" loading="lazy"></noscript>
+<noscript><img class="still" src="/assets/img/background.webp" alt="" width="579" height="657" loading="lazy"></noscript>
 <div class="body">
 	<dl class="facts" data-t="facts">
-		<div><dt>Politecnico di Milano</dt><dd>BSc in Computer Engineering, <span class="nb">2005–2009</span></dd></div>
-		<div><dt>ITSOS Marie Curie</dt><dd>Technical diploma in Computer Science, <span class="nb">2000–2005</span></dd></div>
-		<div><dt>Languages</dt><dd>Italian, native. English, professional. French, elementary.</dd></div>
+		<div><dt>Politecnico di Milano</dt><dd>BSc in Computer Engineering, <span class="nb">2005–2009</span></dd></div>
+		<div><dt>ITSOS Marie Curie</dt><dd>Technical diploma in Computer Science, <span class="nb">2000–2005</span></dd></div>
+		<div><dt>Languages</dt><dd>Italian, native. English, professional. French, elementary.</dd></div>
 		<div><dt>Where I work</dt><dd>Milan, <span class="nb">remote-friendly</span></dd></div>
 	</dl>
 </div>
 </section>
 
-<section class="job" id="contact" data-from="2026.97" data-to="2026.97">
+<section class="job" id="contact" data-from="2026.97" data-to="2026.97" data-stage="middle">
 <h2 data-t="contact" data-narrow="Write|to me"><span>Write to me</span></h2>
-<noscript><img class="still" src="/assets/img/contact.webp" alt="" width="870" height="719" loading="lazy"></noscript>
+<noscript><img class="still" src="/assets/img/contact.webp" alt="" width="955" height="758" loading="lazy"></noscript>
 <div class="body">
 	<a class="mail" href="mailto:muccymac@gmail.com">muccymac@gmail.com</a>
-	<p class="more" data-t="more"><span>Email is the quickest way to reach me.</span> <a href="https://www.linkedin.com/in/muccy/">LinkedIn</a> <a href="https://medium.com/@muccy">Articles on Medium</a> <a href="https://github.com/muccy">GitHub</a></p>
-	<p class="colophon" data-t="footer">© <span class="nb">Marco Muccinelli</span>. <span class="nb">Hand-built</span> and static: no trackers, no cookies.</p>
+	<p class="more" data-t="more"><span>Email is the quickest way to reach me.</span> <a href="https://www.linkedin.com/in/muccy/">LinkedIn</a> <a href="https://medium.com/@muccy">Articles on Medium</a> <a href="https://github.com/muccy">GitHub</a></p>
 </div>
 </section>
-</main>
-<div class="dock">
+<div class="dock" role="group" aria-labelledby="dock">
+	<span id="dock" data-t="dock" hidden>Page controls</span>
 	<a class="round language" href="/it/" hreflang="it" lang="it" aria-label="Passa all’italiano" title="Passa all’italiano" data-t="language"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/></svg></a>
 			<button type="button" class="round sound" aria-pressed="false" aria-label="Sound" title="Turn sound on" data-t="sound"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+			<button type="button" class="round motion" aria-label="Stop the animations" title="Stop the animations" data-t="motion"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path class="pause" d="M7.5 6h2v12h-2zM14.5 6h2v12h-2z"/><path class="play" d="M8.5 6v12l9.5-6z"/></svg></button>
 </div>
-<script type="application/json" id="say" data-t="say">{"era_first": "Apps looked like this in {n}.", "era_mid": "Like this in {n}.", "era_last": "And like this today.", "sound_on": "Sound is on", "sound_off": "Turn sound on", "letters_to_inflate": "Letters to inflate: {n}", "team_up": "{n} of 15 up", "done": "Shipped. Pop a letter, or topple them.", "done_still": "Shipped."}</script>
-<script type="application/ld+json">
+</main>
+<p class="told" role="status"></p>
+<script type="application/json" id="say" data-t="say">{"era": "Apps in {n} looked like this.", "era_from": "From {n}, apps looked like this.", "era_today": "Apps today look like this.", "sound_on": "Sound is on", "sound_off": "Turn sound on", "motion_off": "Stop the animations", "motion_on": "Start the animations", "letters_to_inflate": "Letters to inflate: {n}", "team_up": "{n} of 15 up", "word": "The title now says: {n}", "done": "Shipped. Go on, pop a letter.", "done_still": "Shipped."}</script>
+<script type="application/ld+json" data-t="jsonld">
 {
   "@context": "https://schema.org",
   "@type": "Person",
+  "@id": "https://www.muccy.it/#person",
   "name": "Marco Muccinelli",
   "jobTitle": "Tech Lead",
-  "description": "Hands-on Tech Lead building products from spec to production across iOS, Flutter, web and backend. Leads a cross-functional team of 15 shipping for 20+ QSR brands.",
+  "description": "Hands-on Tech Lead building products from spec to production across iOS, Flutter, web and backend. Leads a cross-functional team of 15 shipping for 20+ quick-service restaurant brands.",
   "url": "https://www.muccy.it/",
   "email": "muccymac@gmail.com",
+  "worksFor": [
+    {
+      "@type": "Organization",
+      "name": "Imagonist"
+    },
+    {
+      "@type": "Organization",
+      "name": "Tannico"
+    }
+  ],
+  "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Milan",
+    "addressCountry": "IT"
+  },
   "sameAs": [
     "https://www.linkedin.com/in/muccy/",
     "https://medium.com/@muccy",

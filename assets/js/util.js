@@ -9,9 +9,24 @@ export const frame = () => new Promise(requestAnimationFrame);
 export const nap = ms => new Promise(done => setTimeout(done, ms));
 export const idle = () => new Promise(done => window.requestIdleCallback ? requestIdleCallback(done) : setTimeout(done, 60));
 
-/** The visitor asked for less motion: everything stands already in its place. */
-export const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-export const narrow = () => innerWidth < 760;
+/** The visitor asked for less motion, in the settings of the system or with the button of the page: everything stands already in its place. */
+const CHOICE = "calm";
+function chosen() { try { return sessionStorage.getItem(CHOICE); } catch { return null; } }
+export let calm = (chosen() ?? String(matchMedia("(prefers-reduced-motion: reduce)").matches)) === "true";
+/** Whoever is calm finds everything already there: use freeze and thaw (show.js), which see to that. */
+export function setCalm(now) { calm = now; }
+/** What the visitor chose with the button holds for the whole visit, where the browser keeps anything. */
+export function rememberCalm() { try { sessionStorage.setItem(CHOICE, calm); } catch { /* then it holds for this page */ } }
+export const hasChosen = () => chosen() !== null;
+/** Too narrow for an object beside its title: the same condition as in site.css. */
+const small = matchMedia("(max-width: 760px), (max-width: 900px) and (orientation: portrait)");
+export const narrow = () => small.matches;
+
+/** Wide enough for the first page to have its text on the left and the team on the right: the same condition as in site.css. */
+const broad = matchMedia("(min-width: 1000px), (min-width: 700px) and (max-height: 520px)");
+export const wide = () => broad.matches;
+/** Wide enough for the end of the page to stand in the middle and to fit in the window, and for a short title to stay on its line: the same width as in site.css. */
+export const CENTRED = 600;
 
 /** Rotation matrix (columns) for angles around x, y and z. */
 export function euler(rx, ry, rz) {

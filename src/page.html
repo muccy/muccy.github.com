@@ -8,19 +8,29 @@
 	<meta name="author" content="Marco Muccinelli">
 	<meta name="keywords" content="Marco Muccinelli, Tech Lead, Flutter Developer, Dart, iOS Developer, Swift, Objective-C, Mobile Architecture, Cross-platform">
 	<meta name="color-scheme" content="light">
-	<meta name="theme-color" content="#dbccff">
+	<meta name="theme-color" content="#d5caf7">
 	<link rel="canonical" href="https://www.muccy.it{{path}}" data-t="canonical">
 	<link rel="alternate" hreflang="en" href="https://www.muccy.it/">
 	<link rel="alternate" hreflang="it" href="https://www.muccy.it/it/">
 	<link rel="alternate" hreflang="x-default" href="https://www.muccy.it/">
+	<link rel="icon" href="/assets/favicon.png" type="image/png" sizes="64x64">
 	<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 	<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 	<script>
 		// "js" hides what the show is about to draw; still() gives the plain page back, with an image in place of each drawing
 		(root => {
+			let plain;
+			// this machine has already failed to keep up, on another page of this visit (main.js)
+			try { plain = sessionStorage.getItem("plain"); } catch { }
 			window.still = () => { root.className = ""; for (const n of document.querySelectorAll("noscript")) n.outerHTML = n.textContent; };
-			if ("noModule" in HTMLScriptElement.prototype && window.WebGL2RenderingContext) root.className = "js";
-			else document.addEventListener("DOMContentLoaded", still);
+			if (!plain && "noModule" in HTMLScriptElement.prototype && window.WebGL2RenderingContext && !matchMedia("(forced-colors: active)").matches) {
+				root.className = "js";
+				for (const href of {{title_fonts}}) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href }));
+				// until the show has loaded and answers for itself (main.js)
+				window.onerror = () => still();
+				// the show takes the word without leaving the page, even when it is asked before it has loaded (hands.js)
+				addEventListener("submit", e => { e.preventDefault(); window.asked = true; });
+			} else document.addEventListener("DOMContentLoaded", still);
 		})(document.documentElement);
 	</script>
 	<link rel="preload" href="/assets/fonts/roboto-flex.woff2" as="font" type="font/woff2" crossorigin>
@@ -30,11 +40,11 @@
 	<script type="module" src="/assets/js/main.js" onerror="still()"></script>
 </head>
 <body>
-<a class="skip" href="#imagonist" data-t="skip">{{skip}}</a>
+<a class="skip" href="#lede" data-t="skip">{{skip}}</a>
 <main>
 <section id="top">
 <header>
-	<span class="name">Marco Muccinelli</span>
+	<span class="name">Marco Muccinelli<span class="wide">, Tech Lead</span></span>
 	<nav aria-label="{{nav_label}}" data-t="nav">
 		<a href="#imagonist">{{nav_work}}</a>
 		<a href="#good">{{nav_good}}</a>
@@ -44,7 +54,7 @@
 <h1 data-t="top"><span>{{hero_line1}} </span><span>{{hero_line2}}</span></h1>
 {{top_still}}
 <div class="low">
-	<p class="lede" data-t="lede">{{hero_lede}}</p>
+	<p class="lede" id="lede" data-t="lede">{{hero_lede}}</p>
 	<div class="controls">
 		<form autocomplete="off">
 			<input name="word" aria-label="{{word_label}}" placeholder="{{word_hint}}" maxlength="22" enterkeyhint="go" spellcheck="false" data-t="word">
@@ -64,7 +74,7 @@
 {{good_title}}
 {{good_still}}
 <div class="body">
-	<ul class="points" data-t="points"><li>{{good_1}}</li><li>{{good_2}}</li><li>{{good_3}}</li><li>{{good_4}}</li></ul>
+	<ul class="points" role="list" data-t="points"><li>{{good_1}}</li><li>{{good_2}}</li><li>{{good_3}}</li><li>{{good_4}}</li></ul>
 	<dl class="facts" data-t="stack">
 		<div><dt>{{stack_deep_label}}</dt><dd>{{stack_deep}}</dd></div>
 		<div><dt>{{stack_working_label}}</dt><dd>{{stack_working}}</dd></div>
@@ -85,21 +95,22 @@
 </div>
 </section>
 
-<section class="job" id="contact" data-from="{{now}}" data-to="{{now}}">
+<section class="job" id="contact" data-from="{{now}}" data-to="{{now}}" data-stage="middle">
 {{contact_title}}
 {{contact_still}}
 <div class="body">
 	<a class="mail" href="mailto:muccymac@gmail.com">muccymac@gmail.com</a>
 	<p class="more" data-t="more"><span>{{contact_body}}</span> <a href="https://www.linkedin.com/in/muccy/">{{contact_linkedin}}</a> <a href="https://medium.com/@muccy">{{contact_medium}}</a> <a href="https://github.com/muccy">{{contact_github}}</a></p>
-	<p class="colophon" data-t="footer">{{footer}}</p>
 </div>
 </section>
-</main>
-<div class="dock">
+<div class="dock" role="group" aria-labelledby="dock">
+	<span id="dock" data-t="dock" hidden>{{buttons_label}}</span>
 	{{buttons}}
 </div>
+</main>
+<p class="told" role="status"></p>
 <script type="application/json" id="say" data-t="say">{{say}}</script>
-<script type="application/ld+json">
+<script type="application/ld+json" data-t="jsonld">
 {{jsonld}}
 </script>
 </body>
