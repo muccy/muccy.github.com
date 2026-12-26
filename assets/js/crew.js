@@ -496,7 +496,7 @@ function kick(m, s, S, dt) {
 /** Turned to what is behind, but not quite: a cheek still shows. */
 const AWAY = 2.7;
 export function moveWorker(m, dt) {
-	const s = m.sec, S = s.unit, speed = clamp(s.w * .52, 440, 820);
+	const s = m.sec, S = s.unit, speed = clamp(400 + s.w * .35, 500, 950);
 	m.wait -= dt;
 	const [x, z, haste] = s !== world.active && m.st !== "toss" ? leave(m, s) : work(m, s, S, dt);
 	const kicking = kick(m, s, S, dt);

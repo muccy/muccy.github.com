@@ -97,8 +97,8 @@ export const THINGS = {
 	/** A letter, sealed. */
 	contact: () => [
 		...carve(-7, 7, 0, 9, 0, 0, (x, y) => {
-			const fold = 8 - Math.round(Math.abs(Math.abs(x) - 7) * .72);
-			return Math.abs(x) + Math.abs(y - 4) <= 2 && Math.max(Math.abs(x), Math.abs(y - 4)) < 2 ? "R" : y === fold ? "P" : y > fold ? "C" : "W";
+			const fold = 8 - Math.round((7 - Math.abs(x)) * .72);
+			return Math.abs(x) + Math.abs(y - 4) <= 2 && Math.max(Math.abs(x), Math.abs(y - 4)) < 2 ? "R" : y >= fold ? "P" : "W";
 		}),
 		...carve(-7, 7, 0, 9, -1, -1, (x, y) => (Math.abs(x) > 5 || y > 7 || y < 2) && "W"),
 	],

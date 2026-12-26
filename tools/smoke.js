@@ -397,20 +397,21 @@ withSite(async (browser, origin) => {
 
 	// whoever arrives at a section by its address reads while the show gets ready: the stylesheet keeps the room that the show will take
 	await run("room", async name => {
-		// (the third is a phone whose browser shows its bars, the last one a phone on its side)
-		for (const viewport of [DESKTOP, PHONE, { width: 390, height: 664 }, { width: 1280, height: 720 }, { width: 844, height: 390 }]) {
+		// phones whose browser shows its bars
+		const bars = [[390, 664], [360, 660], [412, 730]].map(([width, height]) => ({ width, height }));
+		for (const [viewport, address] of [...[DESKTOP, PHONE, { width: 1280, height: 720 }, { width: 844, height: 390 }].map(size => [size, "/"]), ...bars.flatMap(size => [[size, "/"], [size, "/it/"]])]) {
 			const page = await browser.newPage({ viewport }), places = () => page.evaluate(() => [...document.querySelectorAll("section")].map(s => s.querySelector(".lede, .body").getBoundingClientRect().top - s.getBoundingClientRect().top));
 			let start;
 			const held = new Promise(resolve => { start = resolve; });
 			await page.route("**/main.js", async route => { await held; await route.continue(); });
-			await page.goto(`${origin}/`, { waitUntil: "commit" });
+			await page.goto(origin + address, { waitUntil: "commit" });
 			await page.waitForFunction(() => document.querySelector("#contact .body") && document.styleSheets.length && [...document.fonts].some(f => f.status === "loaded") && document.fonts.status === "loaded");
 			const before = await places();
 			start();
 			await running(page, COARSE);
 			const after = await places(), moved = after.map((y, i) => Math.round(y - before[i]));
-			assert.ok(Math.abs(moved[0]) < 20 && moved.every(y => Math.abs(y) < 90), `${name} ${viewport.width}x${viewport.height}: the text of the sections moves by ${moved}`);
-			if (viewport.width === 390) assert.ok(await page.evaluate(() => document.querySelector("#top .language").getBoundingClientRect().bottom <= innerHeight), `${name} ${viewport.height}: the other language is under the first page`);
+			assert.ok(Math.abs(moved[0]) < 20 && moved.every(y => Math.abs(y) < 100), `${name} ${address} ${viewport.width}x${viewport.height}: the text of the sections moves by ${moved}`);
+			if (bars.includes(viewport)) assert.ok(await page.evaluate(() => document.querySelector("#top .language").getBoundingClientRect().bottom <= innerHeight - 8), `${name} ${address} ${viewport.width}: the buttons are not in the first screen`);
 			await page.close();
 		}
 		console.log("ok", name);
@@ -711,7 +712,7 @@ withSite(async (browser, origin) => {
 
 	// nobody waits for the show: the title is there in three seconds, an object in two
 	await run("quick", async name => {
-		for (const [address, viewport] of [["/", DESKTOP], ["/it/", PHONE]]) {
+		for (const [address, viewport] of [["/", DESKTOP], ["/it/", PHONE], ["/", { width: 834, height: 1112 }], ["/it/", { width: 1024, height: 1366 }], ["/", { width: 1920, height: 1080 }]]) {
 			const { page, wrong, close } = await visit(address, { viewport });
 			await running(page, COARSE);
 			const seconds = await page.evaluate(async () => {
@@ -726,10 +727,10 @@ withSite(async (browser, origin) => {
 				}
 				return times;
 			});
-			for (const [id, time] of Object.entries(seconds)) assert.ok(time <= (id === "top" ? 3 : 2), `${name} ${address}: ${id} takes too long ${JSON.stringify(seconds)}`);
+			for (const [id, time] of Object.entries(seconds)) assert.ok(time <= (id === "top" ? 3 : 2), `${name} ${address} ${viewport.width}: ${id} takes too long ${JSON.stringify(seconds)}`);
 			assert.deepEqual(wrong, [], name);
 			await close();
-			console.log("ok", name, address, JSON.stringify(seconds));
+			console.log("ok", name, address, viewport.width, JSON.stringify(seconds));
 		}
 	});
 

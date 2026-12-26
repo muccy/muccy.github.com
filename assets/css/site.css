@@ -98,9 +98,10 @@ form button:active { background: var(--ink); color: #fff; }
 .round[aria-pressed=true] .waves { display: inline; }
 .motion:not(.stopped) .play, .motion.stopped .pause { display: none; }
 /* The same buttons, once the first page has scrolled away */
-.dock { position: fixed; right: var(--gutter); bottom: 18px; z-index: 9; display: flex; gap: 8px; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
-.dock:is(.on, :has(:focus-visible)) { opacity: 1; visibility: visible; }
-@media (hover: hover) { .dock:hover { opacity: 1; visibility: visible; } }
+.dock { position: fixed; right: var(--gutter); bottom: 18px; z-index: 9; display: flex; gap: 8px; opacity: 0; pointer-events: none; transition: opacity .25s; }
+/* (hidden, it can still be reached with the keyboard, which shows it) */
+.dock:is(.on, :has(:focus-visible)) { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { .dock:hover { opacity: 1; pointer-events: auto; } }
 
 @media (min-width: 1000px), (min-width: 700px) and (max-height: 520px) {
 	/* the team works on the right (util.js has the same condition), the text stands on the left between the title and the floor */
@@ -188,8 +189,9 @@ form button:active { background: var(--ink); color: #fff; }
 	.status { text-align: left; }
 }
 /* The room that the show will take for title and object, before it measures them (setTitle in stage.js): whoever arrives at a section by its address finds the text where it stays */
-.js .job h2 { height: calc(38vh + 4px); margin-bottom: calc(clamp(42px, 8.4vh, 78px) * 1.87 + 10px); }
-.js .job h2:has(span + span):not([data-wide]), .js #contact h2 { height: calc(45vh + 4px); }
+.js .job h2 { height: min(38vh + 4px, 41vw, 549px); margin-bottom: calc(clamp(42px, 8.4vh, 78px) * 1.87 + 10px); }
+.js .job h2:has(span + span):not([data-wide]) { height: min(45vh + 4px, 41vw, 549px); }
+.js #contact h2 { height: calc(45vh + 4px); }
 /* one column, and the object under its title instead of beside it (util.js has the same condition) */
 @media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
 	:root { --floor: 84px; }
@@ -203,7 +205,7 @@ form button:active { background: var(--ink); color: #fff; }
 	:is(.lede, .story, .points li, .facts dd) { text-wrap: wrap; }
 	.more > span { flex-basis: 100%; }
 	.js .job h2, .js .job h2:has(span + span):not([data-wide]), .js #contact h2 { height: calc(31vh + 16px + 27vw); }
-	.js #top h1 { height: calc(16px + 39vw + clamp(122px, 41vh - 152px, 23vh)); margin-bottom: 72px; }
+	.js #top h1 { height: calc(16px + 39vw + clamp(108px, 41vh - 152px, 23vh)); margin-bottom: 72px; }
 	.points { grid-template-columns: 1fr; gap: 18px; }
 	.facts { grid-template-columns: 1fr; gap: 18px; }
 	#good .facts > div { grid-column: auto; }
@@ -213,10 +215,11 @@ form button:active { background: var(--ink); color: #fff; }
 }
 
 /* a phone whose browser keeps its bars: the first page still ends with its buttons */
-@media (max-width: 480px) and (max-height: 720px) {
+@media (max-width: 480px) and (max-height: 760px) {
 	header { padding-block: 16px; }
 	.js #top h1 { margin-top: 0; }
 	.js .low { gap: 12px; padding-bottom: 12px; }
+	.js .lede { font-size: 1rem; line-height: 1.42; }
 }
 
 /* While the show runs: the titles stay in the page, for readers and robots, under the ones it draws */
