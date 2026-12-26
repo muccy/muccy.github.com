@@ -37,7 +37,7 @@ const patch = (x, y, z) => {
 export const SCREEN = { x: -4, y: 3, wide: 9, high: 6 };
 export const BARS = "WWYBTGPRR";
 
-export const THINGS = {
+const THINGS = {
 	/** A hamburger. */
 	imagonist: () => shell([
 		...turned([4.6], () => "O"), ...turned([4.6], (x, _, z) => (x + z) % 5 || z < 3 ? "M" : "Y", 0, 1),
@@ -103,6 +103,9 @@ export const THINGS = {
 		...carve(-7, 7, 0, 9, -1, -1, (x, y) => (Math.abs(x) > 5 || y > 7 || y < 2) && "W"),
 	],
 };
+const carved = {};
+/** The cubes of a section's object: carved once, since every layout asks for them more than once. Not to be changed. */
+export const cellsOf = id => carved[id] ??= THINGS[id]();
 /** How tall an object is drawn, as a share of its real height: seen from above everything gets taller, and a ball would look like an egg. */
 export const LOW = { tmw: .8 };
 /** How far each object is turned, so its solid sides show. */

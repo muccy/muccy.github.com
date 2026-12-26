@@ -2,7 +2,7 @@
 import { $, CENTRED, calm, clamp, narrow, wide } from "./util.js";
 import { gl } from "./gpu.js";
 import { balance, fit, typeset } from "./glyphs.js";
-import { AROUND, COLOURS, HALF, LOW, THINGS, TURNED, range } from "./things.js";
+import { AROUND, COLOURS, HALF, LOW, TURNED, cellsOf, range } from "./things.js";
 import { DISTANCE, EYE, TEAM, crewOf, hero, release, sections, team, world } from "./world.js";
 import { moveObject } from "./acts.js";
 
@@ -132,7 +132,7 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 export const turn = s => TURNED[s.id] + (calm ? 0 : (s.id === "contact" ? .07 : .16) * Math.sin(world.time * .45 + s.n));
 /** How big the object is as it stands there turned, in cells. */
 function shapeOf(s) {
-	const cells = THINGS[s.id](), most = i => Math.max(...cells.map(cell => Math.abs(cell[i]))) + .5;
+	const cells = cellsOf(s.id), most = i => Math.max(...cells.map(cell => Math.abs(cell[i]))) + .5;
 	const X = most(0), Z = most(2), high = Math.max(...cells.map(cell => cell[1])) + 1, c = Math.cos(TURNED[s.id]), n = Math.abs(Math.sin(TURNED[s.id]));
 	const wide = 2 * (X * c + Z * n), deep = X * n + Z * c;
 	// seen from above, what is deep is tall as well: a flat object that is very deep would leave no room for its leap
@@ -166,7 +166,7 @@ function intoPieces(cubes, side) {
 }
 /** Gives every cube of the section's object its place, bottom row first. */
 function setThing(s) {
-	const { stage } = s, cells = THINGS[s.id](), was = s.cubes, { wide, deep, high, tall } = shapeOf(s), width = stage.x1 - stage.x0;
+	const { stage } = s, cells = cellsOf(s.id), was = s.cubes, { wide, deep, high, tall } = shapeOf(s), width = stage.x1 - stage.x0;
 	const unit = Math.min(unitFor(s, width), stage.height * FILL / tall);
 	const middle = (stage.x0 + stage.x1) / 2;
 	stage.cx = clamp(middle + stage.side * wide * unit * .1, stage.x0 + wide * unit / 2, stage.x1 - wide * unit / 2);
@@ -244,7 +244,7 @@ function placeCaption(s) {
 }
 /** What a title says and how it breaks, from the page. */
 function linesOf(s) {
-	const { dataset } = s.title, other = narrow() ? dataset.narrow : dataset.wide;
+	const { dataset } = s.title, other = innerWidth < CENTRED ? dataset.narrow : !narrow() && dataset.wide;
 	return other ? other.split("|") : [...s.title.children].map(line => line.textContent.trim());
 }
 function canvasFor(s) {

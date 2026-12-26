@@ -145,7 +145,7 @@ form button:active { background: var(--ink); color: #fff; }
 #good .facts > div { grid-column: span 2; }
 #background .facts { font-size: clamp(1.0625rem, 1.4vw, 1.375rem); }
 
-.mail { grid-column: 1 / 13; justify-self: start; font-weight: 800; font-size: clamp(22px, 7.4vw, min(40px + 3.2vw, 96px)); line-height: 1; letter-spacing: -.03em; text-decoration-thickness: .045em; text-underline-offset: .235em; text-decoration-skip-ink: none; padding-bottom: .12em; }
+.mail { grid-column: 1 / 13; justify-self: start; font-weight: 800; font-size: clamp(22px, 7.4vw, min(40px + 3.2vw, 96px)); line-height: 1; letter-spacing: -.03em; text-decoration-thickness: .045em; text-underline-offset: .235em; text-decoration-skip-ink: none; padding-bottom: .12em; overflow-wrap: anywhere; }
 .more { grid-column: 1 / 13; display: flex; flex-wrap: wrap; gap: 8px 28px; font-weight: 650; }
 .more > span { font-weight: 500; }
 
@@ -244,7 +244,8 @@ html:not(.js) :is(h1, h2) { margin-bottom: clamp(40px, 9vh, 90px); }
 @supports (color: color-mix(in srgb, red, red)) {
 	html:not(.js) section { background: radial-gradient(110% 90% at 32% 100%, color-mix(in srgb, var(--sky, transparent), #fff 62%), transparent), var(--sky, var(--bold, var(--gloss))); }
 }
-html:not(.js) :is(h1, h2) span { width: fit-content; padding-bottom: .12em; margin-bottom: -.12em; color: var(--bold-letters, #b0062a); }
+/* (a line may break again when the reader wants more air between the letters) */
+html:not(.js) :is(h1, h2) span { width: fit-content; white-space: normal; padding-bottom: .12em; margin-bottom: -.12em; color: var(--bold-letters, #b0062a); }
 html:not(.js) section:is(#top, #imagonist, #tannico, #good, #background, #contact) :is(h1, h2) span { background: linear-gradient(90deg, var(--glass), var(--glass-end)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 html:not(.js) { --still: min(40vh, 24vw, 340px); }
 html:not(.js) h1 { line-height: 1; }
@@ -258,9 +259,7 @@ html:not(.js) .lede { max-width: min(34em, 46%); }
 #top .still { inset: auto var(--gutter) clamp(30px, 6vh, 60px) auto; height: min(41vh, 34vw, 420px); }
 /* a title of one line stands beside its object, a little below the middle, not at its foot */
 @media (min-width: 901px), (min-width: 761px) and (orientation: landscape) {
-	/* (a short name does not need its two lines here: data-wide, as in the show) */
-	html:not(.js) #ds h2 span { display: inline; }
-	html:not(.js) .job h2:is(:not(:has(span + span)), #ds *) { --down: max(0px, (var(--still) - 1em) / 3); padding-top: max(66px, var(--still) + 80px - .9em - clamp(40px, 9vh, 90px) - var(--down)); margin-bottom: calc(clamp(40px, 9vh, 90px) + var(--down)); }
+	html:not(.js) .job h2:not(:has(span + span)) { --down: max(0px, (var(--still) - 1em) / 3); padding-top: max(66px, var(--still) + 80px - .9em - clamp(40px, 9vh, 90px) - var(--down)); margin-bottom: calc(clamp(40px, 9vh, 90px) + var(--down)); }
 }
 @media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
 	html:not(.js) .lede { max-width: 58ch; }

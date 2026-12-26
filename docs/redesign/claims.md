@@ -52,6 +52,7 @@ Where each visible fact comes from. Order of authority: CONTEXT.md and ADR-0001,
 | `word_label` | Give the team a word to build | Dai al team una parola da costruire | Interface text |
 | `word_hint` | Give them a word | Dai loro una parola | Interface text |
 | `word_go` | Build it | Costruisci | Interface text |
+| `buttons_label` | Page controls | Comandi della pagina | Interface text |
 | `sound_label` | Sound | Suono | Interface text |
 | `say_era` | Apps in {n} looked like this. | Nel {n} le app erano così. | Interface text |
 | `say_era_from` | From {n}, apps looked like this. | Dal {n} le app erano così. | Interface text |

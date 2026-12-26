@@ -161,6 +161,10 @@ withSite(async (browser, origin) => {
 			for (const image of await page.locator("img.still").all()) await image.scrollIntoViewIfNeeded();
 			await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
 		}
+		assert.ok(await page.locator("#contact").evaluate(el => el.offsetHeight <= innerHeight), `${name}: the title and the mail address are not in one screen`);
+		// (whoever reads better with more air between the letters: WCAG 1.4.12)
+		await page.evaluate(() => { document.head.append(Object.assign(document.createElement("style"), { textContent: "* { letter-spacing: .12em !important; word-spacing: .16em !important; }" })); });
+		assert.ok(await fits(page), `${name}: wider than the window once the letters are spaced`);
 		await close();
 		console.log("ok", name);
 		return wrong;

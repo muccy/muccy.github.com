@@ -180,11 +180,11 @@
       "id": "ds",
       "org": "DS Group",
       "lines": [
+        "DS Group"
+      ],
+      "lines_narrow": [
         "DS",
         "Group"
-      ],
-      "lines_wide": [
-        "DS Group"
       ],
       "from": 2008.67,
       "to": 2009.25,

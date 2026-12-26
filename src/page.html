@@ -103,11 +103,12 @@
 	<p class="more" data-t="more"><span>{{contact_body}}</span> <a href="https://www.linkedin.com/in/muccy/">{{contact_linkedin}}</a> <a href="https://medium.com/@muccy">{{contact_medium}}</a> <a href="https://github.com/muccy">{{contact_github}}</a></p>
 </div>
 </section>
-</main>
-<p class="told" role="status"></p>
-<div class="dock">
+<div class="dock" role="group" aria-labelledby="dock">
+	<span id="dock" data-t="dock" hidden>{{buttons_label}}</span>
 	{{buttons}}
 </div>
+</main>
+<p class="told" role="status"></p>
 <script type="application/json" id="say" data-t="say">{{say}}</script>
 <script type="application/ld+json" data-t="jsonld">
 {{jsonld}}
