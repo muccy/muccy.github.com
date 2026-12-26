@@ -45,6 +45,8 @@ body {
 a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1.5px; }
 :is(a, button, input):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 8px; }
 .nb { white-space: nowrap; }
+/* an Italian preposition stays with its word where the lines are long enough not to end early for it */
+@media (min-width: 1000px) { .near { white-space: nowrap; } }
 /* over something that answers to a hand (hands.js) */
 .over section > canvas { cursor: pointer; }
 .told { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -82,6 +84,10 @@ form { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 22px;
 input { width: 9.5em; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; font-size: 1.25rem; outline-offset: 6px; }
 input::placeholder { color: color-mix(in srgb, var(--ink) 62%, transparent); opacity: 1; font-weight: 600; }
 button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font: inherit; white-space: nowrap; cursor: pointer; }
+/* the toy speaks lower than the ways to get in touch */
+form button { background: #dcd2fd; color: var(--ink); transition: background .15s, color .15s; }
+form button:active { background: var(--ink); color: #fff; }
+@media (hover: hover) { form button:hover { background: var(--ink); color: #fff; } }
 .buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; }
 .status { min-height: 1.45em; margin-right: 6px; text-align: right; font-variant-numeric: tabular-nums; }
 .round { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border-radius: 99px; background: var(--card); color: var(--ink); transition: background .15s, color .15s, box-shadow .15s; }
@@ -184,7 +190,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 }
 /* The room that the show will take for title and object, before it measures them (setTitle in stage.js): whoever arrives at a section by its address finds the text where it stays */
 .js .job h2 { height: calc(38vh + 4px); margin-bottom: calc(clamp(42px, 8.4vh, 78px) * 1.87 + 10px); }
-.js .job h2:has(span + span) { height: calc(45vh + 4px); }
+.js .job h2:has(span + span):not([data-wide]), .js #contact h2 { height: calc(45vh + 4px); }
 /* one column, and the object under its title instead of beside it (util.js has the same condition) */
 @media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
 	:root { --floor: 84px; }
@@ -197,7 +203,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	/* on a short line "pretty" leaves gaps worse than what it mends */
 	:is(.lede, .story, .points li, .facts dd) { text-wrap: wrap; }
 	.more span { flex-basis: 100%; }
-	.js .job h2, .js .job h2:has(span + span) { height: calc(31vh + 16px + 27vw); }
+	.js .job h2, .js .job h2:has(span + span):not([data-wide]), .js #contact h2 { height: calc(31vh + 16px + 27vw); }
 	.points { grid-template-columns: 1fr; gap: 18px; }
 	.facts { grid-template-columns: 1fr; gap: 18px; }
 	#good .facts > div { grid-column: auto; }

@@ -183,6 +183,9 @@
         "DS",
         "Group"
       ],
+      "lines_wide": [
+        "DS Group"
+      ],
       "from": 2008.67,
       "to": 2009.25,
       "role": {

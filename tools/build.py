@@ -115,7 +115,7 @@ def typeset(text, lang):
     # A month stays with its year
     text = re.sub(rf"\b({MONTHS}) (?=\d{{4}})", "\\1\u00a0", text, flags=re.I)
     # Names, titles and terms stay whole (a company name may break like any phrase)
-    text = re.sub(r"\b(Tech Lead|Frontend Tech Leader|Head of iOS Development|Marco Muccinelli)\b",
+    text = re.sub(r"\b(Tech Lead|code review|Frontend Tech Leader|Head of iOS Development|Marco Muccinelli)\b",
                   lambda m: f'<span class="nb">{m.group(1)}</span>', text)
     # ...and a short function word stays with the word after it, so no line ends on "the" or "il"
     if lang == "en":
@@ -128,6 +128,8 @@ def typeset(text, lang):
         text = re.sub(r"(?<![^\s\u00a0])(di|su|dal) (?=\d|iOS\b)", "\\1\u00a0", text)
         # (and a one-letter word always: a stranded "e" is worse than a short block)
         text = re.sub(r"(?<=\s)([ieaèo]) ", "\\1\u00a0", text)
+        # (the other prepositions where a line is long enough: site.css)
+        text = re.sub(r"(?<![^\s\u00a0])((?:di|da|dal|su|per|ne) [\w’]+)(?![\w’])", r'<span class="near">\1</span>', text)
     # A sentence never ends a line on its first short word ("…sostengono. Mi")
     text = re.sub(r"(?<=[.:;] )(\w{1,2}) ", "\\1\u00a0", text)
     # A paragraph never ends on a line with one short word
@@ -163,6 +165,9 @@ def spaced(name, lines):
 def heading(key, lines, narrow=None, wide=None):
     """An h2 that the show redraws; data-narrow is how it breaks on a phone, data-wide on a wide screen, when that differs."""
     attribute = "".join(f' data-{name}="{html.escape("|".join(other))}"' for name, other in (("narrow", narrow), ("wide", wide)) if other)
+    # one word on two lines is still one word to who listens
+    if len(lines) > 1 and not lines[0].endswith(" "):
+        attribute += f' aria-label="{html.escape("".join(lines))}"'
     return f'<h2 data-t="{key}"{attribute}>{title_lines(lines)}</h2>'
 
 

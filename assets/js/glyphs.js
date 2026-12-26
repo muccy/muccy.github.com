@@ -10,7 +10,11 @@ const leading = lines => lines.slice(0, -1).some(line => /[gjpqyQ,]/.test(line))
 export const fontOf = (size, face) => `${size}px "${face}"`;
 
 /** The hook of an f would touch the dot after it once both are solid: room for each such pair, in letter sizes. */
-const HOOK = .025, hooks = text => (text.match(/f(?=[ij])/g) || []).length * HOOK;
+const HOOK = .025;
+/** The narrowest letters are solid and close: some air after each, in letter sizes. */
+const AIR = { "Black 25": .016 };
+/** What a text gets besides its own width. */
+const extra = (text, face) => (text.match(/f(?=[ij])/g) || []).length * HOOK + (text.length - 1) * (AIR[face] || 0);
 
 /** The lines of a title share one letter width and one size: the cut that covers the most of the box, and no bigger than "most"; ink is the area it covers. */
 export function fit(lines, width, height, { most = Infinity, tight = false } = {}) {
@@ -18,7 +22,7 @@ export function fit(lines, width, height, { most = Infinity, tight = false } = {
 	// in the narrowest cut only light tells the letters apart: it is for the first title on phones, which would otherwise be low
 	for (const face of tight && narrow() ? FACES : FACES.slice(0, -1)) {
 		ruler.font = fontOf(100, face);
-		const widths = lines.map(line => ruler.measureText(line).width + hooks(line) * 100), longest = Math.max(...widths);
+		const widths = lines.map(line => ruler.measureText(line).width + extra(line, face) * 100), longest = Math.max(...widths);
 		const size = Math.min(width / longest * 100, height / lines.length / leading(lines), most);
 		const ink = size * size * widths.reduce((a, b) => a + b);
 		if (!best || ink > best.ink * 1.02) best = { face, size, ink };
@@ -46,7 +50,7 @@ export function typeset(lines, width, height, left, top, limits) {
 		const base = top + size * (row * step + .74), start = left + ruler.measureText(line[0]).actualBoundingBoxLeft;
 		[...line].forEach((char, i, chars) => {
 			if (char === " ") return;
-			const m = ruler.measureText(char), so = chars.slice(0, i + 1).join(""), x = start + ruler.measureText(so).width - m.width + hooks(so) * size;
+			const m = ruler.measureText(char), so = chars.slice(0, i + 1).join(""), x = start + ruler.measureText(so).width - m.width + extra(so, face) * size;
 			const x0 = x - m.actualBoundingBoxLeft, x1 = x + m.actualBoundingBoxRight, y0 = base - m.actualBoundingBoxAscent, y1 = base + m.actualBoundingBoxDescent;
 			letters.push({
 				char, face, size, pad, row,
