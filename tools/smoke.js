@@ -371,6 +371,32 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	});
 
+	// the browser scrolls before the show can draw: what comes next is ready, and what is not leaves the page as it is under it
+	await run("ahead", async name => {
+		const { page, wrong, close } = await visit("/", { viewport: PHONE });
+		await running(page, COARSE);
+		await page.evaluate(async () => { const { world, sections } = await import("/assets/js/world.js"); while (!sections.every(s => s.sharp && !s.cutting)) await new Promise(done => setTimeout(done, 30)); world.paused = true; });
+		const seen = await page.evaluate(async () => {
+			const { sections } = await import("/assets/js/world.js"), { step } = await import("/assets/js/show.js"), { paint } = await import("/assets/js/paint.js");
+			const s = sections[2], { offsetTop, offsetHeight } = s.el, seen = {};
+			const go = (what, top) => {
+				scrollTo({ top, behavior: "instant" });
+				for (let i = 0; i < 3; i++) { step(1 / 60); paint(); }
+				seen[what] = [s.canvas.width > 0, getComputedStyle(s.canvas).display !== "none", getComputedStyle(s.title).color !== "rgba(0, 0, 0, 0)"];
+			};
+			go("coming", offsetTop - innerHeight - 10);
+			go("read", offsetTop);
+			go("left", document.documentElement.scrollHeight);
+			go("coming back", offsetTop + offsetHeight + 10);
+			return seen;
+		});
+		const drawn = [true, true, false];
+		assert.deepEqual(seen, { coming: drawn, read: drawn, left: [false, false, true], "coming back": drawn }, name);
+		assert.deepEqual(wrong, [], name);
+		await close();
+		console.log("ok", name);
+	});
+
 	/** How far the last line to read is from the top of the window. */
 	const reading = page => page.evaluate(() => document.querySelector("#contact .body").getBoundingClientRect().top);
 	await run("place", async name => {

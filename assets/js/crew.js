@@ -1,5 +1,5 @@
 // What the fifteen do. A worker is always in one state ("st"); each job below moves it on and says where to go: [x or null, z, haste].
-import { calm, clamp, ease, mix, narrow, random, toward, wide } from "./util.js";
+import { CENTRED, calm, clamp, ease, mix, narrow, random, toward, wide } from "./util.js";
 import { noise } from "./sound.js";
 import { TEAM, crewOf, hand, inRoom, near, release, team, world } from "./world.js";
 import { FRONT, formationOf, leadPlace, placeOf } from "./stage.js";
@@ -120,8 +120,8 @@ function hoist(m, s, S, lean, dt) {
 /* ---------- a job's object ---------- */
 
 const ready = (b, st) => b.st === st && !b.by && (st === "spec" || b.rest > .22);
-/** As many build as can come and go without getting in each other's way, the lead among them. */
-const builds = m => m.lead || m.i < 10;
+/** As many build as can come and go without getting in each other's way (fewer where they are big beside the object), the lead among them. */
+const builds = m => m.lead || m.i < (innerWidth < CENTRED ? 7 : 10);
 /** The most cubes of a pile picked up from the floor. */
 const PILE = 16;
 /** An armful for one trip: a pile of loose ones that lie near each other first, then the next piece of the object. */

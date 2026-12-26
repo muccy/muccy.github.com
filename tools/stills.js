@@ -3,7 +3,7 @@
 const fs = require("node:fs"), path = require("node:path");
 const { ROOT, running, withSite } = require("./browser.js");
 
-/** In the page: each section's object, or the team, cut out of its background. */
+/** In the page: each section's object, or the team, with its shadow, cut out of its background. */
 async function shoot() {
 	const { gl, canvas } = await import("/assets/js/gpu.js"), { compose } = await import("/assets/js/paint.js"), { sections } = await import("/assets/js/world.js");
 	const MARGIN = 4, images = {};

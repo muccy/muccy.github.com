@@ -85,10 +85,8 @@ function thing(s, at, bare, eye) {
 		// under a title the act passes behind the letters, never over them
 		front = s.act !== null && !s.stage.beside ? -1 : s.stage.z + s.stage.radius;
 	fill(s);
-	if (!bare) {
-		const r = Math.max(s.stage.radius, s.stage.half) * 1.3, high = s.stage.high * 1.1 + Math.max(0, s.floor - origin[1]);
-		put(around([[-r, 0], [r, 0], [-r, high], [r, high]].flatMap(([x, h]) => SIDES.map(j => at(origin[0] + x + FALL_X * h, s.floor, origin[2] + j * r + FALL_Z * h))), 10), [...origin, KIND.OBJECT_ON_FLOOR], UPRIGHT);
-	}
+	const reach = Math.max(s.stage.radius, s.stage.half) * 1.3, high = s.stage.high * 1.1 + Math.max(0, s.floor - origin[1]);
+	put(around([[-reach, 0], [reach, 0], [-reach, high], [reach, high]].flatMap(([x, h]) => SIDES.map(j => at(origin[0] + x + FALL_X * h, s.floor, origin[2] + j * reach + FALL_Z * h))), 10), [...origin, KIND.OBJECT_ON_FLOOR], UPRIGHT);
 	const depth = place => ({ front, order: -Math.hypot(...place.map((v, i) => v - eye[i])) });
 	for (const b of s.cubes) {
 		const place = seat(s, b), home = b.st === "set";
@@ -115,7 +113,7 @@ const NOWHERE = [0, 1e6, 0];
 const sizeOf = (s, D) => [Math.round(s.w * D), Math.round(s.height * D)];
 /**
  * Leaves the picture on the graphics card's canvas and returns its size in pixels.
- * rows: the only pixel rows to draw. bare: only the object and the team, without ground, letters and shadows (tools/stills.js).
+ * rows: the only pixel rows to draw. bare: only the object and the team with the shadows under them, without ground and letters (tools/stills.js).
  */
 export function compose(s, D, { rows, bare = false } = {}) {
 	const [width, height] = sizeOf(s, D), { eye, at } = projection(s), S = s.unit, scene = [];
@@ -128,7 +126,7 @@ export function compose(s, D, { rows, bare = false } = {}) {
 	}
 	const crew = team.filter(m => m.sec === s && m.x > -S && m.x < s.w + S);
 	if (s.cubes.length) scene.push(...thing(s, at, bare, eye));
-	if (!bare) for (const m of crew) if (!(m.st === "on" && m.level) && !m.seat) shade(s, m.x, s.floor + m.y, m.z, S * .62 * (1 - m.y * .012), S, at);
+	for (const m of crew) if (!(m.st === "on" && m.level) && !m.seat) shade(s, m.x, s.floor + m.y, m.z, S * .62 * (1 - m.y * .012), S, at);
 	for (const f of shreds) if (f.s === s) scene.push(...crumbs(f, at));
 	for (const m of crew) scene.push(worker(s, m, at));
 	scene.sort((a, b) => a.z - b.z || a.order - b.order);
@@ -141,9 +139,10 @@ export function compose(s, D, { rows, bare = false } = {}) {
 	return [width, height];
 }
 
+const isSize = ({ canvas }, width, height) => canvas.width === width && canvas.height === height;
 /** Gives the section's own canvas this size, if it has another; says whether it had, because then it is blank. */
 export function resize(s, width, height) {
-	if (s.canvas.width === width && s.canvas.height === height) return false;
+	if (isSize(s, width, height)) return false;
 	Object.assign(s.canvas, { width, height });
 	return true;
 }
@@ -156,16 +155,18 @@ let broken;
 /** resting: nothing moves but what is on the stage (quiet in show.js), so the rest of the picture is still good. */
 export function paint(resting = false) {
 	if (broken) throw broken;
+	let ahead = false;
 	for (const s of sections) {
-		// a drawing left far behind gives its memory back; it is made again when it comes near
-		if (s.rect.bottom < -FAR * innerHeight || s.rect.top > (1 + FAR) * innerHeight) resize(s, 0, 0);
-		if (!s.visible) continue;
-		cut(s).catch(error => { broken = error; });
+		if (s.rect.bottom < -FAR * innerHeight || s.rect.top > (1 + FAR) * innerHeight) drop(s);
+		if (s.visible) cut(s).catch(error => { broken = error; });
+		// what comes next is drawn before it is seen, one section for each picture
+		else if (!s.nearby || ahead || s.shownOnce && isSize(s, ...sizeOf(s, density()))) continue;
 		// the plain title stays until its letters can take its place
 		if (!s.shownOnce && (!s.atlas || s.cutting)) continue;
 		const D = density(), [width, height] = sizeOf(s, D), blank = resize(s, width, height) || !s.shownOnce, spare = resting ? 0 : innerHeight * SPARE;
 		const from = blank ? 0 : Math.max(0, Math.floor((-s.rect.top - spare) * D)), to = blank ? height : Math.min(height, Math.ceil((innerHeight - s.rect.top + spare) * D), resting ? Math.ceil(s.end * D) : height);
 		if (from >= to) continue;
+		ahead ||= !s.visible;
 		compose(s, D, { rows: [from, to] });
 		s.pen.drawImage(canvas, 0, canvas.height - height + from, width, to - from, 0, from, width, to - from);
 		reveal(s);
@@ -176,4 +177,10 @@ export function reveal(s) {
 	if (s.shownOnce) return;
 	s.shownOnce = true;
 	s.el.classList.add("drawn");
+}
+/** A drawing left far behind gives its memory back, and the page is as it was under it until it is made again. */
+function drop(s) {
+	resize(s, 0, 0);
+	s.shownOnce = false;
+	s.el.classList.remove("drawn");
 }

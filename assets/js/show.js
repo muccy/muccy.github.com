@@ -71,6 +71,7 @@ function look(dt) {
 	for (const s of sections) {
 		s.rect = s.el.getBoundingClientRect();
 		s.visible = s.rect.bottom > 0 && s.rect.top < innerHeight;
+		s.nearby = s.rect.bottom > -innerHeight && s.rect.top < 2 * innerHeight;
 		const far = s.visible ? Math.abs(s.rect.top + s.floor - 80 - innerHeight * .5) : 1e9;
 		if (far < closest) { closest = far; best = s; }
 		if (s.hero) {
@@ -153,7 +154,7 @@ export function step(dt) {
 	}
 	for (const shred of shreds) shred.t += dt / .4;
 	while (shreds[0]?.t > 1) shreds.shift();
-	for (const s of sections) if (s.cubes.length) { s.yaw = turn(s); moveObject(s, s.visible ? dt : 0, s.yaw); pushApart(s); }
+	for (const s of sections) if (s.cubes.length && s.nearby) { s.yaw = turn(s); moveObject(s, s.visible ? dt : 0, s.yaw); pushApart(s); }
 	finish(active);
 	for (const s of sections) celebrate(s, dt);
 	const text = status();
