@@ -139,6 +139,8 @@ function watch() {
 	document.addEventListener("visibilitychange", () => { forget(); hush(document.hidden); wait(); }, { signal });
 	// the visitor's own choice, made with the button, comes before that of the system
 	matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", ({ matches }) => { if (!hasChosen()) { (matches ? freeze : thaw)(); label(); } }, { signal });
+	// (whoever asks for high contrast wants to read: src/page.html)
+	matchMedia("(forced-colors: active)").addEventListener("change", ({ matches }) => { if (matches) stop(); }, { signal });
 	canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); world.paused = lost = true; wait(); }, { signal });
 	canvas.addEventListener("webglcontextrestored", async () => {
 		lost = false;

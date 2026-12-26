@@ -365,7 +365,8 @@ vec4 brick(vec2 p, int look) {
 		k = low + col * vec3(1., .96, .90) * .66 * sun * smoothstep(-.12, 1., di);
 		float fr = pow(1. - max(dot(n, -rw), 0.), 4.);
 		k += air * fr * .22 * open;
-		k = mix(k, vec3(1), min(1., mirror(reflect(rw, n))) * (look == GLOSS ? .75 : .30) * max(open, 0.) * mix(.35, 1., sun));
+		// (a corner is smaller than a pixel, and would catch the light in specks)
+		k = mix(k, vec3(1), min(1., mirror(reflect(rw, n))) * (1. - b3.x * b3.y * b3.z) * (look == GLOSS ? .75 : .30) * max(open, 0.) * mix(.35, 1., sun));
 		k += ed * .10 * sun * air;
 	}
 	return vec4(mix(k, vec3(1), state.z * .5), 1) * cov;
@@ -403,6 +404,12 @@ int part;
 /** The distance of what is worn alone: the body is so close behind it that the nearest of all never tells. */
 float worn;
 int piece;
+/** The distances of a helmet's dome, crest and brim. */
+vec3 hatParts(vec3 q) {
+	vec3 h = q - vec3(0, .675, -.012);
+	h.yz = mat2(.995, -.10, .10, .995) * h.yz;
+	return vec3(max(ell(h, vec3(.262, .195, .262)), -h.y), max(ell(h, vec3(.055, .222, .285)), -h.y), ell(h - vec3(0, .006, .055), vec3(.292, .026, .325)));
+}
 float wmap(vec3 p) {
 	vec3 q = own(p);
 	float ph = state.w, am = more.x, side = q.x < 0. ? -1. : 1., b;
@@ -422,11 +429,8 @@ float wmap(vec3 p) {
 		f = min(f, ell(q - mix(fo, vec3(.13 * foot, .03 + .05 * sin(ph + foot), .30), extra.w), vec3(.105, .068, .15)));
 	}
 	if (f < b) { b = f; part = BOOT; }
-	vec3 h = q - vec3(0, .675, -.012);
-	h.yz = mat2(.995, -.10, .10, .995) * h.yz;
-	float hat = max(ell(h, vec3(.262, .195, .262)), -h.y);
-	hat = min(hat, max(ell(h, vec3(.055, .222, .285)), -h.y));
-	hat = min(hat, ell(h - vec3(0, .006, .055), vec3(.292, .026, .325)));
+	vec3 h = hatParts(q);
+	float hat = min(h.x, min(h.y, h.z));
 	float scale = size.w * (1. - abs(state.y) * .5) * .92;
 	worn = min(hat, min(gl, f)) * scale;
 	piece = hat < min(gl, f) ? HELMET : gl < f ? GLOVE : BOOT;
@@ -453,6 +457,7 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	int pt = beside < 0 ? part : beside;
 	vec3 q2 = own(q), nw = Turn * n;
 	float px = 1.2 / (size.w * Density);
+	bool glasses = more.w > .5 && more.w < 1.5;
 	vec3 skin = mix(vec3(.15, .31, .90), extra.z > 0. ? vec3(.13, .45, .93) : vec3(.29, .24, .84), abs(extra.z)),
 		 hatc = more.w > 1.5 ? vec3(1., .74, .10) : vec3(.98, .98, 1.);
 	vec3 col = pt == BOOT ? INK : pt == BODY ? skin : pt == HELMET ? hatc : vec3(.98, .98, 1.);
@@ -461,7 +466,8 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 		float sd = q2.x < 0. ? -1. : 1.;
 		vec2 k = q2.xy - vec2(.100 * sd, .530), pu = k - vec2(more.y * .030 - .008 * sd, state.z * .028);
 		// cheeks push the lower edge up in a smile; a closed lid comes down to it, straighter than an open one: an arch over half an eye is a raised eyebrow
-		float cheek = mix(-.13, -.062, extra.y), low = cheek - k.x * k.x * 3.;
+		// (behind glasses they meet in the middle of the lens: lower down the frame would hide it)
+		float cheek = mix(-.13, -.062, extra.y) + (glasses ? .042 * more.z : 0.), low = cheek - k.x * k.x * 3.;
 		float lid = mix(.12, max(cheek, -.088) + .004, more.z) - k.x * k.x * mix(4., 6.7, fall(.5, .16, more.z));
 		float white = (length(k / vec2(.076, .094)) - 1.) * .082, open = max(white, max(k.y - lid, low - k.y));
 		col = mix(col, vec3(.98, .98, 1.), fall(px, -px, open));
@@ -476,7 +482,7 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 		float r = mix(.10, .062, extra.y), sm = abs(length(k - vec2(0, r * .8)) - r) - .0085;
 		if (k.y < r * .8 - r * mix(.86, .45, extra.y)) col = mix(col, INK, fall(px, -px, sm) * .9);
 	}
-	if (more.w > .5 && more.w < 1.5 && q2.z > .05 && pt != GLOVE && pt != HELMET) {
+	if (glasses && q2.z > .05 && pt != GLOVE && pt != HELMET) {
 		vec2 k = vec2(abs(q2.x), q2.y) - vec2(.104, .530);
 		float ring = min(abs(length(k) - .094) - .010, max(abs(k.y - .02) - .009, k.x + .09));
 		col = mix(col, INK, fall(px, -px, ring));
@@ -487,9 +493,13 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	// without shading a white glove would melt into a white helmet
 	if (look == FLAT) return col * (pt == GLOVE ? vec3(.84, .85, .95) : vec3(1));
 	if (look == BOLD) {
-		if (pt == HELMET) di = dot(dome(q2), SUN) * .5 + .5;
-		// (yellow in the shade is orange, not mud, and a white helmet keeps one shape: as dark as the bodies, its brim would come off)
-		return mix(col * (pt == HELMET && more.w > 1.5 ? vec3(.86, .58, .40) : pt == HELMET ? vec3(.74, .77, .90) : vec3(.42, .42, .62)), col, smoothstep(.50, .54, di));
+		// a helmet is told by its crest and its brim, one flat tone each, wherever the sun is
+		if (pt == HELMET) {
+			vec3 h = hatParts(q2);
+			float brim = fall(px, -px, h.z - min(h.x, h.y)), crest = fall(px, -px, h.y - h.x);
+			return col * mix(vec3(1), more.w > 1.5 ? vec3(.93, .74, .50) : vec3(.76, .80, .92), max(brim, crest * .55));
+		}
+		return mix(col * vec3(.42, .42, .62), col, smoothstep(.50, .54, di));
 	}
 	// soft vinyl: the shade is a deeper blue, not a grey one, and the floor sends its colour back up
 	float under = mix(.45, 1., smoothstep(.0, .13, abs(q2.y - .655) + smoothstep(.66 - px, .66 + px, q2.y))), low = mix(.55, 1., smoothstep(.0, .30, q2.y));
@@ -498,10 +508,11 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	vec3 k = mix(shade, col * vec3(1.08, 1.05, 1.), smoothstep(.18, .95, di) * under) * mix(.8, 1., low);
 	k += Sky * max(nw.y, 0.) * .20 * (col == INK ? .25 : 1.);
 	float fr = pow(1. - f, 3.);
-	k += air * fr * (pt == BODY ? .42 : .18);
+	// (no light from behind where the belly meets the boots: a pale thread would part them)
+	k += air * fr * (pt == BODY ? .42 * smoothstep(.12, .24, q2.y) : pt == BOOT ? .05 : .18);
 	if (pt == BODY) k += vec3(.10, .14, .10) * smoothstep(.72, 1., di) * under;
-	// (the glint of an eye is painted, and a second one would veil the pupil)
-	k = mix(k, vec3(1), window(reflect(rw, pt == HELMET ? dome(q2) : nw)) * (pt == EYE || pt == BOOT ? 0. : pt == HELMET ? .75 : .14) * under);
+	// (the window shines on the belly only: on a forehead, cut by the helmet, it is a scratch; the glint of an eye is painted, and a second one would veil the pupil)
+	k = mix(k, vec3(1), window(reflect(rw, pt == HELMET ? dome(q2) : nw)) * (pt == EYE || pt == BOOT ? 0. : pt == HELMET ? .75 : .14 * fall(.50, .40, q2.y)) * under);
 	// so small and dark a thing would show the window as a speck: a soft light is enough to polish it
 	if (pt == BOOT) k += vec3(.30, .28, .38) * smoothstep(.90, 1., dot(nw, normalize(lamp() - rw)));
 	k = mix(k, vec3(1), glow);

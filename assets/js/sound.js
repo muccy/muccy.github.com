@@ -1,6 +1,6 @@
 // Sound, off until the visitor asks for it. What the hands do is a real, short noise from where it happens;
 // notes are only for letters that are touched, and each look has its own timbre.
-import { clamp } from "./util.js";
+import { calm, clamp } from "./util.js";
 import { BOLD, BLUEPRINT, FLAT, GLOSS } from "./looks.js";
 
 const VOICES = 26;
@@ -83,7 +83,7 @@ function play(buffer, volume, rate, out) {
 }
 
 export function noise(kind, x, detail) {
-	if (!on) return;
+	if (!on || calm) return;
 	const now = context.currentTime;
 	if (now < (quietUntil[kind] || 0)) return;
 	quietUntil[kind] = now + GAP[kind] * (.75 + Math.random() * .7);

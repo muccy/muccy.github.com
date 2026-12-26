@@ -184,6 +184,12 @@ withSite(async (browser, origin) => {
 			assert.deepEqual(asked.filter(path => path.startsWith("/assets/js/")), [], name);
 			assert.equal(await page.locator("canvas, .era").count(), 0, `${name}: the show has started anyway`);
 		});
+		// high contrast asked for while the show runs
+		const { page, close } = await visit("/");
+		await running(page);
+		await page.emulateMedia({ forcedColors: "active" });
+		await page.waitForFunction(() => document.documentElement.className === "" && !document.querySelector("canvas")).catch(() => { throw Error(`${name}: the show stays under the forced colours`); });
+		await close();
 	});
 	await run("fallback-no-worker", name => plain(name, "/", {}, page => page.addInitScript(() => {
 		window.Worker = class extends EventTarget { postMessage() { setTimeout(() => this.onerror?.(new Event("error"))); } terminate() {} };
@@ -257,6 +263,7 @@ withSite(async (browser, origin) => {
 			assert.equal((await play(page, stopped ? 3 : 14)).missing, 0, `${name}: something is not in its place`);
 			const now = await state();
 			assert.deepEqual([now.calm, now.sound, now.focused], [stopped, true, true], name);
+			assert.equal(await page.locator(".dock .sound").isDisabled(), stopped, `${name}: the sound button promises what nobody will hear`);
 			assert.ok(Math.abs(now.top - before.top) < 4, `${name}: the reader has lost the place`);
 			await sharp(page, "fascino");
 			await play(page, .1);

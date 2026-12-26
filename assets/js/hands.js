@@ -84,6 +84,8 @@ const buttons = kind => document.querySelectorAll(kind);
 /** Every sound button says whether the sound is on, and every motion button what it does. */
 export function label() {
 	for (const button of buttons(".sound")) {
+		// (a team that stands still makes no noise)
+		button.disabled = calm;
 		button.setAttribute("aria-pressed", isOn());
 		button.title = say(isOn() ? "sound_on" : "sound_off");
 	}
