@@ -625,10 +625,13 @@ withSite(async (browser, origin) => {
 		await goTo(page, "imagonist");
 		await sharp(page, "imagonist");
 		assert.equal((await play(page, 34)).missing, 0, name);
-		const at = await page.evaluate(async () => {
-			const { world } = await import("/assets/js/world.js"), s = world.active, { top } = s.el.getBoundingClientRect();
-			return [s.stage.cx, top + s.floor - s.stage.high / 2];
+		/** The cube nearest to the middle of the object, where it is drawn now: the object turns and leaps. */
+		const middle = () => page.evaluate(async () => {
+			const { world } = await import("/assets/js/world.js"), s = world.active, { top } = s.el.getBoundingClientRect(), far = ({ seen: [x, y] }) => Math.hypot(x - s.stage.cx, y - s.floor + s.stage.high / 2);
+			const [x, y] = s.cubes.reduce((a, b) => far(b) < far(a) ? b : a).seen;
+			return [x, top + y];
 		});
+		const at = await middle();
 		// a finger that scrolls knocks nothing down, one that taps does
 		const finger = await page.context().newCDPSession(page), touch = (type, y) => finger.send("Input.dispatchTouchEvent", { type, touchPoints: y === null ? [] : [{ x: at[0], y }] });
 		await touch("touchStart", at[1]);
@@ -637,13 +640,17 @@ withSite(async (browser, origin) => {
 		assert.equal((await play(page, .1)).missing, 0, `${name}: scrolling knocked the object down`);
 		await goTo(page, "imagonist");
 		assert.equal((await play(page, .1)).missing, 0, name);
-		await page.touchscreen.tap(...at);
+		await page.touchscreen.tap(...await middle());
 		const fallen = async () => (await import("/assets/js/world.js")).world.active.cubes.some(b => b.st === "fall");
 		// the browser may take a while to make a click of it
 		await page.waitForFunction(fallen, null, { timeout: 20000 }).catch(() => { throw Error(`${name}: a tap did nothing`); });
 		// Safari on a phone makes a click only where an element listens, not the window: one that does not bubble must do as well
 		assert.equal((await play(page, 34)).missing, 0, name);
-		await page.evaluate(async ([clientX, clientY]) => (await import("/assets/js/world.js")).world.active.canvas.dispatchEvent(new MouseEvent("click", { clientX, clientY })), at);
+		await page.evaluate(async ([clientX, clientY]) => {
+			const { canvas } = (await import("/assets/js/world.js")).world.active;
+			canvas.dispatchEvent(new PointerEvent("pointerdown", { clientX, clientY, bubbles: true }));
+			canvas.dispatchEvent(new MouseEvent("click", { clientX, clientY }));
+		}, await middle());
 		assert.ok(await page.evaluate(fallen), `${name}: the drawing does not listen to taps itself`);
 		// turned on its side, everybody finds a place again
 		await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
