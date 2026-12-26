@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Proves that tools/build.py finds a forbidden term however it is written. The terms here are invented."""
+"""Proves that tools/build.py finds a forbidden term however it is written (the terms here are invented), and that it keeps lines from ending badly."""
 import unittest
 from unittest import mock
 
@@ -36,6 +36,31 @@ class ForbiddenTerms(unittest.TestCase):
         for text in ("日本", "one two three four five"):
             with self.subTest(text), self.assertRaises(SystemExit):
                 build.new_term(text)
+
+
+NB = "\u00a0"
+TYPESET = {
+    "en": {
+        "I lead a team of 15 people in the field": f"I lead a{NB}team of{NB}15{NB}people in{NB}the{NB}field",
+        "a hands-on Tech Lead since May 2021 & more": f'a{NB}<span class="nb">hands-on</span> <span class="nb">Tech Lead</span> since May{NB}2021 &amp;{NB}more',
+    },
+    "it": {
+        "Seguo la code review e 15 persone": f'Seguo la{NB}<span class="nb">code review</span> e{NB}15{NB}persone',
+        "Articoli su Medium": 'Articoli <span class="near">su Medium</span>',
+        "Mobile dal 2008, prima 2005–2009": f'Mobile dal{NB}2008, prima <span class="nb">2005–2009</span>',
+    },
+}
+
+
+class Typesetting(unittest.TestCase):
+    def test_short_words_figures_and_names_stay_with_the_next_word(self):
+        for lang, pairs in TYPESET.items():
+            for text, expected in pairs.items():
+                with self.subTest(text):
+                    self.assertEqual(build.typeset(text, lang), expected)
+
+    def test_glued_half_lines_break_again(self):
+        self.assertIn(" ", build.loosened(NB.join(("in", "architettura", "e", "la", "direzione"))))
 
 
 if __name__ == "__main__":

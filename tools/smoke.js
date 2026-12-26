@@ -398,8 +398,8 @@ withSite(async (browser, origin) => {
 	// whoever arrives at a section by its address reads while the show gets ready: the stylesheet keeps the room that the show will take
 	await run("room", async name => {
 		// phones whose browser shows its bars
-		const bars = [[390, 664], [360, 660], [412, 730]].map(([width, height]) => ({ width, height }));
-		for (const [viewport, address] of [...[DESKTOP, PHONE, { width: 1280, height: 720 }, { width: 844, height: 390 }].map(size => [size, "/"]), ...bars.flatMap(size => [[size, "/"], [size, "/it/"]])]) {
+		const bars = [[390, 664], [360, 660], [412, 730]].map(([width, height]) => ({ width, height })), narrow = [SMALL, { width: 640, height: 360 }];
+		for (const [viewport, address] of [...[DESKTOP, PHONE, { width: 1280, height: 720 }, { width: 844, height: 390 }].map(size => [size, "/"]), ...[...bars, ...narrow].flatMap(size => [[size, "/"], [size, "/it/"]])]) {
 			const page = await browser.newPage({ viewport }), places = () => page.evaluate(() => [...document.querySelectorAll("section")].map(s => s.querySelector(".lede, .body").getBoundingClientRect().top - s.getBoundingClientRect().top));
 			let start;
 			const held = new Promise(resolve => { start = resolve; });
@@ -411,6 +411,15 @@ withSite(async (browser, origin) => {
 			await running(page, COARSE);
 			const after = await places(), moved = after.map((y, i) => Math.round(y - before[i]));
 			assert.ok(Math.abs(moved[0]) < 20 && moved.every(y => Math.abs(y) < 100), `${name} ${address} ${viewport.width}x${viewport.height}: the text of the sections moves by ${moved}`);
+			assert.ok(await page.evaluate(() => {
+				const field = document.querySelector("form input"), hint = document.createElement("span"), { font, letterSpacing } = getComputedStyle(field, "::placeholder");
+				Object.assign(hint.style, { font, letterSpacing, position: "absolute", whiteSpace: "nowrap" });
+				hint.textContent = field.placeholder;
+				document.body.append(hint);
+				const wide = hint.getBoundingClientRect().width;
+				hint.remove();
+				return wide <= field.clientWidth;
+			}), `${name} ${address} ${viewport.width}: the hint of the word field is cut`);
 			if (bars.includes(viewport)) assert.ok(await page.evaluate(() => document.querySelector("#top .language").getBoundingClientRect().bottom <= innerHeight - 8), `${name} ${address} ${viewport.width}: the buttons are not in the first screen`);
 			await page.close();
 		}

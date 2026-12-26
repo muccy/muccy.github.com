@@ -81,7 +81,8 @@ h1 span, h2 span { display: block; white-space: nowrap; }
 .controls { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; font-weight: 650; }
 form { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 22px; border-radius: 99px; background: var(--card); box-shadow: inset 0 0 0 2px var(--ink); }
 input { width: 9.5em; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; font-size: 1.25rem; outline-offset: 6px; }
-input::placeholder { color: color-mix(in srgb, var(--ink) 62%, transparent); opacity: 1; font-weight: 600; }
+/* (never cut: on the narrowest phones it is smaller than the word that takes its place) */
+input::placeholder { font-size: min(1em, 4.3vw); color: color-mix(in srgb, var(--ink) 62%, transparent); opacity: 1; font-weight: 600; }
 button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font: inherit; white-space: nowrap; cursor: pointer; }
 /* the toy speaks lower than the ways to get in touch */
 form button { background: #dcd2fd; color: var(--ink); transition: background .15s, color .15s; }
@@ -119,7 +120,7 @@ form button:active { background: var(--ink); color: #fff; }
 	header { padding-block: 12px; }
 	.js #top { min-height: 100vh; min-height: 100svh; }
 	.js .lede { max-width: none; font-size: 1rem; }
-	.js .low { gap: 12px; margin-top: 12px; padding-bottom: 14px; width: calc(var(--gutter) + (100% - 2 * var(--gutter)) * .54); }
+	.js .low { gap: 12px; margin-top: .75rem; padding-bottom: 14px; width: calc(var(--gutter) + (100% - 2 * var(--gutter)) * .54); }
 	.js .controls { flex-flow: row wrap; align-items: center; }
 	.js form { min-width: 0; }
 	.js input { flex: none; width: 9.5em; }
@@ -144,7 +145,7 @@ form button:active { background: var(--ink); color: #fff; }
 #good .facts > div { grid-column: span 2; }
 #background .facts { font-size: clamp(1.0625rem, 1.4vw, 1.375rem); }
 
-.mail { grid-column: 1 / 13; justify-self: start; font-weight: 800; font-size: clamp(22px, 7.4vw, min(40px + 3.2vw, 96px)); line-height: 1; letter-spacing: -.03em; text-decoration-thickness: .045em; text-underline-offset: .13em; text-decoration-skip-ink: none; }
+.mail { grid-column: 1 / 13; justify-self: start; font-weight: 800; font-size: clamp(22px, 7.4vw, min(40px + 3.2vw, 96px)); line-height: 1; letter-spacing: -.03em; text-decoration-thickness: .045em; text-underline-offset: .235em; text-decoration-skip-ink: none; padding-bottom: .12em; }
 .more { grid-column: 1 / 13; display: flex; flex-wrap: wrap; gap: 8px 28px; font-weight: 650; }
 .more > span { font-weight: 500; }
 
@@ -197,15 +198,19 @@ form button:active { background: var(--ink); color: #fff; }
 	:root { --floor: 84px; }
 	header { font-size: clamp(.8125rem, 3.72vw, 1.0625rem); }
 	header .wide { display: none; }
+	form button { padding-inline: 1em; }
+	form { gap: 6px; padding-left: 18px; }
 	nav { gap: .8em; }
 	.role, .story { grid-column: 1 / 13; }
+	/* (one column: gaps between twelve would keep it from getting narrow) */
+	.body { column-gap: 0; }
 	/* beside the buttons: the height it leaves is for the title */
 	.js .status { order: 1; flex: 1; min-height: 0; margin: 0 0 0 4px; line-height: 1.25; text-wrap: balance; }
 	/* on a short line "pretty" leaves gaps worse than what it mends */
 	:is(.lede, .story, .points li, .facts dd) { text-wrap: wrap; }
 	.more > span { flex-basis: 100%; }
-	.js .job h2, .js .job h2:has(span + span):not([data-wide]), .js #contact h2 { height: calc(31vh + 16px + 27vw); }
-	.js #top h1 { height: calc(16px + 39vw + clamp(108px, 41vh - 152px, 23vh)); margin-bottom: 72px; }
+	.js .job h2, .js .job h2:has(span + span):not([data-wide]), .js #contact h2 { height: calc(31vh + 16px + min(27vw, 30vh)); }
+	.js #top h1 { height: calc(16px + min(39vw, 30vh) + clamp(108px, 41vh - 152px, 23vh)); margin-bottom: 72px; }
 	.points { grid-template-columns: 1fr; gap: 18px; }
 	.facts { grid-template-columns: 1fr; gap: 18px; }
 	#good .facts > div { grid-column: auto; }
