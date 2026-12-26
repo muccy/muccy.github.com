@@ -88,6 +88,15 @@ function dozing(now) {
 	return now - woken > DOZE;
 }
 
+let ahead = false;
+/** The titles that are not on the screen get their letters cut one after the other, when the page has nothing better to do: also after another language, another size, or a lost card. */
+async function cutAhead() {
+	if (ahead || sections.every(s => s.sharp)) return;
+	ahead = true;
+	for (const s of sections) { await idle(); if (stopped) return; await cut(s); }
+	ahead = false;
+}
+
 let resized = false;
 /** Milliseconds between two pictures while the team only breathes. */
 const REST = 28;
@@ -95,6 +104,7 @@ function run() {
 	let then = performance.now();
 	const loop = now => {
 		if (stopped) return;
+		cutAhead().catch(giveUp);
 		if (world.paused) { then = now; requestAnimationFrame(loop); return; }
 		try {
 			if (dozing(now)) { then = now; requestAnimationFrame(loop); return; }
@@ -178,8 +188,6 @@ async function start() {
 	begin();
 	listenToLanguage();
 	run();
-	// the other sections get their letters cut one after the other, when the page has nothing better to do
-	for (const s of sections) { await idle(); if (stopped) return; await cut(s); }
 }
 // unless the page has already decided for its plain self (src/page.html)
 if (document.documentElement.classList.contains("js")) start().catch(giveUp);

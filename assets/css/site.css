@@ -249,13 +249,15 @@ html:not(.js) .lede { max-width: min(34em, 46%); }
 	body { font-size: 10.5pt; }
 	section > canvas, .controls, .dock, .era, .still, nav { display: none !important; }
 	section, #top { min-height: 0 !important; padding: 10px 0; break-inside: avoid; background: none !important; }
-	header, .low, .job .body { padding: 0 var(--gutter); }
+	header, .low, .job .body, :is(#ds, #good, #background, #contact) .body { padding: 0 var(--gutter); }
 	.js .low, html:not(.js) .low { width: auto; margin: 0; }
 	.js .lede, html:not(.js) .lede { max-width: 58ch; font-size: inherit; line-height: inherit; }
 	:root { background: #fff; }
 	:is(h1, h2) { height: auto !important; overflow: visible !important; line-height: 1.15 !important; margin: 0 0 8px !important; padding-top: 0 !important; font-size: 22pt !important; color: var(--ink) !important; }
 	:is(h1, h2) span { display: inline; background: none !important; color: var(--ink) !important; }
 	.role, .points li { font-size: 13pt; }
+	.role, [data-stage] .role { grid-column: 1 / 5; }
+	.story, [data-stage] .story { grid-column: 5 / 13; max-width: none; }
 	.points, .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; }
 	#good .facts > div { grid-column: auto; }
 	.mail { font-size: 18pt; }

@@ -338,6 +338,8 @@ withSite(async (browser, origin) => {
 			}
 			return { unseen, arrivals: arrivals.size, letters: hero.letters.length };
 		});
+		// the titles further down get their new letters before anybody comes back to them
+		await page.evaluate(async () => { const { sections } = await import("/assets/js/world.js"); while (sections.some(s => !s.sharp || s.cutting)) await new Promise(done => setTimeout(done, 100)); });
 		assert.equal(swelling.unseen, 0, `${name}: letters are blown up unseen`);
 		assert.ok(swelling.arrivals > swelling.letters * .5, `${name}: the letters come all together`);
 		assert.equal((await play(page, 24)).missing, 0, name);
@@ -427,14 +429,15 @@ withSite(async (browser, origin) => {
 				for (let t = 0; t < seconds * 1000; t += ms(world.quality, t)) if (govern(ms(world.quality, t))) return "hopeless";
 				return world.quality;
 			};
-			return [after(10, () => 16), after(30, q => 40 * q * q), after(30, q => Math.ceil(28 * q * q / 16.7) * 16.7), after(30, () => 33), after(30, (q, t) => t < 5000 ? 60 * q : 16), after(60, () => 400), after(60, () => 3000)];
+			return [after(10, () => 16), after(30, q => 40 * q * q), after(30, q => Math.ceil(28 * q * q / 16.7) * 16.7), after(30, () => 33), after(30, (q, t) => t < 5000 ? 60 * q : 16), after(30, (q, t) => (t < 8000 ? 28 : 45) * q * q), after(60, () => 400), after(60, () => 3000)];
 		});
-		const [fast, slower, beats, saving, late, ...hopeless] = seen;
+		const [fast, slower, beats, saving, late, warm, ...hopeless] = seen;
 		assert.equal(fast, 1, name);
 		assert.ok(slower < 1, `${name}: a machine that coarser pictures help stays at ${slower}`);
 		assert.ok(beats < 1, `${name}: a screen that shows pictures at even beats stays at ${beats}`);
 		assert.equal(saving, 1, `${name}: coarser pictures that do not help`);
 		assert.equal(late, 1, `${name}: a machine that was busy only at the beginning stays at ${late}`);
+		assert.ok(warm < .8, `${name}: a machine that slows down later stays at ${warm}`);
 		assert.deepEqual(hopeless, ["hopeless", "hopeless"], name);
 		await close();
 		console.log("ok", name);
@@ -685,6 +688,34 @@ withSite(async (browser, origin) => {
 			await close();
 			console.log("ok", name, address, JSON.stringify(seconds));
 		}
+	});
+
+	await run("kicks", async name => {
+		for (const viewport of [DESKTOP, PHONE]) {
+			const { page, wrong, close } = await visit("/", { viewport });
+			await running(page);
+			await goTo(page, "tmw");
+			await sharp(page, "tmw");
+			assert.equal((await play(page, 34)).missing, 0, name);
+			const met = await page.evaluate(async () => {
+				const { crewOf, world } = await import("/assets/js/world.js"), { step } = await import("/assets/js/show.js"), { SWING, act } = await import("/assets/js/acts.js"), s = world.active, seen = [];
+				while (s.act !== null) step(1 / 60);
+				act(s);
+				for (let before = 0; s.act !== null;) {
+					step(1 / 60);
+					const m = crewOf(s).find(m => m.kick), t = m?.kick.t || 0;
+					// how far the player is from the ball, in workers: aside from its edge, in depth from its middle, and whether it looks that way
+					if (before < SWING && t >= SWING) seen.push([Math.abs(m.x - s.pose.origin[0]) - s.stage.half, m.z - s.stage.z].map(v => +(v / s.unit).toFixed(2)).concat(m.yaw * m.kick.way > .8));
+					before = t;
+				}
+				return seen;
+			});
+			assert.equal(met.length, viewport === PHONE ? 1 : 3, `${name} ${viewport.width}: ${JSON.stringify(met)}`);
+			for (const [aside, deep, turned] of met) assert.ok(aside < .3 && Math.abs(deep) < .5 && turned, `${name} ${viewport.width}: a boot misses the ball ${JSON.stringify(met)}`);
+			assert.deepEqual(wrong, [], name);
+			await close();
+		}
+		console.log("ok", name);
 	});
 
 	await run("seats", async name => {

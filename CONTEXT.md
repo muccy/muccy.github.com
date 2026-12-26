@@ -42,6 +42,18 @@ The short thing an object does once it is built: a rocket takes off, a cork pops
 **Object**:
 What the team builds in cubes beside a section's title, one per section (`things.js`).
 
+**Piece**:
+What one worker carries in and puts in place at once: a few cubes of the object that touch each other (`stage.js`).
+
+**Stage**:
+The room beside or under a title where the object is built and the team works; `stage` in `src/jobs.json` says where.
+
+**Pitch**:
+A stage as wide as the page, where the team plays a match around the football.
+
+**Mark**:
+Where a worker stands or sits once there is nothing left to build (`SCENES` in `crew.js`).
+
 **Look**:
 How app interfaces looked in a period: blueprint, gloss, flat, bold, glass. A job goes only through the looks of its own years.
 _Avoid_: theme, skin, era

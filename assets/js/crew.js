@@ -160,7 +160,7 @@ const SCENES = {
 	// an audience for the television
 	fascino: { sit: [.62, .98], stand: [], front: [-.1, .62], phone: [LEFT, { who: 0, front: -.12 }, { who: 1, front: .62 }] },
 	// two sides, and the lead for referee
-	tmw: { pitch: [-WING, WING, -.79, .79, -.97, .97], phone: [LEFT, { who: 0, at: .7, z: 1.5 }] },
+	tmw: { pitch: [-WING, WING, -.79, .79, -.97, .97], phone: [{ who: LEAD, at: -.55, z: .8 }, { who: 0, at: .7, z: 1.5 }] },
 	blogo: { sit: [.60, .97], stand: [.42, .54], phone: PAIR },
 	// a job done alone
 	spk: { sit: [], stand: [], phone: [LEFT], alone: true },
@@ -208,7 +208,7 @@ function aroundObject(s, me) {
 /** On its side of the pitch, looking at the ball. */
 function onPitch(s, slot, lead) {
 	const { stage } = s, S = s.unit, share = SCENES[s.id].pitch[slot];
-	if (lead) return { x: stage.cx + stage.half + S * .5, z: S * 1.5, watch: stage.cx };
+	if (lead) return { x: stage.cx + stage.half + S * .5, z: S * .8, watch: stage.cx };
 	return share ? { x: stage.cx + stage.pitch * share, z: S * (slot < 2 ? .75 : slot < 4 ? 1.7 : 1.2), watch: stage.cx } : null;
 }
 /** This worker's place at rest, and what is worth looking at from there; null is off the stage. */
@@ -430,7 +430,11 @@ function waving(m) {
 	const front = (world.time % WAVE.every) / WAVE.lasts * (m.sec.w + m.sec.unit * 2) - m.sec.unit;
 	return Math.abs(m.x - front) < m.sec.unit * 1.1;
 }
-const armsUp = (m, S) => m.has.length || waving(m) || ["carry", "toss", "lift", "climb", "tumble", "place"].includes(m.st) || m.y < m.ground - S * .12 || m.st === "on" && m.level >= 4 || m.st === "free" && m.sec.party > 0;
+/** How long everybody cheers once something is built, in seconds. */
+export const PARTY = 1.3;
+/** Nobody raises the arms at the same moment as the next one, nor lowers them. */
+const cheering = ({ i, sec: { party } }) => party > i * 3 % 5 * .1 && party < PARTY - i * 5 % 7 * .06;
+const armsUp = (m, S) => m.has.length || waving(m) || ["carry", "toss", "lift", "climb", "tumble", "place"].includes(m.st) || m.y < m.ground - S * .12 || m.st === "on" && m.level >= 4 || m.st === "free" && cheering(m);
 
 /** Out of a section that is no longer read, and into the one that is. */
 function leave(m, s) {
@@ -472,18 +476,25 @@ function face(m, s, moving, dt) {
 	m.lid += (lid - m.lid) * toward(38, dt);
 }
 
-/** Seconds a kick takes, from the leg drawn back to standing still again. */
-const KICK = .75;
-/** A kick at the object: a step back with the leg behind, the boot swung through, and a step after it. */
+/** Seconds a kick takes, from the first step to standing still again, and for how many of them the eyes and the leg follow the ball. */
+const KICK = 1.15, FOLLOW = .7;
+/** A kick at the object: up to it with the leg behind, the boot swung through, and back to one's mark without losing sight of it. Says whether it is still on. */
 function kick(m, s, S, dt) {
-	if (m.st !== "free" || !m.mark || m.kick > KICK) { m.kick = null; return; }
-	const way = Math.sign(s.pose.origin[0] - m.x) || 1, before = m.kick, t = m.kick += dt, back = ease(t / (SWING * .6)), through = ease((t - SWING * .6) / (SWING * .5)), rested = ease((t - SWING * 1.3) / (KICK - SWING * 1.3));
-	m.x = m.mark.x + way * S * mix(mix(-.22 * back, .12, through), 0, rested);
+	const { kick, mark } = m;
+	if (!kick) return false;
+	if (m.st !== "free" || !mark || calm || kick.t > KICK) { m.kick = null; return false; }
+	const { way } = kick, before = kick.t, t = kick.t += dt, [ball] = s.pose.origin;
+	if (t < SWING) kick.ball = ball;
+	const up = ease(t / SWING), back = ease(t / (SWING * .6)), through = ease((t - SWING * .6) / (SWING * .5)), home = ease((t - FOLLOW) / (KICK - FOLLOW));
+	m.x = mix(mix(kick.x, kick.ball - way * (s.stage.half - S * .1), up), mark.x, home) - way * S * .25 * back * (1 - through);
+	m.z = mix(mix(kick.z, s.stage.z + S * .3, up), mark.z, home);
 	m.yaw += (way * 1.15 - m.yaw) * toward(16, dt);
-	// the swinging boot is behind at three quarters of a stride, lifted at half of it and in front at a quarter
-	m.stride = Math.PI * mix(1.5, .5, through);
-	m.run = 1.7 * back * (1 - rested);
+	m.gaze = ball;
+	// the swinging boot is behind at three quarters of a stride, lifted at half of it and in front at a quarter; it is always the one further from the reader
+	m.stride = Math.PI * (mix(1.5, .5, through) + 2 * home + (way < 0 ? 1 : 0));
+	m.run = 1.7 * back * (1 - ease((t - FOLLOW * .8) / .2)) + 2.4 * home * (1 - home);
 	if (before < SWING && t >= SWING) { m.squashing += 3; noise("land", m.x); }
+	return true;
 }
 /** Turned to what is behind, but not quite: a cheek still shows. */
 const AWAY = 2.7;
@@ -491,17 +502,18 @@ export function moveWorker(m, dt) {
 	const s = m.sec, S = s.unit, speed = clamp(s.w * .52, 440, 820);
 	m.wait -= dt;
 	const [x, z, haste] = s !== world.active && m.st !== "toss" ? leave(m, s) : work(m, s, S, dt);
+	const kicking = kick(m, s, S, dt);
 	let v = 0;
 	if (calm && x !== null) Object.assign(m, { x, z });
-	else if (x !== null) {
+	else if (x !== null && !kicking) {
 		const d = x - m.x, way = Math.sign(d), step = Math.min(Math.abs(d), speed * haste * dt);
 		if (Math.abs(d) > 3) { m.x += way * step; v = way * step / dt; m.yaw += (way * 1.02 - m.yaw) * toward(12, dt); }
 		m.z += clamp(z - m.z, -S * 3.4 * dt, S * 3.4 * dt);
 	}
 	const moving = Math.abs(v) > 20;
-	m.run += ((moving ? 1 : 0) - m.run) * toward(14, dt);
+	if (!kicking) m.run += ((moving ? 1 : 0) - m.run) * toward(14, dt);
 	if (moving) m.stride += dt * clamp(Math.abs(v) / S * 1.7, 9, 21);
-	else m.yaw += ((m.st === "blow" ? 1.15 : m.mark?.away ? AWAY : clamp((watching(m, dt) - m.x) / (m.mark ? 200 : 500), -.75, .75)) - m.yaw) * toward(5, dt);
+	else if (!kicking) m.yaw += ((m.st === "blow" ? 1.15 : m.mark?.away ? AWAY : clamp((watching(m, dt) - m.x) / (m.mark ? 200 : 500), -.75, .75)) - m.yaw) * toward(5, dt);
 
 	m.vy += S * 22 * dt;
 	m.y = m.st === "climb" || m.st === "place" ? m.climbing : Math.min(m.ground, m.y + m.vy * dt);
@@ -509,12 +521,11 @@ export function moveWorker(m, dt) {
 		if (m.vy > S * 1.2) { m.squashing -= 2.2; if (m.st === "tumble") noise("land", m.x); }
 		m.vy = 0;
 		// now and then somebody idle jumps for joy
-		if ((m.st === "free" || m.st === "on" && m.level >= 4) && !moving && !calm && Math.random() < dt * .09) m.vy = -S * random(2.2, 3.6);
+		if ((m.st === "free" || m.st === "on" && m.level >= 4) && !moving && !kicking && !calm && Math.random() < dt * .09) m.vy = -S * random(2.2, 3.6);
 	}
 	m.squashing += (-260 * m.squash - 15 * m.squashing) * dt;
 	m.squash = clamp(m.squash + m.squashing * dt, -.32, .3);
 	m.arms += ((armsUp(m, S) ? 1 : 0) - m.arms) * toward(18, dt);
 	face(m, s, moving, dt);
-	if (m.kick !== null) kick(m, s, S, dt);
 	if (m.job?.st === "carried" && m.st !== "lift") hoist(m, s, S, v / speed, dt);
 }

@@ -8,10 +8,10 @@ import { world } from "./world.js";
  */
 const SLOW = 24, HOPELESS = 75, COARSEST = .5, STEP = .8;
 const SAMPLE = { pictures: 45, time: 1800, least: 4 };
-let sample = [], sum = 0, before = 0, tries = 0, kept = 1, settled = false, finer = false;
+let sample = [], sum = 0, before = 0, tries = 0, kept = 1, settled = false, finer = false, finest = false;
 
 /** Starts again from the full quality: what was slow before may not be any more. */
-export function forget() { sample = []; sum = before = 0; settled = finer = false; world.quality = kept = 1; }
+export function forget() { sample = []; sum = before = 0; settled = finer = finest = false; world.quality = kept = 1; }
 /** Takes the time of a picture and sets the quality of the next ones; says whether there is no hope. */
 export function govern(ms) {
 	sample.push(ms);
@@ -23,8 +23,8 @@ export function govern(ms) {
 	sum = 0;
 	if (finer) {
 		finer = false;
-		// one step too many: this is as fine as it gets here
-		if (usual >= SLOW) { world.quality = kept; settled = true; return false; }
+		// one step too many: this is as fine as it gets here, and it may still have to get coarser
+		if (usual >= SLOW) { world.quality = kept; finest = true; return false; }
 	}
 	// screens show pictures at even beats: one step may change nothing to be seen, and the next one make it
 	if (useless && tries < 2 && world.quality > COARSEST) { coarser(); return false; }
@@ -32,7 +32,7 @@ export function govern(ms) {
 	if (useless) { world.quality = kept; settled = true; }
 	if (usual > HOPELESS && (settled || world.quality === COARSEST)) return true;
 	if (settled) return false;
-	if (usual < SLOW && world.quality < 1) { finer = true; kept = world.quality; world.quality = Math.min(1, kept / STEP); return false; }
+	if (usual < SLOW && world.quality < 1 && !finest) { finer = true; kept = world.quality; world.quality = Math.min(1, kept / STEP); return false; }
 	if (usual < SLOW || world.quality === COARSEST) return false;
 	before = usual;
 	kept = world.quality;

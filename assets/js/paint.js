@@ -5,7 +5,7 @@ import { KIND, LIGHT } from "./shaders.js";
 import { cut } from "./glyphs.js";
 import { FLAT, lookAt, solid } from "./looks.js";
 import { GRID, HALF } from "./things.js";
-import { DISTANCE, hand, projection, sections, team, world } from "./world.js";
+import { DISTANCE, crewOf, hand, projection, sections, team, world } from "./world.js";
 import { seat } from "./acts.js";
 import { shreds } from "./letters.js";
 
@@ -40,7 +40,8 @@ function letter(s, l, at) {
 function worker(s, m, at) {
 	const S = s.unit, y = s.floor + m.y, c = at(m.x, y, m.z), k = DISTANCE / (DISTANCE - m.z) * S;
 	return {
-		z: m.z + (m.st === "on" || m.st === "climb" ? -m.y * .004 : 0), order: 0,
+		// (whoever kicks something is beside it, and the boot is seen)
+		z: Math.max(m.z, m.kick ? 0 : -Infinity) + (m.st === "on" || m.st === "climb" ? -m.y * .004 : 0), order: 0,
 		draw: () => put([c[0] - k * .68, c[1] - k * 1.42, c[0] + k * .68, c[1] + k * .26], [m.x, y, m.z, KIND.WORKER], euler(TILT, m.yaw, 0),
 			[m.puff, m.tall, m.stout, S], [m.blow, m.smile, m.shade, m.seated], [m.run, m.squash, m.up, m.stride], [m.arms, m.look, m.lid, m.lead ? 2 : m.glasses ? 1 : 0]),
 	};
@@ -54,6 +55,12 @@ function cube([x, y, z], half, tint, matrix, { flash = 0, ghost = 0, front = z, 
 /** A soft round shadow on the floor, under something at this height. */
 function shade(s, x, y, z, reach, size, at) {
 	put(around(SIDES.flatMap(i => SIDES.map(j => at(x + i * reach, s.floor, z + j * reach))), 2), [x, y, z, KIND.SOFT_SHADOW], UPRIGHT, [0, 0, 0, size]);
+}
+
+/** The shadow of what somebody carries: one for all of it, or those of its cubes would add up to a stain. */
+function burden(s, { has }, at) {
+	const mean = i => has.reduce((sum, b) => sum + b[i], 0) / has.length, x = mean("x"), low = Math.max(...has.map(b => b.y)) + s.cube, wide = Math.max(...has.map(b => Math.abs(b.x - x))) + s.cube;
+	shade(s, x, low, mean("z"), wide * 1.4 * (1 + Math.max(0, s.floor - low) * .012), wide * 2.6, at);
 }
 
 /** The cubes behind the gaps, where everything around them is in place. */
@@ -89,11 +96,12 @@ function thing(s, at, bare, eye) {
 		if (!home && b.inPlan) { const spot = seat(s, { ...b, Z: 0 }); things.push(cube(spot, half, b.tint, matrix, { ghost: 1, ...depth(spot) }, at)); }
 		if (home || b.st === "spec") { [b.x, b.y, b.z] = place; b.seen = at(...place); }
 		if (b.st === "spec") continue;
-		if (!bare && !home) shade(s, b.x, b.y + half, b.z, half * 1.35 * (1 + Math.max(0, s.floor - b.y - half) * .012), half * 3.6, at);
+		if (!bare && b.st === "fall") shade(s, b.x, b.y + half, b.z, half * 1.35 * (1 + Math.max(0, s.floor - b.y - half) * .012), half * 3.6, at);
 		// what is being put in its place is behind the cubes that are nearer, as soon as it is no longer in front of all of them
 		const here = [b.x, b.y, b.z], among = home || b.st === "place" && b.z < front;
 		things.push(cube(here, half, b.dyed ?? b.tint, home ? matrix : euler(b.rx, b.ry, b.rz), { flash: b.flash, ...(among && depth(here)) }, at));
 	}
+	if (!bare) for (const m of crewOf(s)) if (m.has.length) burden(s, m, at);
 	for (const b of stuffed(s)) { const place = seat(s, b); things.push(cube(place, half, b.dyed ?? b.tint, matrix, depth(place), at)); }
 	return things;
 }
