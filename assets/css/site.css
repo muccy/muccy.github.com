@@ -7,7 +7,6 @@
 @font-face { font-family: "Black 60"; src: url("/assets/fonts/roboto-flex-black-60.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Black 80"; src: url("/assets/fonts/roboto-flex-black-80.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Black 105"; src: url("/assets/fonts/roboto-flex-black-105.woff2") format("woff2"); font-display: swap; }
-@font-face { font-family: "Black 151"; src: url("/assets/fonts/roboto-flex-black-151.woff2") format("woff2"); font-display: swap; }
 
 :root {
 	color-scheme: light;

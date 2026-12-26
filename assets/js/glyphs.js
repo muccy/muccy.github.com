@@ -2,8 +2,8 @@
 import { clamp, narrow, thread } from "./util.js";
 import { gl, stamp, texture } from "./gpu.js";
 
-/** Roboto Flex Black, from the widest cut to the narrowest. */
-export const FACES = ["Black 151", "Black 105", "Black 80", "Black 60", "Black 40", "Black 25"];
+/** Roboto Flex Black, from the widest cut to the narrowest: a wider one looks stretched. */
+export const FACES = ["Black 105", "Black 80", "Black 60", "Black 40", "Black 25"];
 const ruler = document.createElement("canvas").getContext("2d");
 /** From one line to the next, in letter sizes: more when a tail could run into the line below. */
 const leading = lines => lines.slice(0, -1).some(line => /[gjpqyQ,]/.test(line)) ? 1 : .86;

@@ -66,7 +66,7 @@ function setStage(s, gutter, lines) {
 /** Height left for the hero's word once the team and the text have theirs. */
 function roomForWord(top) {
 	const text = $(".low").offsetHeight;
-	return twoColumns(hero) ? clamp(innerHeight - top - text - 150, Math.min(120, innerHeight * .28), innerHeight * .40)
+	return twoColumns(hero) ? clamp(innerHeight - top - text - 118, Math.min(120, innerHeight * .28), innerHeight * .40)
 		: clamp(innerHeight - top - depth(hero.unit) - text - 24 - hero.stage.height, Math.max(110, innerHeight * (narrow() ? .24 : 0)), innerHeight * (narrow() ? .38 : .47));
 }
 

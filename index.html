@@ -25,7 +25,7 @@
 			window.still = () => { root.className = ""; for (const n of document.querySelectorAll("noscript")) n.outerHTML = n.textContent; };
 			if (!plain && "noModule" in HTMLScriptElement.prototype && window.WebGL2RenderingContext && !matchMedia("(forced-colors: active)").matches) {
 				root.className = "js";
-				for (const href of ["/assets/fonts/roboto-flex-black-105.woff2", "/assets/fonts/roboto-flex-black-151.woff2", "/assets/fonts/roboto-flex-black-25.woff2", "/assets/fonts/roboto-flex-black-40.woff2", "/assets/fonts/roboto-flex-black-60.woff2"]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href }));
+				for (const href of ["/assets/fonts/roboto-flex-black-105.woff2", "/assets/fonts/roboto-flex-black-25.woff2", "/assets/fonts/roboto-flex-black-40.woff2", "/assets/fonts/roboto-flex-black-60.woff2"]) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href }));
 				// until the show has loaded and answers for itself (main.js)
 				window.onerror = () => still();
 				// the show takes the word without leaving the page, even when it is asked before it has loaded (hands.js)
