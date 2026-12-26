@@ -1,6 +1,6 @@
 /* www.muccy.it. Without the "js" class this is a complete page; with it, assets/js draws the titles and the objects. */
 
-/* Roboto Flex (OFL): the variable text face, and its black weight cut at six widths for the titles */
+/* Roboto Flex (OFL): the variable text face, and its black weight cut at five widths for the titles */
 @font-face { font-family: "Roboto Flex"; src: url("/assets/fonts/roboto-flex.woff2") format("woff2"); font-weight: 100 1000; font-display: swap; }
 @font-face { font-family: "Black 25"; src: url("/assets/fonts/roboto-flex-black-25.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Black 40"; src: url("/assets/fonts/roboto-flex-black-40.woff2") format("woff2"); font-display: swap; }
@@ -105,7 +105,7 @@ form button:active { background: var(--ink); color: #fff; }
 @media (min-width: 1000px), (min-width: 700px) and (max-height: 520px) {
 	/* the team works on the right (util.js has the same condition), the text stands on the left between the title and the floor */
 	.js #top { min-height: max(100svh, 640px); }
-	.js #top h1 { margin-bottom: 0; }
+	.js #top h1 { --high: min(clamp(min(120px, 28vh), 96vh - 308px - 6.9 * clamp(1.125rem, 1.5vw, 1.4375rem), 40vh) * .98, 32vw, 420px); height: var(--high); margin-bottom: 0; font-size: min(clamp(34px, 11.4vw, 200px), var(--high) / 1.8); }
 	.js .low { flex-direction: column; align-items: flex-start; gap: clamp(16px, 2.6vh, 28px); width: calc(var(--gutter) + (100% - 2 * var(--gutter)) * .46); margin: clamp(18px, 4.4vh, 48px) 0 0; padding-right: 0; }
 	.js .lede { max-width: 34em; font-size: clamp(1.125rem, 1.5vw, 1.4375rem); line-height: 1.38; }
 	.js .controls { align-items: flex-start; }
@@ -145,7 +145,7 @@ form button:active { background: var(--ink); color: #fff; }
 
 .mail { grid-column: 1 / 13; justify-self: start; font-weight: 800; font-size: clamp(22px, 7.4vw, min(40px + 3.2vw, 96px)); line-height: 1; letter-spacing: -.03em; text-decoration-thickness: .045em; text-underline-offset: .13em; text-decoration-skip-ink: none; }
 .more { grid-column: 1 / 13; display: flex; flex-wrap: wrap; gap: 8px 28px; font-weight: 650; }
-.more span { font-weight: 500; }
+.more > span { font-weight: 500; }
 
 @media (min-width: 1000px), (min-width: 700px) and (max-height: 520px) {
 	/* the buttons stand in a strip of their own beside the text (show.js) */
@@ -201,14 +201,22 @@ form button:active { background: var(--ink); color: #fff; }
 	.js .status { order: 1; flex: 1; min-height: 0; margin: 0 0 0 4px; line-height: 1.25; text-wrap: balance; }
 	/* on a short line "pretty" leaves gaps worse than what it mends */
 	:is(.lede, .story, .points li, .facts dd) { text-wrap: wrap; }
-	.more span { flex-basis: 100%; }
+	.more > span { flex-basis: 100%; }
 	.js .job h2, .js .job h2:has(span + span):not([data-wide]), .js #contact h2 { height: calc(31vh + 16px + 27vw); }
+	.js #top h1 { height: calc(16px + 39vw + clamp(122px, 41vh - 152px, 23vh)); margin-bottom: 72px; }
 	.points { grid-template-columns: 1fr; gap: 18px; }
 	.facts { grid-template-columns: 1fr; gap: 18px; }
 	#good .facts > div { grid-column: auto; }
 	:is(#ds, #good, #background) .body { padding-bottom: 56px; }
 	/* the buttons come over the last lines when the page is scrolled back: they find room under them */
 	#contact .body { padding-bottom: 84px; }
+}
+
+/* a phone whose browser keeps its bars: the first page still ends with its buttons */
+@media (max-width: 480px) and (max-height: 720px) {
+	header { padding-block: 16px; }
+	.js #top h1 { margin-top: 0; }
+	.js .low { gap: 12px; padding-bottom: 12px; }
 }
 
 /* While the show runs: the titles stay in the page, for readers and robots, under the ones it draws */
@@ -242,7 +250,9 @@ html:not(.js) .lede { max-width: min(34em, 46%); }
 #top .still { inset: auto var(--gutter) clamp(30px, 6vh, 60px) auto; height: min(41vh, 34vw, 420px); }
 /* a title of one line stands beside its object, a little below the middle, not at its foot */
 @media (min-width: 901px), (min-width: 761px) and (orientation: landscape) {
-	html:not(.js) .job h2:not(:has(span + span)) { --down: max(0px, (var(--still) - 1em) / 3); padding-top: max(66px, var(--still) + 80px - .9em - clamp(40px, 9vh, 90px) - var(--down)); margin-bottom: calc(clamp(40px, 9vh, 90px) + var(--down)); }
+	/* (a short name does not need its two lines here: data-wide, as in the show) */
+	html:not(.js) #ds h2 span { display: inline; }
+	html:not(.js) .job h2:is(:not(:has(span + span)), #ds *) { --down: max(0px, (var(--still) - 1em) / 3); padding-top: max(66px, var(--still) + 80px - .9em - clamp(40px, 9vh, 90px) - var(--down)); margin-bottom: calc(clamp(40px, 9vh, 90px) + var(--down)); }
 }
 @media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
 	html:not(.js) .lede { max-width: 58ch; }

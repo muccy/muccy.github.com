@@ -87,6 +87,7 @@ withSite(async (browser, origin) => {
 		assert.equal(await page.locator("canvas, .era").count(), 0, `${name}: leftovers`);
 		assert.equal(await page.locator(":is(form, .motion, .sound):visible").count(), 0, `${name}: controls that do nothing`);
 		assert.ok(await fits(page), `${name}: wider than the window`);
+		assert.ok(await page.evaluate(() => [...document.querySelectorAll("main a *")].every(el => getComputedStyle(el).fontWeight === getComputedStyle(el.closest("a")).fontWeight)), `${name}: a link in two weights`);
 		await check(page);
 		if (SHOTS) {
 			await page.evaluate(() => { for (const img of document.images) img.loading = "eager"; });
@@ -396,8 +397,9 @@ withSite(async (browser, origin) => {
 
 	// whoever arrives at a section by its address reads while the show gets ready: the stylesheet keeps the room that the show will take
 	await run("room", async name => {
-		for (const viewport of [DESKTOP, PHONE]) {
-			const page = await browser.newPage({ viewport }), places = () => page.evaluate(() => [...document.querySelectorAll(".job")].map(s => s.querySelector(".body").getBoundingClientRect().top - s.getBoundingClientRect().top));
+		// (the third is a phone whose browser shows its bars, the last one a phone on its side)
+		for (const viewport of [DESKTOP, PHONE, { width: 390, height: 664 }, { width: 1280, height: 720 }, { width: 844, height: 390 }]) {
+			const page = await browser.newPage({ viewport }), places = () => page.evaluate(() => [...document.querySelectorAll("section")].map(s => s.querySelector(".lede, .body").getBoundingClientRect().top - s.getBoundingClientRect().top));
 			let start;
 			const held = new Promise(resolve => { start = resolve; });
 			await page.route("**/main.js", async route => { await held; await route.continue(); });
@@ -407,7 +409,8 @@ withSite(async (browser, origin) => {
 			start();
 			await running(page, COARSE);
 			const after = await places(), moved = after.map((y, i) => Math.round(y - before[i]));
-			assert.ok(moved.every(y => Math.abs(y) < 90), `${name} ${viewport.width}: the text of the sections moves by ${moved}`);
+			assert.ok(Math.abs(moved[0]) < 20 && moved.every(y => Math.abs(y) < 90), `${name} ${viewport.width}x${viewport.height}: the text of the sections moves by ${moved}`);
+			if (viewport.width === 390) assert.ok(await page.evaluate(() => document.querySelector("#top .language").getBoundingClientRect().bottom <= innerHeight), `${name} ${viewport.height}: the other language is under the first page`);
 			await page.close();
 		}
 		console.log("ok", name);
