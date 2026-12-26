@@ -75,11 +75,14 @@ const vec3 INK = vec3(.133, .024, .18), SUN = vec3(-.36, -.83, .43), FALL = vec3
 int era(float x) {
 	return x < Edges.w ? GLASS : x < Edges.z ? BOLD : x < Edges.y ? FLAT : x < Edges.x ? GLOSS : BLUEPRINT;
 }
+// smoothstep the other way, from 1 down to 0: with its edges in the wrong order smoothstep itself is undefined
+float fall(float high, float low, float x) { return 1. - smoothstep(low, high, x); }
+vec2 fall(vec2 high, vec2 low, vec2 x) { return 1. - smoothstep(low, high, x); }
 float aa(float d) {
 	return clamp(.5 - d * Density, 0., 1.);
 }
 float box(vec2 p, vec2 h, float soft) {
-	vec2 d = smoothstep(h + soft, h - soft, abs(p));
+	vec2 d = fall(h + soft, h - soft, abs(p));
 	return d.x * d.y;
 }
 
@@ -92,7 +95,7 @@ vec3 studio(vec2 p) {
 	vec2 up = q * vec2(1, min(1., .6 * Room.x / Floor));
 	float pool = exp(-dot(up, up) * 5.);
 	vec3 wall = Sky * mix(.93, 1.05, pool), ground = mix(Sky, vec3(1), .34 + .30 * exp(-dot(q, q) * 3.));
-	float near = smoothstep(Floor + 260., Floor + 40., p.y);
+	float near = fall(Floor + 260., Floor + 40., p.y);
 	ground = mix(mix(Sky, vec3(1), .40), ground, near);
 	vec3 k = min(mix(wall, ground, floorness), vec3(1));
 	k = mix(Sky, k, Dawn);
@@ -105,7 +108,7 @@ vec3 ground(int look, vec2 p) {
 	if (look == GLOSS) {
 		if (Pad > .5) { // the yellow notepad
 			float q = mod(p.y - Pad + 17., 34.);
-			vec3 k = mix(vec3(1., .965, .70), vec3(.62, .76, .90), aa(abs(q - 17.) - .7) * .8 * smoothstep(Floor + 90., Floor + 20., p.y)); // no lines behind the text
+			vec3 k = mix(vec3(1., .965, .70), vec3(.62, .76, .90), aa(abs(q - 17.) - .7) * .8 * fall(Floor + 90., Floor + 20., p.y)); // no lines behind the text
 			// the margin runs just outside the text
 			float x = p.x - Title.x + min(14., Title.x * .5), m = min(abs(x), abs(x + 5.));
 			return mix(k, vec3(.88, .32, .36), aa(m - .8) * .7);
@@ -222,8 +225,8 @@ vec3 gel(vec3 n, vec3 rd, vec3 deep, vec3 mid, vec3 bright, float rim, float ins
 /** What is behind the glass, seen through its colour: the light of the studio falls across the whole title in slanting beams, one broad and one thin, and between them comes the colour of the title's other end. They move a little with the hand. */
 vec3 beams(vec2 p, vec3 col, vec3 other, float much) {
 	float x = fract((p.x * .62 + p.y * .78 + (Hand.x / Room.x - .5) * 90.) / (size.z * 15. + 70.));
-	vec3 k = mix(col, other, .36 * much * smoothstep(.02, .10, x) * smoothstep(.46, .30, x));
-	float broad = smoothstep(.50, .53, x) * smoothstep(.76, .73, x), thin = smoothstep(.81, .825, x) * smoothstep(.875, .86, x);
+	vec3 k = mix(col, other, .36 * much * smoothstep(.02, .10, x) * fall(.46, .30, x));
+	float broad = smoothstep(.50, .53, x) * fall(.76, .73, x), thin = smoothstep(.81, .825, x) * fall(.875, .86, x);
 	return mix(k, mix(min(col * 1.2 + .06, vec3(1)), vec3(1), .42), max(broad * .85, thin) * much);
 }
 /** Coloured glass, thick and clear: like a lens it bends what is behind it, each colour a little differently, and gathers the light at its lower edge. */
@@ -285,7 +288,7 @@ vec4 letter(vec2 p, int look) {
 	else if (look == GLASS) k = glass(n, rw, p, tint(p.x), rim, -v.x);
 	else if (look == FLAT) k = FlatLetters;
 	// (in small letters the sides are lighter: they would fill the holes)
-	else if (look == BOLD) k = mix(mix(BoldLetters, Bold, mix(.30, .48, clamp(.5 - n.y * .5, 0., 1.)) + .30 * smoothstep(9., 5., size.z)), BoldLetters, smoothstep(.35, .85, fz));
+	else if (look == BOLD) k = mix(mix(BoldLetters, Bold, mix(.30, .48, clamp(.5 - n.y * .5, 0., 1.)) + .30 * fall(9., 5., size.z)), BoldLetters, smoothstep(.35, .85, fz));
 	else {
 		k = fz > .6 ? vec3(1) : vec3(.86, .84, .92);
 		k = mix(k, INK, max(aa(abs(v.x) - 1.) * step(.6, fz), aa(abs(abs(u.z) - Thick) - .8) * step(fz, .6)));
@@ -459,25 +462,25 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 		vec2 k = q2.xy - vec2(.100 * sd, .530), pu = k - vec2(more.y * .030 - .008 * sd, state.z * .028);
 		// cheeks push the lower edge up in a smile; a closed lid comes down to it
 		float cheek = mix(-.13, -.062, extra.y), low = cheek - k.x * k.x * 3.;
-		float lid = mix(.12, max(cheek, -.088) + .004, more.z) - k.x * k.x * mix(4., 16., 4. * more.z * (1. - more.z));
+		float lid = mix(.12, max(cheek, -.088) + .004, more.z) - k.x * k.x * mix(4., 9., 4. * more.z * (1. - more.z));
 		float white = (length(k / vec2(.076, .094)) - 1.) * .082, open = max(white, max(k.y - lid, low - k.y));
-		col = mix(col, vec3(.98, .98, 1.), smoothstep(px, -px, open));
+		col = mix(col, vec3(.98, .98, 1.), fall(px, -px, open));
 		if (open < 0.) pt = EYE;
-		col = mix(col, INK, smoothstep(px, -px, max(open, length(pu * vec2(1., .88)) - .047)));
-		glow = smoothstep(px, -px, max(open, length(pu - vec2(-.016, .021)) - .016));
+		col = mix(col, INK, fall(px, -px, max(open, length(pu * vec2(1., .88)) - .047)));
+		glow = fall(px, -px, max(open, length(pu - vec2(-.016, .021)) - .016));
 		float lash = max(abs(k.y - lid) - .010, abs(k.x) - .074);
-		if (more.z > .12 && lid < .09) col = mix(col, INK, smoothstep(px, -px, lash) * .9);
+		if (more.z > .12 && lid < .09) col = mix(col, INK, fall(px, -px, lash) * .9);
 	}
 	if (pt == BODY && q2.z > 0. && extra.x < .01) {
 		vec2 k = q2.xy - vec2(0, .395);
 		float r = mix(.10, .062, extra.y), sm = abs(length(k - vec2(0, r * .8)) - r) - .0085;
-		if (k.y < r * .8 - r * mix(.86, .45, extra.y)) col = mix(col, INK, smoothstep(px, -px, sm) * .9);
+		if (k.y < r * .8 - r * mix(.86, .45, extra.y)) col = mix(col, INK, fall(px, -px, sm) * .9);
 	}
 	if (more.w > .5 && more.w < 1.5 && q2.z > .05 && pt != GLOVE && pt != HELMET) {
 		vec2 k = vec2(abs(q2.x), q2.y) - vec2(.104, .530);
 		float ring = min(abs(length(k) - .094) - .010, max(abs(k.y - .02) - .009, k.x + .09));
-		col = mix(col, INK, smoothstep(px, -px, ring));
-		glow *= 1. - smoothstep(px, -px, ring);
+		col = mix(col, INK, fall(px, -px, ring));
+		glow *= 1. - fall(px, -px, ring);
 	}
 	float f = max(dot(nw, -rw), 0.), di = dot(nw, SUN) * .5 + .5;
 	if (look == BLUEPRINT) return mix(INK, pt == BOOT || col == INK ? INK : pt == EYE ? col : vec3(1), smoothstep(.22, .34, f));
@@ -572,7 +575,7 @@ vec4 shadowOf(vec2 p, int look, bool wall) {
 	float away = smoothstep(6., 40., place.z);
 	float here = wall ? (look == GLOSS || look == BOLD ? 1. - away : 0.) : look == GLASS || look == BLUEPRINT ? 1. : away;
 	float strong = wall ? .95 : exp(-max(k - 6., 0.) * (look == GLASS ? .016 : .010));
-	float a = here * strong * smoothstep(so, -so * .7, d);
+	float a = here * strong * fall(so, -so * .7, d);
 	if (look != GLASS) return shade(look, a);
 	// light that has gone through coloured glass leaves its colour on the floor
 	vec3 col = mix(tint(place.x), vec3(1), .10);

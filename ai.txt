@@ -26,7 +26,7 @@ Medium: https://medium.com/@muccy
 
 # CURRENT ROLE
 Tech Lead at Imagonist (Zucchetti Group)
-- Leading a cross-functional team of 15
+- Leading a cross-functional team of 15 (mobile, web, backend, design)
 - Shipping for 20+ QSR brands
 - Hands-on across the stack, setting technical direction
 

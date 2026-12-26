@@ -57,7 +57,7 @@ const teamUnit = () => clamp(innerHeight * .084, 42, 78);
 function setStage(s, gutter, lines) {
 	const small = narrow(), room = s.w - 2 * gutter, beside = !s.hero && !under(s), left = beside && s.staging === "left";
 	const width = twoColumns(s) ? room * .52 : beside ? room * .37 : s.hero && !small ? room * .8 : room;
-	const height = s.hero ? (small ? Math.max(108, Math.min(innerHeight * .41 - 152, innerHeight * (innerWidth < CENTRED ? .23 : .30))) : innerHeight * .32) : under(s) ? Math.min(innerHeight * .31, roomBelow(s) * .56) : Math.min(innerHeight * (lines > 1 ? .45 : .38), width * 1.15, unitFor(s, width) * shapeOf(s).tall / FILL);
+	const height = s.hero ? (small ? Math.max(108, Math.min(innerHeight * .5 - 211, innerHeight * (innerWidth < CENTRED ? .25 : .30))) : innerHeight * .32) : under(s) ? Math.min(innerHeight * .31, roomBelow(s) * .56) : Math.min(innerHeight * (lines > 1 ? .45 : .38), width * 1.15, unitFor(s, width) * shapeOf(s).tall / FILL);
 	const x1 = left ? gutter + width : beside || twoColumns(s) ? s.w - gutter : s.w / 2 + width / 2;
 	s.stage = { height, beside, side: left ? -1 : beside ? 1 : 0, x0: x1 - width, x1 };
 	if (!twoColumns(s)) s.unit = s.hero ? clamp(Math.min(height / 4.7, width / 5.6), 28, 96) : teamUnit();

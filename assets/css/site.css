@@ -211,7 +211,7 @@ form button:active { background: var(--ink); color: #fff; }
 	:is(.lede, .story, .points li, .facts dd) { text-wrap: wrap; }
 	.more > span { flex-basis: 100%; }
 	.js .job h2, .js .job h2:has(span + span):not([data-wide]), .js #contact h2 { height: calc(31vh + 16px + min(27vw, 30vh)); }
-	.js #top h1 { height: calc(16px + min(39vw, 30vh) + clamp(108px, 41vh - 152px, var(--team, 23vh))); margin-bottom: 72px; }
+	.js #top h1 { height: calc(16px + min(39vw, 30vh) + clamp(108px, 50vh - 211px, var(--team, 25vh))); margin-bottom: 72px; }
 	.points { grid-template-columns: 1fr; gap: 18px; }
 	.facts { grid-template-columns: 1fr; gap: 18px; }
 	#good .facts > div { grid-column: auto; }

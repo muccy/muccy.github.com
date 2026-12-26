@@ -185,13 +185,15 @@ def render_jobs(work, lang):
         # where the object stands on wide screens, when that is not the right (assets/js/world.js)
         require(job.get("stage", "left") in ("left", "middle"), f"{job['id']}: the object of a job stands on the right, or with \"stage\" on the \"left\" or in the \"middle\"")
         stage = f' data-stage="{job["stage"]}"' if "stage" in job else ""
+        # a role that is the same in every language is in English, and is read out in English
+        foreign = ' lang="en"' if lang != "en" and pick(job["role"], lang) == pick(job["role"], "en") else ""
         earlier = f' <small>{text(job["earlier"])}</small>' if "earlier" in job else ""
         story = "".join(f"<p>{typeset(p, lang)}</p>" for p in job["story"][lang])
         sections.append(
             f'<section class="job" id="{job["id"]}" data-from="{job["from"]}" data-to="{end}"{stage}>\n'
             f'{heading(job["id"], spaced(name, job["lines"]), narrow, wide)}\n'
             f"{still(job['id'])}\n"
-            f'<div class="body"><div class="role" data-t="{job["id"]}_role"><h3>{text(job["role"])}</h3> <small>{text(job["when"])}</small>{earlier}</div>\n'
+            f'<div class="body"><div class="role" data-t="{job["id"]}_role"><h3{foreign}>{text(job["role"])}</h3> <small>{text(job["when"])}</small>{earlier}</div>\n'
             f'<div class="story" data-t="{job["id"]}_story">{story}</div></div>\n</section>'
         )
     return "\n\n".join(sections)
