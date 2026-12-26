@@ -1,6 +1,6 @@
 // The other language without leaving the page: its words are taken from its own page, and the team keeps working.
-import { calm } from "./util.js";
-import { learn } from "./say.js";
+import { $, calm } from "./util.js";
+import { learn, say } from "./say.js";
 import { hero, world } from "./world.js";
 import { inPlace, layout } from "./stage.js";
 import { pop } from "./letters.js";
@@ -14,8 +14,6 @@ const OURS = new Set(["style", "class", "aria-pressed"]);
 
 function translate(page) {
 	const root = document.documentElement;
-	// (said in the other language)
-	document.querySelector(".told").textContent = "";
 	root.lang = page.documentElement.lang;
 	const theirs = page.querySelectorAll("[data-t]");
 	for (const [i, element] of document.querySelectorAll("[data-t]").entries()) {
@@ -41,7 +39,10 @@ async function read(path) {
 		const page = new DOMParser().parseFromString(await answer.text(), "text/html");
 		if (here !== path) return false;
 		inPlace(() => { translate(page); learn(); relay(); });
+		$(".told").textContent = say("language");
 	} catch {
+		// (somebody has already gone on to another page)
+		if (here !== path) return false;
 		location.assign(path);
 		return false;
 	}

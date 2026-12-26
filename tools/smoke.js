@@ -339,6 +339,7 @@ withSite(async (browser, origin) => {
 		await page.locator(".buttons .language").click();
 		await page.waitForURL("**/it/");
 		assert.equal(await page.evaluate(() => document.documentElement.lang), "it");
+		assert.equal(await page.locator(".told").textContent(), "Ora la pagina è in italiano.", `${name}: whoever listens is not told`);
 		assert.notEqual(await heading(page, "h1"), english);
 		assert.equal(await page.title(), await page.evaluate(async () => new DOMParser().parseFromString(await (await fetch("/it/")).text(), "text/html").title));
 		assert.equal(await page.locator(".buttons .sound").getAttribute("aria-pressed"), "true", "the sound button forgot");

@@ -8,7 +8,7 @@
 //   ig size   half width, half height, half depth, scale (workers: puff, tall, stout, size)
 //   iu extra  where the glyph lies in the atlas (workers: open mouth, smile, shade of blue, seated)
 //   is state  letters: shear, squash, flash, how far behind it the wall is; cubes: -, ghost, flash, colour; workers: run, squash, eyes up, stride
-//   ib more   cubes: half size; workers: arms up, eyes aside, eyelids, 0 plain, 1 glasses, 2 the lead
+//   ib more   cubes: half size; workers: arms up (plus twice how open they are, in 32 steps), eyes aside, eyelids, 0 plain, 1 glasses, 2 the lead
 // Edges holds, for looks 1 to 4 (looks.js), the x up to which each has arrived.
 // Lengths are CSS pixels, y down; the light always comes from the upper left, in front.
 // In the functions: p a point of the canvas, q one of the shape, n its normal, ro and rd the ray in the shape's own
@@ -412,11 +412,11 @@ vec3 hatParts(vec3 q) {
 }
 float wmap(vec3 p) {
 	vec3 q = own(p);
-	float ph = state.w, am = more.x, side = q.x < 0. ? -1. : 1., b;
+	float ph = state.w, am = mod(more.x, 2.), side = q.x < 0. ? -1. : 1., b;
 	vec3 k = vec3(abs(q.x), q.yz);
 	part = BODY;
 	b = melt(ell(q - vec3(0, .36, 0), vec3(.265, .27, .245)), ell(q - vec3(0, .54, -.005), vec3(.235, .25, .225)), .12);
-	vec3 ha = mix(vec3(.335, .255 + .04 * sin(ph) * side * state.x, .09 + .12 * sin(ph) * side * state.x), vec3(.30, .96, .04), am);
+	vec3 ha = mix(vec3(.335, .255 + .04 * sin(ph) * side * state.x, .09 + .12 * sin(ph) * side * state.x), mix(vec3(.30, .96, .04), vec3(.43, .86, .06), floor(more.x / 2.) / 32.), am);
 	ha = mix(ha, vec3(.27, .13, .20), extra.w * (1. - am));
 	b = melt(b, cap(k, vec3(.205, .415, .0), ha, .042), .04);
 	float gl = length(k - ha) - .070;
@@ -441,14 +441,16 @@ float wmap(vec3 p) {
 	}
 	return b * scale;
 }
-vec3 wnorm(vec3 q) {
+/** Which way the distance grows, and how fast. */
+vec3 wslope(vec3 q) {
 	vec3 n = vec3(0);
 	for (int i = 0; i < 5; i++) {
 		vec3 h = i == 4 ? vec3(0) : corner(i);
 		n += h * wmap(q + h * .5);
 	}
-	return normalize(n);
+	return n;
 }
+vec3 wnorm(vec3 q) { return normalize(wslope(q)); }
 /** Which way the helmet faces there, as if it had no crest: a crease thinner than a pixel would catch the light in specks. */
 vec3 dome(vec3 q2) { return Turn * normalize((q2 - vec3(0, .675, -.012)) / vec3(.069, -.038, .069)); }
 /** The colour of a worker at a point of it, of the part that is there or of another that begins right beside it. */
@@ -536,6 +538,8 @@ vec4 worker(vec2 p, int look) {
 	}
 	float cov = m < .1 ? 1. : clamp(1. - (m - .1) * Density, 0., 1.);
 	if (cov <= 0.) discard;
+	// (beside something as thin as a brim the distance grows slowly, and the outline would be a halo)
+	if (m >= .1) cov = clamp(1. - (m - .1) / clamp(length(wslope(ro + rd * tm)) * .5, .3, 1.) * Density, 0., 1.);
 	vec3 k = paintOf(ro + rd * tm, rw, look, -1);
 	// that edge is as smooth as the outline
 	if (part == BODY && edging < near) { near = edging; tn = te; beside = edgy; }

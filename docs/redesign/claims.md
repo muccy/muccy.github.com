@@ -57,6 +57,7 @@ Where each visible fact comes from. Order of authority: CONTEXT.md and ADR-0001,
 | `say_era` | Apps in {n} looked like this. | Nel {n} le app erano così. | Interface text |
 | `say_era_from` | From {n}, apps looked like this. | Dal {n} le app erano così. | Interface text |
 | `say_era_today` | Apps today look like this. | Oggi le app sono così. | Interface text |
+| `say_language` | The page is now in English. | Ora la pagina è in italiano. | Interface text |
 | `say_sound_on` | Sound is on | Suono acceso | Interface text |
 | `say_sound_off` | Turn sound on | Accendi il suono | Interface text |
 | `say_motion_off` | Stop the animations | Ferma le animazioni | Interface text |

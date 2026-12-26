@@ -49,6 +49,7 @@
     "say_era": "ui",
     "say_era_from": "ui",
     "say_era_today": "ui",
+    "say_language": "ui",
     "say_sound_on": "ui",
     "say_sound_off": "ui",
     "say_motion_off": "ui",

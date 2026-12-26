@@ -73,8 +73,8 @@ export const team = Array.from({ length: TEAM + 1 }, (_, i) => {
 	return {
 		i, lead, tall, stout, shade, glasses: GLASSES.has(i), sec: hero, st: "free", wait: 0,
 		x: innerWidth + 40 + i * 12, y: 0, z: 60, vy: 0, yaw: -1, ground: 0,
-		/** squash and its speed, arms up, running, stride, cheeks and mouth, sitting */
-		squash: 0, squashing: 0, arms: 0, run: 0, stride: i, puff: 0, blow: 0, seated: 0,
+		/** squash and its speed, arms up, and open if they hold nothing, running, stride, cheeks and mouth, sitting */
+		squash: 0, squashing: 0, arms: 0, open: 0, run: 0, stride: i, puff: 0, blow: 0, seated: 0,
 		/** the face: eyes aside and up, eyelids, smile */
 		look: 0, up: 0, lid: 0, smile: 0, blink: random(1, 5),
 		/** seconds into a kick */

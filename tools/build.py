@@ -233,7 +233,7 @@ def render_jsonld(copy, work):
         "name": "Marco Muccinelli",
         "jobTitle": "Tech Lead",
         "description": copy["jsonld_description"],
-        "url": "https://www.muccy.it" + copy["path"],
+        "url": "https://www.muccy.it/",
         "email": "muccymac@gmail.com",
         "worksFor": [{"@type": "Organization", "name": job["org"]} for job in work["jobs"] if job["to"] == "now"],
         "address": {"@type": "PostalAddress", "addressLocality": copy["place"].split(",")[0], "addressCountry": "IT"},

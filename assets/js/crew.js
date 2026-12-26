@@ -526,6 +526,7 @@ export function moveWorker(m, dt) {
 	m.squashing += (-260 * m.squash - 15 * m.squashing) * dt;
 	m.squash = clamp(m.squash + m.squashing * dt, -.32, .3);
 	m.arms += ((armsUp(m, S) ? 1 : 0) - m.arms) * toward(18, dt);
+	m.open += ((m.has.length ? 0 : 1) - m.open) * toward(18, dt);
 	face(m, s, moving, dt);
 	if (m.job?.st === "carried" && m.st !== "lift") hoist(m, s, S, v / speed, dt);
 }
