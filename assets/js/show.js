@@ -21,6 +21,8 @@ function ring(s, a, b) {
 	for (const m of team) if (m.sec === s && passed(m.x) && m.y === m.ground && m.st !== "run" && m.st !== "climb") m.vy = -s.unit * 4.4;
 }
 
+/** Seconds each look stays before the next one comes: the first is there while the object is built, the one between two others is new and is looked at. */
+const pauseOf = s => [0, 1.1][s.shown] ?? 1.6;
 /** Which look a section should have reached: the first when it arrives, the others once its object is built. Scrolling back undoes it. */
 function choose(s, top, dt) {
 	const n = s.looks.length;
@@ -28,7 +30,7 @@ function choose(s, top, dt) {
 	if (want && s.built) s.ready = true;
 	if (want && s.ready) for (let k = 2; k <= n; k++) if (top < .44 - .2 * (k - 1) / (n - 1)) want = k;
 	s.since += dt;
-	if (want > s.shown && s.since > (s.shown ? 1.1 : 0) || want < s.shown && s.since > .3) {
+	if (want > s.shown && s.since > pauseOf(s) || want < s.shown && s.since > .3) {
 		s.shown += Math.sign(want - s.shown);
 		s.since = 0;
 	}

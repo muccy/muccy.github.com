@@ -231,8 +231,8 @@ function markOf(s, { i, lead }) {
 	const flat = upper.filter(l => !SHARP.test(l.char)), far = l => Math.abs(upper.indexOf(l) - wanted);
 	if (!flat.length) return null;
 	const letter = flat.reduce((a, b) => far(b) < far(a) ? b : a);
-	// behind the letters, so nobody crosses the title on the way there
-	return { x: letter.X + stemOf(letter), z: -S * .8, letter, watch: stage.cx };
+	// it goes there in front of the letters: behind them only bits of it would be seen
+	return { x: letter.X + stemOf(letter), z: S * 1.6, letter, watch: stage.cx };
 }
 const topOf = l => l.Y - l.hy + l.pad;
 /** free → climb (onto a letter) → sit, or just a walk to one's own mark. */
@@ -250,9 +250,6 @@ function rest(m, s, S, dt) {
 		return stay(m);
 	}
 	if (m.st === "free") {
-		// around the end of the title that is nearer to the object, then behind it
-		const end = s.stage.side < 0 ? s.titleLeft : s.titleRight;
-		if (letter && m.z > mark.z + 8 && (m.x - end) * s.stage.side > 0) return [end + s.stage.side * S * .7, mark.z, .85];
 		if (!letter || Math.abs(m.x - mark.x) > 6 || Math.abs(m.z - mark.z) > 8) return [mark.x, mark.z, .85];
 		Object.assign(m, { st: "climb", t: 0, start: [m.y, m.z], seat: letter });
 		m.squashing -= 4;

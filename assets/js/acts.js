@@ -12,6 +12,8 @@ const leap = (t, a, b) => { const k = clamp((t - a) / (b - a), 0, 1); return 4 *
 const bounce = (t, a, high, long) => high * leap(t, a, a + long) + high * .34 * leap(t, a + long, a + long * 1.6) + high * .09 * leap(t, a + long * 1.6, a + long * 1.92);
 const hold = (t, a, b, soft) => ease((t - a) / soft) * (1 - ease((t - b) / soft));
 
+/** Black or white, with nothing regular about it. */
+const noisy = (x, y, n) => { const v = Math.sin(x * 12.9898 + y * 78.233 + n * 37.719) * 43758.5453; return v - Math.floor(v) > .5; };
 /** What is on: rows from the top, one letter per cube. */
 const PROGRAMMES = [
 	["BBBBBBBBB", "BWWBBBWWB", "BWWBBBWWB", "BBBBBBBBB", "BWBBBBBWB", "BBWWWWWBB"],
@@ -43,7 +45,7 @@ const ACTS = {
 		const column = x - SCREEN.x, row = SCREEN.high - 1 - (y - SCREEN.y);
 		if (z !== 1 || column < 0 || column >= SCREEN.wide || row < 0 || row >= SCREEN.high) return null;
 		const n = Math.floor(t / 1.9), now = t % 1.9;
-		if (now < .22) return [0, 0, 0, dye(Math.sin(x * 91.7 + y * 47.3 + Math.floor(t * 18) * 13.1) > 0 ? "W" : "K")];
+		if (now < .22) return [0, 0, 0, dye(noisy(x, y, Math.floor(t * 18)) ? "W" : "K")];
 		return [0, 0, 0, dye(n < PROGRAMMES.length ? PROGRAMMES[n][row][column] : BARS[column] || c)];
 	} },
 	// kicked up, it spins and bounces; where there is room for a match: the lead rolls it to the left, it is crossed over to the right, and passed back

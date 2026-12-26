@@ -7,11 +7,13 @@ import { world } from "./world.js";
  * Where even that is a slide show, usually for want of a graphics card, the plain page is better. Times are milliseconds per picture.
  */
 const SLOW = 24, HOPELESS = 75, COARSEST = .5, STEP = .8;
+/** Samples from one attempt to go back to a finer quality to the next: twice as many each time. */
+const PAUSE = 8;
 const SAMPLE = { pictures: 45, time: 1800, least: 4 };
-let sample = [], sum = 0, before = 0, tries = 0, kept = 1, pace = 0, settled = false, finer = false, finest = false;
+let sample = [], sum = 0, before = 0, tries = 0, kept = 1, pace = 0, home = null, settled = false, finer = false, finest = false;
 
 /** Starts again from the full quality: what was slow before may not be any more. */
-export function forget() { sample = []; sum = before = 0; settled = finer = finest = false; world.quality = kept = 1; }
+export function forget() { sample = []; sum = before = 0; settled = finer = finest = false; home = null; world.quality = kept = 1; }
 /** Takes the time of a picture and sets the quality of the next ones; says whether there is no hope. */
 export function govern(ms) {
 	sample.push(ms);
@@ -26,8 +28,9 @@ export function govern(ms) {
 		// one step too many: this is as fine as it gets here, and it may still have to get coarser
 		if (usual >= SLOW) { world.quality = kept; finest = true; return false; }
 	}
-	// much slower than when coarser pictures did not help: now they may
-	if (settled && usual > pace * 1.3) settled = false;
+	// much slower than when coarser pictures did not help: now they may, for as long as that lasts
+	if (settled && usual > pace * 1.3) { settled = false; home ??= { quality: world.quality, pace, wait: PAUSE, left: 0, back: 0 }; }
+	if (home && goHome(usual)) return false;
 	// screens show pictures at even beats: one step may change nothing to be seen, and the next one make it
 	if (useless && tries < 2 && world.quality > COARSEST) { coarser(); return false; }
 	before = 0;
@@ -42,4 +45,22 @@ export function govern(ms) {
 	coarser();
 	return false;
 }
+
+/** Tries the quality it had before the machine slowed down, as soon as that may be over, and then less and less often. Says whether the next sample is part of it. */
+function goHome(usual) {
+	const slow = usual > home.pace * 1.15;
+	if (home.back) {
+		before = 0;
+		settled = true;
+		if (slow) { world.quality = home.back; home.back = 0; home.left = home.wait *= 2; }
+		else home = null;
+		return true;
+	}
+	if (slow || home.left-- > 0 || world.quality >= home.quality) return false;
+	home.back = world.quality;
+	world.quality = home.quality;
+	before = 0;
+	return true;
+}
+
 function coarser() { tries++; world.quality = Math.max(COARSEST, world.quality * STEP); }

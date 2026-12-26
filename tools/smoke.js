@@ -438,9 +438,9 @@ withSite(async (browser, origin) => {
 				for (let t = 0; t < seconds * 1000; t += ms(world.quality, t)) if (govern(ms(world.quality, t))) return "hopeless";
 				return world.quality;
 			};
-			return [after(10, () => 16), after(30, q => 40 * q * q), after(30, q => Math.ceil(28 * q * q / 16.7) * 16.7), after(30, () => 33), after(30, (q, t) => t < 5000 ? 60 * q : 16), after(30, (q, t) => (t < 8000 ? 28 : 45) * q * q), after(40, (q, t) => t < 10000 ? 33 : Math.max(33, 80 * q * q)), after(40, (q, t) => t < 10000 ? 33 : Math.max(33, 60 * q * q)), after(60, () => 400), after(60, () => 3000)];
+			return [after(10, () => 16), after(30, q => 40 * q * q), after(30, q => Math.ceil(28 * q * q / 16.7) * 16.7), after(30, () => 33), after(30, (q, t) => t < 5000 ? 60 * q : 16), after(30, (q, t) => (t < 8000 ? 28 : 45) * q * q), after(40, (q, t) => t < 10000 ? 33 : Math.max(33, 80 * q * q)), after(40, (q, t) => t < 10000 ? 33 : Math.max(33, 60 * q * q)), after(120, (q, t) => t % 20000 < 18000 ? 33 : 50), after(60, () => 400), after(60, () => 3000)];
 		});
-		const [fast, slower, beats, saving, late, warm, saved, saver, ...hopeless] = seen;
+		const [fast, slower, beats, saving, late, warm, saved, saver, brief, ...hopeless] = seen;
 		assert.equal(fast, 1, name);
 		assert.ok(slower < 1, `${name}: a machine that coarser pictures help stays at ${slower}`);
 		assert.ok(beats < 1, `${name}: a screen that shows pictures at even beats stays at ${beats}`);
@@ -448,6 +448,7 @@ withSite(async (browser, origin) => {
 		assert.equal(late, 1, `${name}: a machine that was busy only at the beginning stays at ${late}`);
 		assert.ok(warm < .8, `${name}: a machine that slows down later stays at ${warm}`);
 		for (const quality of [saved, saver]) assert.ok(quality < 1, `${name}: a machine that saves power, and slows down later, stays at ${quality}`);
+		assert.equal(brief, 1, `${name}: a machine that saves power, and is busy now and then, stays at ${brief}`);
 		assert.deepEqual(hopeless, ["hopeless", "hopeless"], name);
 		await close();
 		console.log("ok", name);

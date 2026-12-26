@@ -182,6 +182,9 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	.buttons { justify-content: flex-start; }
 	.status { text-align: left; }
 }
+/* The room that the show will take for title and object, before it measures them (setTitle in stage.js): whoever arrives at a section by its address finds the text where it stays */
+.js .job h2 { height: calc(38vh + 4px); margin-bottom: calc(clamp(42px, 8.4vh, 78px) * 1.87 + 10px); }
+.js .job h2:has(span + span) { height: calc(45vh + 4px); }
 /* one column, and the object under its title instead of beside it (util.js has the same condition) */
 @media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
 	:root { --floor: 84px; }
@@ -194,6 +197,7 @@ button { padding: .62em 1.2em; border: 0; border-radius: 99px; background: var(-
 	/* on a short line "pretty" leaves gaps worse than what it mends */
 	:is(.lede, .story, .points li, .facts dd) { text-wrap: wrap; }
 	.more span { flex-basis: 100%; }
+	.js .job h2, .js .job h2:has(span + span) { height: calc(31vh + 16px + 27vw); }
 	.points { grid-template-columns: 1fr; gap: 18px; }
 	.facts { grid-template-columns: 1fr; gap: 18px; }
 	#good .facts > div { grid-column: auto; }
@@ -256,10 +260,11 @@ html:not(.js) .lede { max-width: min(34em, 46%); }
 	:is(h1, h2) { height: auto !important; overflow: visible !important; line-height: 1.15 !important; margin: 0 0 8px !important; padding-top: 0 !important; font-size: 22pt !important; color: var(--ink) !important; }
 	:is(h1, h2) span { display: inline; background: none !important; color: var(--ink) !important; }
 	.role, .points li { font-size: 13pt; }
-	.role, [data-stage] .role { grid-column: 1 / 5; }
+	.role, [data-stage] .role { grid-column: 1 / 6; }
 	.role .nb { white-space: normal; }
 	header .wide { display: inline; }
-	.story, [data-stage] .story { grid-column: 5 / 13; max-width: none; }
+	.role small { font-size: 10.5pt; }
+	.story, [data-stage] .story { grid-column: 6 / 13; max-width: none; }
 	.points, .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; }
 	#good .facts > div { grid-column: auto; }
 	.mail { font-size: 18pt; }
