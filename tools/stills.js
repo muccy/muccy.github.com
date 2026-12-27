@@ -5,11 +5,9 @@ const { ROOT, running, withSite } = require("./browser.js");
 
 /** In the page: each section's object, or the team, with its shadow, cut out of its background. */
 async function shoot() {
-	const { gl, canvas } = await import("/assets/js/gpu.js"), { compose } = await import("/assets/js/paint.js"), { sections } = await import("/assets/js/world.js");
+	const { gl, canvas } = await import("/assets/js/gpu.js"), { compose } = await import("/assets/js/paint.js"), { sections, team } = await import("/assets/js/world.js");
 	const MARGIN = 4, images = {};
-	for (const s of sections) {
-		// on the wide stages the object is smaller, and its image has to be as good as the others
-		const density = s.staging === "middle" ? 3 : 2;
+	const draw = (s, name, density) => {
 		// the card's canvas has no transparency: the same picture on black and on white tells how much shows through
 		const [w, h] = compose(s, density, { bare: true }), [black, white] = [0, 1].map(shade => {
 			gl.clearColor(shade, shade, shade, 1);
@@ -32,8 +30,13 @@ async function shoot() {
 		sheet.width = right - left + 1 + 2 * MARGIN;
 		sheet.height = bottom - top + 1 + 2 * MARGIN;
 		sheet.getContext("2d").putImageData(cutout, MARGIN - left, MARGIN - top);
-		images[s.id] = sheet.toDataURL("image/webp", .86);
-	}
+		images[name] = sheet.toDataURL("image/webp", .86);
+	};
+	// on the wide stages the object is smaller, and its image has to be as good as the others
+	for (const s of sections) draw(s, s.id, s.staging === "middle" ? 3 : 2);
+	// where there is no page nothing has been built, and only the lead is there to say so (404.html)
+	for (const m of team) if (!m.lead) m.sec = null;
+	draw(sections[0], "lead", 4);
 	return images;
 }
 

@@ -285,6 +285,10 @@ html:not(.js) .lede { max-width: min(34em, 46%); }
 	.still { position: static; align-self: center; margin-bottom: 28px; height: min(34vh, 62vw); }
 	#top .still { position: relative; inset: auto; margin: 28px auto 0; height: min(38vh, 66vw); }
 }
+/* where nothing has been built, alone (404.html) */
+html:not(.js) #top:has(.lead) { min-height: 100vh; min-height: 100svh; }
+#top .lead { right: 18%; bottom: 14vh; height: min(38vh, 340px); }
+@media (max-width: 760px), (max-width: 900px) and (orientation: portrait) { #top .lead { right: auto; bottom: auto; height: min(26vh, 240px); } }
 
 @media (forced-colors: active) { :is(h1, h2) span { background: none !important; } }
 
