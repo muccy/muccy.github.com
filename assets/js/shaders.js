@@ -130,9 +130,10 @@ float window(vec3 r) {
 	return .95 * box(mat2(.97, -.24, .24, .97) * (r.xy / (1.05 + r.z) - l.xy / (1. + l.z)), vec2(.17, .10), .025);
 }
 /** ...and a strip light on the right, for letters and cubes: on the builders it would look like a scratch. */
-float mirror(vec3 r) {
-	return window(r) + .55 * box(r.xy / (1.05 + r.z) - vec2(.60, .02), vec2(.035, .34), .03);
+float strip(vec3 r) {
+	return .55 * box(r.xy / (1.05 + r.z) - vec2(.60, .02), vec2(.035, .34), .03);
 }
+float mirror(vec3 r) { return window(r) + strip(r); }
 /** Where a ray enters a box around the origin, and where it leaves it: it has missed when the second comes first. */
 vec2 through(vec3 from, vec3 way, vec3 reach) {
 	vec3 a = (-reach - from) / way, b = (reach - from) / way, low = min(a, b), high = max(a, b);
@@ -233,7 +234,7 @@ vec3 beams(vec2 p, vec3 col, vec3 other, float much) {
 	return mix(k, lit, max(broad * .85, thin) * much);
 }
 /** Coloured glass, thick and clear: like a lens it bends what is behind it, each colour a little differently, and gathers the light at its lower edge. */
-vec3 glass(vec3 n, vec3 rd, vec2 p, vec3 col, float rim, float inside) {
+vec3 glass(vec3 n, vec3 rd, vec2 p, vec3 col, float rim, float inside, float upright) {
 	float f = max(dot(n, -rd), 0.);
 	vec2 k = -n.xy * size.z * 4.2;
 	vec3 other = GlassEnd + Glass - col;
@@ -249,9 +250,16 @@ vec3 glass(vec3 n, vec3 rd, vec2 p, vec3 col, float rim, float inside) {
 	q = mix(q, mix(Sky, vec3(1), .7), pow(1. - f, 3.) * .55);
 	// the lamps come last: a dark edge over them would leave grey chips
 	q = mix(q, deep * .75, rim * .60);
-	return mix(q, vec3(1), min(1., mirror(reflect(rd, n))) * mix(.45, .94, smoothstep(3.5, 7., size.z)) * lamplit(inside));
+	vec3 r = reflect(rd, n);
+	return mix(q, vec3(1), min(1., window(r) + strip(r) * upright) * mix(.45, .94, smoothstep(3.5, 7., size.z)) * lamplit(inside));
 }
 
+/** How much of the strip light to keep: on a letter it is as thin as a hair, and goes down a stem or round a bowl; at an inner corner, or where the glass is hollow, it would turn sideways, and look like a crack. */
+float upright(vec2 at, float height) {
+	const vec2 X = vec2(3, 0), Y = vec2(0, 3);
+	float along = atl(at + X + Y).y - atl(at + X - Y).y - atl(at - X + Y).y + atl(at - X - Y).y, across = atl(at + X).y + atl(at - X).y - 2. * height;
+	return fall(1., .5, abs(along) * .25 / max(-across, 1e-3));
+}
 vec4 letter(vec2 p, int look) {
 	Thick = look == BLUEPRINT ? size.z * .5 : look == FLAT ? max(size.z * .10, 1.2) : look == BOLD ? size.z * .5 : size.z;
 	Round = look == GLOSS || look == GLASS ? Thick * .97 : min(1.2, Thick * .5);
@@ -288,7 +296,7 @@ vec4 letter(vec2 p, int look) {
 	if (dot(n, rw) > 0.) n = normalize(n - 1.02 * dot(n, rw) * rw);
 	vec3 k;
 	if (look == GLOSS) k = gel(n, rw, vec3(.52, 0., .10), vec3(.93, .02, .16), vec3(1., .42, .36), rim * step(.3, fz), -v.x);
-	else if (look == GLASS) k = glass(n, rw, p, tint(p.x), rim, -v.x);
+	else if (look == GLASS) k = glass(n, rw, p, tint(p.x), rim, -v.x, upright(u.xy, v.y));
 	else if (look == FLAT) k = FlatLetters;
 	// (in small letters the sides are lighter: they would fill the holes)
 	else if (look == BOLD) k = mix(mix(BoldLetters, Bold, mix(.30, .48, clamp(.5 - n.y * .5, 0., 1.)) + .30 * fall(9., 5., size.z)), BoldLetters, smoothstep(.35, .85, fz));

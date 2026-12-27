@@ -18,7 +18,7 @@ const noisy = (x, y, n) => { const v = Math.sin(x * 12.9898 + y * 78.233 + n * 3
 const PROGRAMMES = [
 	["BBBBBBBBB", "BWWBBBWWB", "BWWBBBWWB", "BBBBBBBBB", "BWBBBBBWB", "BBWWWWWBB"],
 	["PPPPPPPPP", "PPPWPPPPP", "PPPWWWPPP", "PPPWWWWWP", "PPPWWWPPP", "PPPWPPPPP"],
-	["TTTTTTTTT", "TTWWTWWTT", "TWWWWWWWT", "TWWWWWWWT", "TTWWWWWTT", "TTTTWTTTT"],
+	["WWWWWWWWW", "WWRRWRRWW", "WRRRRRRRW", "WWRRRRRWW", "WWWRRRWWW", "WWWWRWWWW"],
 ];
 
 /** Radius of the football, in cubes. */

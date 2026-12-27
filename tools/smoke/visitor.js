@@ -167,6 +167,22 @@ module.exports = async (run, { visit, shot, heading, play, goTo, sharp }) => {
 		console.log("ok", name);
 	});
 
+	// a network that never answers: the browser goes there by itself, and shows that it is on its way
+	await run("language-lost", async name => {
+		const { page, close } = await visit("/");
+		await running(page);
+		const kinds = [];
+		await page.route(url => url.pathname === "/it/", async route => {
+			kinds.push(route.request().resourceType());
+			if (kinds.length > 1) await route.continue();
+		});
+		await page.evaluate(() => document.querySelector(".buttons .language").click());
+		await page.waitForFunction(() => document.documentElement.lang === "it", null, { timeout: 60000 });
+		assert.deepEqual(kinds, ["fetch", "document"], name);
+		await close();
+		console.log("ok", name);
+	});
+
 	// (Safari and Firefox drop what is being fetched as soon as somebody leaves: only with BROWSER=webkit or firefox can this fail)
 	await run("leaving", async name => {
 		const elsewhere = http.createServer((_, answer) => setTimeout(() => answer.writeHead(200, { "Content-Type": "text/html" }).end("elsewhere"), 300));

@@ -149,7 +149,7 @@ export function resize(s, width, height) {
 /** What is drawn above and below the window, as a share of it: the browser scrolls before it asks for a new picture. */
 const SPARE = .25;
 /** How many windows away a section is too far to be reached by the next picture. */
-const FAR = 3;
+const FAR = 2;
 /** What went wrong while letters were being cut: nobody was waiting for them. */
 let broken;
 /** resting: nothing moves but what is on the stage (quiet in show.js), so the rest of the picture is still good. */
