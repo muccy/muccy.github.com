@@ -225,7 +225,9 @@ function markOf(s, { i, lead }) {
 	const inFront = side < 0 ? Math.max : Math.min;
 	// without tails the letters end lower, and the helmets have to stay clear of them
 	const nearer = tailsOf(s).length ? 0 : .55;
-	if (n >= 0) return { x: clamp(inFront(clearOf(s, at(stand[n])), post - side * S * (.2 + 1.1 * (stand.length - n))), S * .7, s.w - S * (.7 + n)), z: S * ((n % 2 ? 1.45 : 1.7) + nearer), watch: stand.length > 1 ? at(stand[1 - n]) : stage.cx };
+	// (in a low window the buttons at the edge are as high as the scene)
+	const edge = s.w - (innerHeight > 520 ? 0 : 60);
+	if (n >= 0) return { x: clamp(inFront(clearOf(s, at(stand[n])), post - side * S * (.2 + 1.1 * (stand.length - n))), S * (.7 + n), edge - S * (stand.length - n - .3)), z: S * ((n % 2 ? 1.45 : 1.7) + nearer), watch: stand.length > 1 ? at(stand[1 - n]) : stage.cx };
 	const upper = skyline(s), wanted = Math.round((upper.length - 1) * sit[slot]);
 	const flat = upper.filter(l => !SHARP.test(l.char)), far = l => Math.abs(upper.indexOf(l) - wanted);
 	if (!flat.length) return null;

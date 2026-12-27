@@ -4,6 +4,8 @@ import { gl, stamp, texture } from "./gpu.js";
 
 /** Roboto Flex Black, from the widest cut to the narrowest: a wider one looks stretched. */
 export const FACES = ["Black 105", "Black 80", "Black 60", "Black 40", "Black 32", "Black 25"];
+/** These are for the first title on phones, which would otherwise be low. */
+const NARROWEST = new Set(["Black 32", "Black 25"]);
 const ruler = document.createElement("canvas").getContext("2d");
 const TAIL = /[gjpqyQ,]/, STEM = /[bdfhijklt\p{Lu}\d]/u;
 /** From one line to the next, in letter sizes: more when a tail could run into the line below, and some air when it could seem one bar with a stem of it. */
@@ -21,8 +23,9 @@ const extra = (text, face) => (text.match(/f(?=[ij])/g) || []).length * HOOK + (
 export function fit(lines, width, height, { most = Infinity, tight = false } = {}) {
 	const low = tight && narrow();
 	let best = null;
-	// in the narrowest cuts only light tells the letters apart: they are for the first title on phones, which would otherwise be low, and where height is worth a little width
-	for (const face of low ? FACES : FACES.slice(0, -2)) {
+	// in the narrowest cuts only light tells the letters apart; on phones height is worth a little width
+	for (const face of FACES) {
+		if (!low && NARROWEST.has(face)) continue;
 		ruler.font = fontOf(100, face);
 		const widths = lines.map(line => ruler.measureText(line).width + extra(line, face) * 100), longest = Math.max(...widths);
 		const size = Math.min(width / longest * 100, height / lines.length / leading(lines), most);

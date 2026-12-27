@@ -479,6 +479,17 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	});
 
+	/** Whether the hint of the word field can be read whole. */
+	const hinted = page => page.evaluate(() => {
+		const field = document.querySelector("form input"), hint = document.createElement("span"), { font, letterSpacing } = getComputedStyle(field, "::placeholder");
+		Object.assign(hint.style, { font, letterSpacing, position: "absolute", whiteSpace: "nowrap" });
+		hint.textContent = field.placeholder;
+		document.body.append(hint);
+		const wide = hint.getBoundingClientRect().width;
+		hint.remove();
+		return wide <= field.clientWidth;
+	});
+
 	// whoever arrives at a section by its address reads while the show gets ready: the stylesheet keeps the room that the show will take
 	await run("room", async name => {
 		// phones whose browser shows its bars
@@ -500,15 +511,7 @@ withSite(async (browser, origin) => {
 			await running(page, COARSE);
 			const after = await places(), moved = after.map((y, i) => Math.round(y - before[i]));
 			assert.ok(Math.abs(moved[0]) < 20 && moved.every(y => Math.abs(y) < 100), `${name} ${address} ${viewport.width}x${viewport.height}: the text of the sections moves by ${moved}`);
-			assert.ok(await page.evaluate(() => {
-				const field = document.querySelector("form input"), hint = document.createElement("span"), { font, letterSpacing } = getComputedStyle(field, "::placeholder");
-				Object.assign(hint.style, { font, letterSpacing, position: "absolute", whiteSpace: "nowrap" });
-				hint.textContent = field.placeholder;
-				document.body.append(hint);
-				const wide = hint.getBoundingClientRect().width;
-				hint.remove();
-				return wide <= field.clientWidth;
-			}), `${name} ${address} ${viewport.width}: the hint of the word field is cut`);
+			assert.ok(await hinted(page), `${name} ${address} ${viewport.width}: the hint of the word field is cut`);
 			if (bars.includes(viewport)) assert.ok(await page.evaluate(() => document.querySelector("#top .language").getBoundingClientRect().bottom <= innerHeight - 8), `${name} ${address} ${viewport.width}: the buttons are not in the first screen`);
 			await page.close();
 		}
@@ -523,6 +526,8 @@ withSite(async (browser, origin) => {
 			await page.goto(origin + "/it/");
 			if (javaScriptEnabled) await running(page, COARSE);
 			for (const part of await page.locator("nav a, .lede, .story, .points li, .facts > *, .mail, .more a").all()) assert.ok(await part.evaluate(e => e.getBoundingClientRect().right <= innerWidth && (getComputedStyle(e).display === "inline" || e.scrollWidth <= e.clientWidth + 2)), `${name} ${viewport.width}, ${javaScriptEnabled ? "show" : "plain page"}: cut at the edge: ${await part.textContent()}`);
+			assert.ok(await page.locator(".skip").evaluate(e => e.getBoundingClientRect().bottom) < -2, `${name} ${viewport.width}: the hidden link shows its edge`);
+			if (javaScriptEnabled) assert.ok(await hinted(page), `${name} ${viewport.width}: the hint of the word field is cut`);
 			if (javaScriptEnabled) assert.ok(await page.evaluate(() => document.querySelector("form").getBoundingClientRect().right <= document.querySelector(".low").getBoundingClientRect().right + 1), `${name} ${viewport.width}: the form over the team`);
 			await page.close();
 		}
@@ -732,6 +737,26 @@ withSite(async (browser, origin) => {
 		}
 		assert.deepEqual(wrong, [], name);
 		await close();
+		console.log("ok", name);
+	});
+
+	// two who stand on the ground never cover each other, however narrow their side of the stage is
+	await run("neighbours", async name => {
+		for (const viewport of [{ width: 1024, height: 768 }, { width: 844, height: 390 }]) {
+			const { page, wrong, close } = await visit("/it/", { viewport });
+			await running(page, COARSE);
+			for (const id of ["imagonist", "tannico", "blogo", "good"]) {
+				await goTo(page, id);
+				await play(page, 14);
+				const nearest = await page.evaluate(async () => {
+					const { world, team } = await import("/assets/js/world.js"), s = world.active, standing = team.filter(m => m.sec === s && m.st === "free" && m.x > 0 && m.x < s.w).map(m => m.x / s.unit).sort((a, b) => a - b);
+					return standing.length < 2 ? null : Math.min(...standing.slice(1).map((x, i) => x - standing[i]));
+				});
+				assert.ok(nearest > .95, `${name} ${viewport.width} ${id}: ${nearest}`);
+			}
+			assert.deepEqual(wrong, [], name);
+			await close();
+		}
 		console.log("ok", name);
 	});
 
