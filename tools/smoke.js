@@ -1,6 +1,6 @@
 // Goes through the site in a real browser and fails if anything is broken. See tools/browser.js for Playwright.
 // SHOTS=/some/directory keeps a picture of every state it looks at.
-const assert = require("node:assert/strict"), path = require("node:path");
+const assert = require("node:assert/strict"), http = require("node:http"), path = require("node:path");
 const { running, withSite } = require("./browser.js");
 
 const DESKTOP = { width: 1440, height: 900 }, TABLET = { width: 700, height: 900 }, PHONE = { width: 390, height: 844 }, SMALL = { width: 320, height: 568 }, LARGE = { width: 1728, height: 1117 };
@@ -401,6 +401,25 @@ withSite(async (browser, origin) => {
 	});
 
 	// the browser scrolls before the show can draw: what comes next is ready, and what is not leaves the page as it is under it
+	// (Safari and Firefox drop what is being fetched as soon as somebody leaves: only with BROWSER=webkit or firefox can this fail)
+	await run("leaving", async name => {
+		const elsewhere = http.createServer((_, answer) => setTimeout(() => answer.writeHead(200, { "Content-Type": "text/html" }).end("elsewhere"), 300));
+		await new Promise(done => elsewhere.listen(0, "127.0.0.1", done));
+		const there = `http://127.0.0.1:${elsewhere.address().port}/`, { page, close } = await visit("/", { viewport: PHONE });
+		await page.route(url => url.pathname === "/it/", async route => { await new Promise(done => setTimeout(done, 1500)); await route.continue().catch(() => {}); });
+		await running(page, COARSE);
+		await page.evaluate(there => {
+			const link = document.querySelector(".more a");
+			link.href = there;
+			document.querySelector(".buttons .language").click();
+			setTimeout(() => link.click(), 100);
+		}, there);
+		await page.waitForURL(url => url.pathname === "/it/" || url.href === there, { waitUntil: "commit" });
+		assert.equal(page.url(), there, `${name}: brought back`);
+		await close();
+		elsewhere.close();
+		console.log("ok", name);
+	});
 	await run("ahead", async name => {
 		const { page, wrong, close } = await visit("/", { viewport: PHONE });
 		await running(page, COARSE);

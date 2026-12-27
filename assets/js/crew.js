@@ -473,8 +473,8 @@ function face(m, s, moving, dt) {
 	if (m.blink < -.12) m.blink = random(1.6, 6);
 	// (a pause in the middle of a blink opens the eyes again: nobody sleeps in a still picture)
 	const lid = m.blink < 0 && !calm ? 1 : m.st === "blow" && m.blow > .5 ? 1 : m.arms > .5 ? 0 : .16;
-	// (at once, or nearly: half a lid over an eye looks sly)
-	m.lid += (lid - m.lid) * toward(80, dt);
+	// (at once: half a lid over an eye looks sly, even in one picture)
+	m.lid = lid;
 }
 
 /** Seconds a kick takes, from the first step to standing still again, and for how many of them the eyes and the leg follow the ball. */

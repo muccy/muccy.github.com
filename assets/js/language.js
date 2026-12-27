@@ -11,6 +11,8 @@ import { label } from "./hands.js";
 let here = location.pathname;
 /** The page of this step of the history: a link to a # moves on without leaving it. */
 let step = here;
+/** Somebody has followed a link out of the page. */
+let leaving = false;
 /** What the show has written on an element stays. */
 const OURS = new Set(["style", "class", "aria-pressed"]);
 
@@ -34,17 +36,21 @@ function relay() {
 /** Swaps the words for those at this address; if they cannot be fetched, the browser simply goes there. */
 async function read(path) {
 	here = path;
+	leaving = false;
 	try {
 		if (world.paused) throw Error("no show to go on with");
 		const answer = await fetch(path);
 		if (!answer.ok) throw Error(answer.status);
 		const page = new DOMParser().parseFromString(await answer.text(), "text/html");
 		if (here !== path) return false;
+		if (world.paused) throw Error("the show has ended meanwhile");
 		inPlace(() => { translate(page); learn(); relay(); });
 		$(".told").textContent = say("language");
 	} catch {
 		// (somebody has already gone on to another page)
 		if (here !== path) return false;
+		// (or is about to leave: Safari and Firefox drop what was being fetched, and that is not a failure)
+		if (leaving) { here = step; return false; }
 		location.assign(path);
 		return false;
 	}
@@ -54,6 +60,7 @@ async function read(path) {
 }
 
 export function listenToLanguage() {
+	addEventListener("beforeunload", () => { leaving = true; });
 	for (const link of document.querySelectorAll(".language")) link.addEventListener("click", async e => {
 		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();

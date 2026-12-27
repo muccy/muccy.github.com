@@ -11,8 +11,8 @@ export const fontOf = (size, face) => `${size}px "${face}"`;
 
 /** The hook of an f would touch the dot after it once both are solid: room for each such pair, in letter sizes. */
 const HOOK = .025;
-/** The narrowest letters are solid and close: some air after each, in letter sizes. */
-const AIR = { "Black 25": .016 };
+/** The narrow letters are solid and close, and in one flat colour they would become one: some air after each, in letter sizes. */
+const AIR = { "Black 60": .012, "Black 40": .016, "Black 25": .016 };
 /** What a text gets besides its own width. */
 const extra = (text, face) => (text.match(/f(?=[ij])/g) || []).length * HOOK + (text.length - 1) * (AIR[face] || 0);
 

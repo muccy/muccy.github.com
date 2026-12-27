@@ -55,10 +55,10 @@ const teamUnit = () => clamp(innerHeight * .084, 42, 78);
 function setStage(s, gutter, lines) {
 	const small = narrow(), room = s.w - 2 * gutter, beside = !s.hero && !under(s), left = beside && s.staging === "left";
 	const columns = s.hero && twoColumns(), width = columns ? room * .52 : beside ? room * .37 : s.hero && !small ? room * .8 : room;
-	const height = s.hero ? (small ? Math.max(108, Math.min(innerHeight * .5 - 211, innerHeight * (innerWidth < CENTRED ? .25 : .30))) : innerHeight * .32) : under(s) ? Math.min(innerHeight * .31, roomBelow(s) * .56) : Math.min(innerHeight * (lines > 1 ? .45 : .38), width * 1.15, unitFor(s, width) * shapeOf(s).tall / FILL);
+	const height = s.hero ? (small ? Math.max(108, Math.min(innerHeight * .5 - 196, innerHeight * (innerWidth < CENTRED ? .25 : .30))) : innerHeight * .32) : under(s) ? Math.min(innerHeight * .31, roomBelow(s) * .56) : Math.min(innerHeight * (lines > 1 ? .45 : .38), width * 1.15, unitFor(s, width) * shapeOf(s).tall / FILL, lines > 1 ? Infinity : 380);
 	const x1 = left ? gutter + width : beside || columns ? s.w - gutter : s.w / 2 + width / 2;
 	s.stage = { height, beside, side: left ? -1 : beside ? 1 : 0, x0: x1 - width, x1 };
-	if (!columns) s.unit = s.hero ? clamp(Math.min(height / 4.7, width / 5.6), 28, 132) : teamUnit();
+	if (!columns) s.unit = s.hero ? clamp(Math.min(height / 4.4, width / 5.4), 28, 132) : teamUnit();
 	return left ? s.w - gutter - parseFloat(getComputedStyle(s.title).paddingLeft) : beside ? room * .60 : room;
 }
 /** ...and the width, where the team stands beside the title and not under it. */
