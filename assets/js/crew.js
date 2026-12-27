@@ -225,7 +225,7 @@ function markOf(s, { i, lead }) {
 	const inFront = side < 0 ? Math.max : Math.min;
 	// without tails the letters end lower, and the helmets have to stay clear of them
 	const nearer = tailsOf(s).length ? 0 : .55;
-	if (n >= 0) return { x: inFront(clearOf(s, at(stand[n])), post - side * S * (.2 + 1.1 * (stand.length - n))), z: S * ((n % 2 ? 1.45 : 1.7) + nearer), watch: stand.length > 1 ? at(stand[1 - n]) : stage.cx };
+	if (n >= 0) return { x: clamp(inFront(clearOf(s, at(stand[n])), post - side * S * (.2 + 1.1 * (stand.length - n))), S * .7, s.w - S * (.7 + n)), z: S * ((n % 2 ? 1.45 : 1.7) + nearer), watch: stand.length > 1 ? at(stand[1 - n]) : stage.cx };
 	const upper = skyline(s), wanted = Math.round((upper.length - 1) * sit[slot]);
 	const flat = upper.filter(l => !SHARP.test(l.char)), far = l => Math.abs(upper.indexOf(l) - wanted);
 	if (!flat.length) return null;
@@ -467,6 +467,7 @@ function face(m, s, moving, dt) {
 	m.look += ((moving ? .4 : clamp((seen - m.x) / 260, -1, 1)) - m.look) * toward(9, dt);
 	m.up += ((moving ? 0 : clamp(high / 240, -1, 1)) - m.up) * toward(9, dt);
 	m.smile += ((idle(m) && !moving || m.arms > .5 ? 1 : .2) - m.smile) * toward(6, dt);
+	m.apart += ((m.st === "on" && m.level ? 1 : 0) - m.apart) * toward(12, dt);
 	m.seated += ((m.st === "sit" ? 1 : 0) - m.seated) * toward(12, dt);
 	if (!calm) m.blink -= dt;
 	if (m.blink < -.12) m.blink = random(1.6, 6);

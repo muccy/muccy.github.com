@@ -386,7 +386,13 @@ withSite(async (browser, origin) => {
 		await page.waitForFunction(() => document.documentElement.lang === "it");
 		await page.goBack();
 		await page.waitForFunction(() => document.documentElement.lang === "en");
-		await page.evaluate(() => { location.hash = "contact"; });
+		// a link of the menu is not a way back: the other language still comes
+		await page.route(url => url.pathname === "/it/", async route => { await new Promise(done => setTimeout(done, 1500)); await route.continue(); });
+		await page.evaluate(() => { document.querySelector(".buttons .language").click(); document.querySelector("nav a[href$='#contact']").click(); });
+		await page.waitForFunction(() => document.documentElement.lang === "it");
+		await page.goBack();
+		await page.waitForFunction(() => document.documentElement.lang === "en");
+		await page.evaluate(() => { location.hash = "good"; });
 		await page.waitForTimeout(300);
 		assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
 		assert.deepEqual(wrong, [], name);

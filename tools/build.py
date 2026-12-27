@@ -122,6 +122,8 @@ def typeset(text, lang):
     if lang == "en":
         # ("I" stays with the verb after it)
         text = re.sub(r"(?<=\s)I (?=\w)", "I\u00a0", text)
+        # (a long compound stays with its figure where a line is long enough: site.css)
+        text = re.sub(r'(\d+\+ <span class="nb">[^<]+</span>)', r'<span class="near">\1</span>', text)
         text = re.sub(r"(?<![^\s\u00a0])(the|to|in|as|an|a|of) (?=\w|<)", "\\1\u00a0", text)
     if lang == "it":
         text = re.sub(r"(?<![^\s\u00a0])(il|nel|la|della|al|gli|le|lo|un|una|in) (?=\w|<)", "\\1\u00a0", text)

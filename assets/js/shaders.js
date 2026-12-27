@@ -8,7 +8,7 @@
 //   ig size   half width, half height, half depth, scale (workers: puff, tall, stout, size)
 //   iu extra  where the glyph lies in the atlas (workers: open mouth, smile, shade of blue, seated)
 //   is state  letters: shear, squash, flash, how far behind it the wall is; cubes: -, ghost, flash, colour; workers: run, squash, eyes up, stride
-//   ib more   cubes: half size; workers: arms up (plus twice how open they are, in 32 steps), eyes aside, eyelids, 0 plain, 1 glasses, 2 the lead
+//   ib more   cubes: half size; workers: arms up (plus twice how open they are and 128 times how far apart the boots are, both in 32 steps), eyes aside, eyelids, 0 plain, 1 glasses, 2 the lead
 // Edges holds, for looks 1 to 4 (looks.js), the x up to which each has arrived.
 // Lengths are CSS pixels, y down; the light always comes from the upper left, in front.
 // In the functions: p a point of the canvas, q one of the shape, n its normal, ro and rd the ray in the shape's own
@@ -417,7 +417,8 @@ float wmap(vec3 p) {
 	vec3 k = vec3(abs(q.x), q.yz);
 	part = BODY;
 	b = melt(belly(q), ell(q - vec3(0, .54, -.005), vec3(.235, .25, .225)), .12);
-	vec3 ha = mix(vec3(.335, .255 + .04 * sin(ph) * side * state.x, .09 + .12 * sin(ph) * side * state.x), mix(vec3(.30, .96, .04), vec3(.43, .86, .06), floor(more.x / 2.) / 32.), am);
+	vec3 ha = mix(vec3(.335, .255 + .04 * sin(ph) * side * state.x, .09 + .12 * sin(ph) * side * state.x), mix(vec3(.30, .96, .04), vec3(.43, .86, .06), mod(floor(more.x / 2.), 64.) / 32.), am);
+	float apart = mix(.12, .165, floor(more.x / 128.) / 32.); // on somebody's shoulders, a boot on each
 	ha = mix(ha, vec3(.27, .13, .20), extra.w * (1. - am));
 	b = melt(b, cap(k, vec3(.205, .415, .0), ha, .042), .04);
 	float gl = length(k - ha) - .070;
@@ -426,7 +427,7 @@ float wmap(vec3 p) {
 	float f = 1e6;
 	for (float foot = -1.; foot < 2.; foot += 2.) {
 		float turn = ph + (foot > 0. ? 0. : 3.14159);
-		vec3 fo = vec3(.12 * foot, .062 + max(0., -cos(turn)) * .08 * state.x - bob(), .05 + sin(turn) * state.x * .14);
+		vec3 fo = vec3(apart * foot, .062 + max(0., -cos(turn)) * .08 * state.x - bob(), .05 + sin(turn) * state.x * .14);
 		f = min(f, ell(q - mix(fo, vec3(.13 * foot, .03 + .05 * sin(ph + foot), .30), extra.w), vec3(.105, .068, .15)));
 	}
 	if (f < b) { b = f; part = BOOT; }
@@ -494,20 +495,17 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	float f = max(dot(nw, -rw), 0.), di = dot(nw, SUN) * .5 + .5;
 	if (look == BLUEPRINT) return mix(INK, pt == BOOT || col == INK ? INK : pt == EYE ? col : vec3(1), smoothstep(.22, .34, f));
 	// without shading a white glove would melt into a white helmet
-	if (look == FLAT) return col * (pt == GLOVE ? vec3(.84, .85, .95) : vec3(1));
-	if (look == BOLD) {
-		// a helmet is told by its crest and its brim, one flat tone each, wherever the sun is
-		if (pt == HELMET) {
-			vec3 h = hatParts(q2);
-			float brim = fall(px, -px, h.z - min(h.x, h.y)), crest = fall(px, -px, h.y - h.x);
-			return col * mix(vec3(1), more.w > 1.5 ? vec3(.93, .74, .50) : vec3(.76, .80, .92), max(brim, crest * .55));
-		}
-		return mix(col * vec3(.42, .42, .62), col, smoothstep(.50, .54, di));
-	}
-	// soft vinyl: the shade is a deeper blue, not a grey one, and the floor sends its colour back up
-	// (on the blue it is the helmet that takes the light away, from whatever is near it: a height alone would cut a raised arm in two)
 	vec3 hat = hatParts(q2);
-	float near = pt == BODY ? max(0., min(hat.x, min(hat.y, hat.z))) : abs(q2.y - .655) + smoothstep(.66 - px, .66 + px, q2.y);
+	// a helmet is told by its crest and its brim, one flat tone each, wherever the sun is
+	if (pt == HELMET && (look == FLAT || look == BOLD)) {
+		float brim = fall(px, -px, hat.z - min(hat.x, hat.y)), crest = fall(px, -px, hat.y - hat.x);
+		return col * mix(vec3(1), more.w > 1.5 ? vec3(.93, .74, .50) : vec3(.76, .80, .92), max(brim, crest * .55));
+	}
+	if (look == FLAT) return col * (pt == GLOVE ? vec3(.84, .85, .95) : vec3(1));
+	if (look == BOLD) return mix(col * vec3(.42, .42, .62), col, smoothstep(.50, .54, di));
+	// soft vinyl: the shade is a deeper blue, not a grey one, and the floor sends its colour back up
+	// (on the blue it is the helmet that takes the light away, from whatever is near it: a height alone would cut a raised arm in two, and so would the distance from a brim so thin)
+	float near = pt == BODY ? max(0., hat.x) : abs(q2.y - .655) + smoothstep(.66 - px, .66 + px, q2.y);
 	float under = pt == BOOT || pt == GLOVE ? 1. : mix(.45, 1., smoothstep(.0, .13, near)), low = mix(.55, 1., smoothstep(.0, .30, q2.y));
 	vec3 air = mix(Sky, vec3(1), .70), shade = pt == BODY ? col * col * vec3(.50, .55, .62) + col * .10 : col * .50 * air;
 	vec3 k = mix(shade, col * vec3(1.08, 1.05, 1.), smoothstep(.18, .95, di) * under) * mix(.8, 1., low);

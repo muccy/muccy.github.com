@@ -43,7 +43,7 @@ function worker(s, m, at) {
 		// (whoever kicks something is beside it, and the boot is seen)
 		z: Math.max(m.z, m.kick ? 0 : -Infinity) + (m.st === "on" || m.st === "climb" ? -m.y * .004 : 0), order: 0,
 		draw: () => put([c[0] - k * .68, c[1] - k * 1.42, c[0] + k * .68, c[1] + k * .26], [m.x, y, m.z, KIND.WORKER], euler(TILT, m.yaw, 0),
-			[m.puff, m.tall, m.stout, S], [m.blow, m.smile, m.shade, m.seated], [m.run, m.squash, m.up, m.stride], [m.arms + 2 * Math.round(m.open * 32), m.look, m.lid, m.lead ? 2 : m.glasses ? 1 : 0]),
+			[m.puff, m.tall, m.stout, S], [m.blow, m.smile, m.shade, m.seated], [m.run, m.squash, m.up, m.stride], [m.arms + 2 * Math.round(m.open * 32) + 128 * Math.round(m.apart * 32), m.look, m.lid, m.lead ? 2 : m.glasses ? 1 : 0]),
 	};
 }
 function cube([x, y, z], half, tint, matrix, { flash = 0, ghost = 0, front = z, order = 0 } = {}, at) {

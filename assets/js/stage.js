@@ -16,10 +16,10 @@ const FORMATIONS = [
 ];
 export const formationOf = s => FORMATIONS[s.formation % FORMATIONS.length];
 /** Centre of a place in the formation, and how high its feet are. */
-export const placeOf = (s, [x, level]) => ({ x: (s.stage.x0 + s.stage.x1) / 2 + x * s.unit * .98, y: -level * s.unit * .8 });
+export const placeOf = (s, [x, level]) => ({ x: (s.stage.x0 + s.stage.x1) / 2 + x * s.unit * .90, y: -level * s.unit * .75 });
 
 /** Beside the formation, looking at it. */
-export const leadPlace = s => ({ x: Math.max((s.stage.x0 + s.stage.x1) / 2 - s.unit * 3.5, s.unit * .7), z: s.unit * 1.7 });
+export const leadPlace = s => ({ x: Math.max((s.stage.x0 + s.stage.x1) / 2 - s.unit * 3.3, s.unit * .7), z: s.unit * 1.7 });
 
 const NOTES = [50, 55, 47, 52, 45, 50, 55, 47, 50], SCALE = [0, 2, 4, 7, 9];
 /** A title climbs a pentatonic scale from its section's own note, at most three octaves whatever its length. */
@@ -61,6 +61,8 @@ function setStage(s, gutter, lines) {
 	if (!columns) s.unit = s.hero ? clamp(Math.min(height / 4.7, width / 5.6), 28, 132) : teamUnit();
 	return left ? s.w - gutter - parseFloat(getComputedStyle(s.title).paddingLeft) : beside ? room * .60 : room;
 }
+/** ...and the width, where the team stands beside the title and not under it. */
+const widthForWord = () => twoColumns() && hero.aside ? hero.aside - 16 - gutterOf(hero) : hero.w - 2 * gutterOf(hero);
 /** Height left for the hero's word once the team and the text have theirs. */
 function roomForWord(top) {
 	const text = $(".low").offsetHeight;
@@ -73,7 +75,7 @@ function roomForWord(top) {
  * typed: the visitor's word, which goes where the title has already made room. measure: only make room.
  */
 function setTitle(s, lines, { typed = false, measure = false } = {}) {
-	const gutter = gutterOf(s), width = setStage(s, gutter, lines.length), { stage } = s, top = s.title.offsetTop;
+	const gutter = gutterOf(s), whole = setStage(s, gutter, lines.length), width = typed ? widthForWord() : whole, { stage } = s, top = s.title.offsetTop;
 	const { letters, bottom } = typeset(lines, width, s.hero ? roomForWord(top) : (under(s) ? Math.min(innerHeight * .30, roomBelow(s) * .44) : innerHeight * .42), parseFloat(getComputedStyle(s.title).paddingLeft), top, s.hero ? { tight: true } : { most: narrow() ? hero.size : Infinity });
 	if (s.hero && !typed) s.size = letters[0].size;
 	if (!typed && s.hero && twoColumns()) {
@@ -81,8 +83,11 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 		s.title.style.marginBottom = "";
 		s.base = bottom;
 		// the tallest formation is five workers high, arms up, and needs its floor
-		const { clientHeight } = s.el;
-		s.unit = clamp(Math.min((clientHeight - bottom - 24) / 6.2, (stage.x1 - stage.x0) / 7.2), 30, 112);
+		const { clientHeight } = s.el, unitIn = (from, x0) => clamp(Math.min((clientHeight - from - 24) / 6, (stage.x1 - x0) / 7.2), 30, 112);
+		// in a low window the title is short: the team stands beside it, if it is much bigger there than under it
+		const end = Math.max(stage.x0, ...letters.map(l => l.X + l.hx + 16));
+		s.aside = unitIn(top, end) > unitIn(bottom, stage.x0) * 1.15 ? end : 0;
+		s.unit = s.aside ? unitIn(top, end) : unitIn(bottom, stage.x0);
 		s.floor = clientHeight - depth(s.unit);
 		s.end = clientHeight;
 	} else if (!typed) {
@@ -92,6 +97,7 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 		s.end = s.floor + depth(s.unit) + 10;
 		s.base = bottom;
 	}
+	if (s.hero && twoColumns() && s.aside) stage.x0 = s.aside;
 	if (measure) return;
 	s.sharp = false;
 	// a word of the visitor's on fewer lines stands in the middle of the room the title has made
@@ -231,7 +237,7 @@ function pose() {
 	if (team[TEAM].sec === hero) Object.assign(team[TEAM], { ...leadPlace(hero), arms: 0, smile: 1, yaw: .5 });
 	for (const m of team.slice(0, TEAM)) if (m.sec === hero) {
 		const place = FORMATIONS[0][m.i], { x, y } = placeOf(hero, place);
-		Object.assign(m, { st: "on", spot: m.i, level: place[1], x, y, ground: y, z: hero.unit, smile: 1, yaw: 0 });
+		Object.assign(m, { st: "on", spot: m.i, level: place[1], x, y, ground: y, z: hero.unit, apart: place[1] ? 1 : 0, smile: 1, yaw: 0 });
 	}
 }
 /** The line that dates a look stands on its title, and is written on a line of the notepad (shaders.js). */
@@ -286,7 +292,7 @@ export function setWord(text) {
 }
 /** Over how many lines the visitor's word covers the most. */
 function breakWord(text) {
-	const words = text.split(" "), width = innerWidth - 2 * gutterOf(hero), height = roomForWord(hero.title.offsetTop);
+	const words = text.split(" "), width = widthForWord(), height = roomForWord(hero.title.offsetTop);
 	let best = null;
 	for (let n = 1; n <= Math.min(4, words.length); n++) {
 		const lines = balance(words, n), { ink } = fit(lines, width, height, { tight: true });

@@ -49,6 +49,8 @@ export const sections = [...document.querySelectorAll("section")].map((el, n) =>
 		shown: 0, since: 0, wipe: [], edges: [0, 0, 0, 0],
 		/** size: of the title's letters; no other title is bigger than the first page's on a phone */
 		letters: [], cubes: [], stuffing: [], size: 0,
+		/** on the first page of a low window, where the team's room begins beside the title; 0 when the team is under it */
+		aside: 0,
 		/** the side of a cell of the object, and half the side of the cube in it */
 		cell: 0, cube: 0,
 		/** the object: where it stands, how far into its act it is, how long until the next and how many it has done, how much of its leap there is room for, which cells the light knows of */
@@ -74,7 +76,7 @@ export const team = Array.from({ length: TEAM + 1 }, (_, i) => {
 		i, lead, tall, stout, shade, glasses: GLASSES.has(i), sec: hero, st: "free", wait: 0,
 		x: innerWidth + 40 + i * 12, y: 0, z: 60, vy: 0, yaw: -1, ground: 0,
 		/** squash and its speed, arms up, and open if they hold nothing, running, stride, cheeks and mouth, sitting */
-		squash: 0, squashing: 0, arms: 0, open: 0, run: 0, stride: i, puff: 0, blow: 0, seated: 0,
+		squash: 0, squashing: 0, arms: 0, open: 0, apart: 0, run: 0, stride: i, puff: 0, blow: 0, seated: 0,
 		/** the face: eyes aside and up, eyelids, smile */
 		look: 0, up: 0, lid: 0, smile: 0, blink: random(1, 5),
 		/** seconds into a kick */

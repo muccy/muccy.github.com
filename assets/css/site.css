@@ -25,7 +25,7 @@ section { background: var(--sky, var(--bold, var(--gloss))); }
 #imagonist { --sky: #c5f0d6; --glass: #00795a; --glass-end: #0b4fd6; --bold: #ffd23f; --bold-letters: #00634f; }
 #tannico { --sky: #ffd9c9; --glass: #7d0a3c; --glass-end: #e2362b; --bold: #ffa65c; --bold-letters: #8a0a40; }
 #fascino { --bold: #86e2e6; --bold-letters: #4c17b0; --flat: #ff70a8; }
-#tmw { --bold: #8ae39f; --bold-letters: #0b5a3a; --flat: #ffc82e; }
+#tmw { --bold: #8ae39f; --bold-letters: #0b5a3a; --flat: #ff9466; }
 #blogo { --gloss: #fff6b3; }
 #spk { --bold: #ffb3c0; --bold-letters: #8c0a3a; --flat: #62cdfa; }
 #ds { --gloss: #c0dcf7; }
@@ -44,7 +44,7 @@ body {
 a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1.5px; }
 :is(a, button, input):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 8px; }
 .nb { white-space: nowrap; }
-/* an Italian preposition stays with its word where the lines are long enough not to end early for it */
+/* an Italian preposition stays with its word, and a figure with a long compound, where the lines are long enough not to end early for it */
 @media (min-width: 1000px) { .near { white-space: nowrap; } }
 /* over something that answers to a hand (hands.js) */
 .over section > canvas { cursor: pointer; }

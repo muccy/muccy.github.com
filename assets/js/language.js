@@ -9,6 +9,8 @@ import { label } from "./hands.js";
 
 /** The page being read; an address that differs only in its # is the same page. */
 let here = location.pathname;
+/** The page of this step of the history: a link to a # moves on without leaving it. */
+let step = here;
 /** What the show has written on an element stays. */
 const OURS = new Set(["style", "class", "aria-pressed"]);
 
@@ -58,7 +60,12 @@ export function listenToLanguage() {
 		const { pathname } = link;
 		// a second click before the first has its answer
 		if (pathname === here) return;
-		if (await read(pathname) && location.pathname !== pathname) history.pushState(null, "", pathname);
+		if (await read(pathname) && location.pathname !== pathname) { history.pushState(null, "", pathname); step = pathname; }
 	});
-	addEventListener("popstate", () => { if (location.pathname !== here) read(location.pathname); });
+	addEventListener("popstate", () => {
+		const { pathname } = location;
+		if (pathname === step) return;
+		step = pathname;
+		if (pathname !== here) read(pathname);
+	});
 }
