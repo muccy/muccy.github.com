@@ -35,13 +35,15 @@ function relay() {
 	if (!calm && world.word === null) { hero.built = false; for (const l of hero.letters) pop(hero, l); }
 	layout();
 }
+/** Milliseconds: after that the browser goes there by itself, and shows that it is on its way. */
+const PATIENCE = 4000;
 /** Swaps the words for those at this address; if they cannot be fetched, the browser simply goes there. */
 async function read(path) {
 	here = path;
 	leaving = false;
 	try {
 		if (world.paused) throw Error("no show to go on with");
-		const answer = await fetch(path);
+		const answer = await fetch(path, { signal: AbortSignal.timeout(PATIENCE) });
 		if (!answer.ok) throw Error(answer.status);
 		const page = new DOMParser().parseFromString(await answer.text(), "text/html");
 		if (here !== path) return false;

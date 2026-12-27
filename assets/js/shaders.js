@@ -227,8 +227,8 @@ vec3 beams(vec2 p, vec3 col, vec3 other, float much) {
 	float x = fract((p.x * .62 + p.y * .78 + (Hand.x / Room.x - .5) * 90.) / (size.z * 15. + 70.));
 	vec3 k = mix(col, other, .36 * much * smoothstep(.02, .10, x) * fall(.46, .30, x));
 	float broad = smoothstep(.50, .53, x) * fall(.76, .73, x), thin = smoothstep(.81, .825, x) * fall(.875, .86, x);
-	// (what is light already, like coral or orange, would come too close to the paper)
-	float light = smoothstep(.22, .48, dot(col, vec3(.21, .72, .07)));
+	// (what is light already, like red, coral or orange, would come too close to the paper)
+	float light = smoothstep(.16, .34, dot(col, vec3(.21, .72, .07)));
 	vec3 lit = mix(min(col * mix(1.2, 1.05, light) + .06, vec3(1)), vec3(1), mix(.36, .12, light));
 	return mix(k, lit, max(broad * .85, thin) * much);
 }

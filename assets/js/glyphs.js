@@ -16,8 +16,10 @@ export const fontOf = (size, face) => `${size}px "${face}"`;
 const HOOK = .025;
 /** The narrow letters are solid and close, and in one flat colour they would become one: some air after each, in letter sizes. */
 const AIR = { "Black 60": .012, "Black 40": .016, "Black 32": .016, "Black 25": .016 };
+/** Where height decides the size of the narrowest letters, the width that is left parts them a little more: this much at most, in letter sizes. */
+const MORE_AIR = .02;
 /** What a text gets besides its own width. */
-const extra = (text, face) => (text.match(/f(?=[ij])/g) || []).length * HOOK + (text.length - 1) * (AIR[face] || 0);
+const extra = (text, face, more = 0) => (text.match(/f(?=[ij])/g) || []).length * HOOK + (text.length - 1) * ((AIR[face] || 0) + more);
 
 /** The lines of a title share one letter width and one size: the cut that covers the most of the box, and no bigger than "most"; ink is the area it covers. */
 export function fit(lines, width, height, { most = Infinity, tight = false } = {}) {
@@ -30,7 +32,7 @@ export function fit(lines, width, height, { most = Infinity, tight = false } = {
 		const widths = lines.map(line => ruler.measureText(line).width + extra(line, face) * 100), longest = Math.max(...widths);
 		const size = Math.min(width / longest * 100, height / lines.length / leading(lines), most);
 		const ink = size * size * widths.reduce((a, b) => a + b);
-		if (!best || ink > best.ink * (low ? .96 : 1.02)) best = { face, size, ink };
+		if (!best || ink > best.ink * (low ? .96 : 1.02)) best = { face, size, ink, more: NARROWEST.has(face) ? clamp((width / size - longest / 100) / (Math.max(...lines.map(line => line.length)) - 1), 0, MORE_AIR) : 0 };
 	}
 	return best;
 }
@@ -48,14 +50,14 @@ export function balance(words, n) {
 
 /** Lays the lines out and returns one letter per glyph, in reading order: X, Y the centre, hx, hy half its box, bottom where its ink ends. */
 export function typeset(lines, width, height, left, top, limits) {
-	const { face, size } = fit(lines, width, height, limits), letters = [], pad = size * .05 + 9, step = leading(lines);
+	const { face, size, more } = fit(lines, width, height, limits), letters = [], pad = size * .05 + 9, step = leading(lines);
 	ruler.font = fontOf(size, face);
 	for (const [row, line] of lines.entries()) {
 		// every line begins where its ink does: an F has more air on its left than a T
 		const base = top + size * (row * step + .74), start = left + ruler.measureText(line[0]).actualBoundingBoxLeft;
 		[...line].forEach((char, i, chars) => {
 			if (char === " ") return;
-			const m = ruler.measureText(char), so = chars.slice(0, i + 1).join(""), x = start + ruler.measureText(so).width - m.width + extra(so, face) * size;
+			const m = ruler.measureText(char), so = chars.slice(0, i + 1).join(""), x = start + ruler.measureText(so).width - m.width + extra(so, face, more) * size;
 			const x0 = x - m.actualBoundingBoxLeft, x1 = x + m.actualBoundingBoxRight, y0 = base - m.actualBoundingBoxAscent, y1 = base + m.actualBoundingBoxDescent;
 			letters.push({
 				char, face, size, pad, row,

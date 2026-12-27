@@ -30,6 +30,11 @@ module.exports = async (run, { visit, shot, heading, play, goTo, sharp }) => {
 			await sharp(page, "fascino");
 			await play(page, .1);
 			await shot(page, `${name}-${stopped ? "stopped" : "started"}`);
+			if (stopped) {
+				// what was read in the meantime does not make up for it, all together and out of sight, when things move again
+				for (const id of ["blogo", "good", "fascino"]) { await goTo(page, id); await play(page, .1); }
+				assert.deepEqual(await page.evaluate(async () => (await import("/assets/js/world.js")).sections.filter(s => s.wave).map(s => s.id)), [], `${name}: waves in store`);
+			}
 			// the choice holds on the next page as well
 			assert.equal(await page.evaluate(() => sessionStorage.getItem("calm")), String(stopped), name);
 		}

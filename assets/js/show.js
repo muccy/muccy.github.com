@@ -8,6 +8,7 @@ import { moveLetter, shreds, strike } from "./letters.js";
 import { moveCube, pushApart } from "./cubes.js";
 import { PARTY, lineUp, moveWorker, resettle, summon } from "./crew.js";
 import { moveObject } from "./acts.js";
+import { hush } from "./sound.js";
 
 /** The physics goes in steps of at most this, however slow the screen is. */
 const STEP = .0085;
@@ -91,9 +92,8 @@ function look(dt) {
 function finish(s) {
 	const done = !missing(s);
 	if (done && !s.built) {
-		s.wave = s.looks.length < 2 ? .001 : 0;
-		// (with nothing moving, arms in the air would stay there)
-		if (!calm) { s.party = PARTY; lineUp(s); }
+		// (with nothing moving, arms in the air would stay there, and the wave would wait to run, out of sight, until things move again)
+		if (!calm) { s.wave = s.looks.length < 2 ? .001 : 0; s.party = PARTY; lineUp(s); }
 		s.since = Math.max(s.since, .9);
 	}
 	s.built = done;
@@ -194,9 +194,11 @@ export function freeze() {
 	for (const m of team) { release(m); m.sec = hero; }
 	inPlace(layout);
 	resettle();
+	hush(true);
 }
 /** Everything goes on from where it is. */
 export function thaw() {
 	setCalm(false);
 	resettle();
+	hush(false);
 }

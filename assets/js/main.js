@@ -136,7 +136,7 @@ function watch() {
 	let lost = false, patience;
 	/** A page in the background gets no graphics card: only the time in front of the reader counts. */
 	const wait = () => { clearTimeout(patience); if (lost && !document.hidden) patience = setTimeout(stop, PATIENCE); };
-	document.addEventListener("visibilitychange", () => { forget(); hush(document.hidden); wait(); }, { signal });
+	document.addEventListener("visibilitychange", () => { forget(); hush(document.hidden || calm); wait(); }, { signal });
 	// the visitor's own choice, made with the button, comes before that of the system
 	matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", ({ matches }) => { if (!hasChosen()) { (matches ? freeze : thaw)(); label(); } }, { signal });
 	// (whoever asks for high contrast wants to read: src/page.html)

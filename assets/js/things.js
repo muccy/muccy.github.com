@@ -18,7 +18,7 @@ export const PART = {
 	/** each layer by itself, the upper half of the bun in one piece */
 	imagonist: ([, y]) => Math.min(y, 5),
 	/** the crown, or the pear */
-	spk: ([, , , c]) => c !== "L",
+	spk: ([, , , c]) => c === "Y" || c === "R",
 	/** the apple, or the books */
 	background: ([, y]) => y > 5,
 };
@@ -81,10 +81,12 @@ const THINGS = {
 	],
 	/** A pear, with a crown. */
 	spk: () => shell([
-		...turned([2.9, 4.3, 4.6, 4.6, 4.3, 3.3, 2.3, 2.3, 1.5, 1.5], () => "L"),
+		...turned([3.2, 4.5, 4.5, 4.5, 4.3, 3.2, 2.3, 2.3, 2.3, 1.5], () => "L"),
 		// a small crown, on top of a long neck: its points stand apart, each with its stone
 		...turned([2.3], () => "Y", 0, 10),
 		...[[2, 0], [0, 2], [-2, 0], [0, -2]].flatMap(([x, z]) => [[x, 11, z, "Y"], [x, 12, z, "R"]]),
+		// and a leaf, which is the pear's
+		[2, 9, 1, "G"], [3, 9, 1, "G"], [3, 10, 1, "G"], [4, 10, 1, "G"],
 	], PART.spk),
 	/** A graduation cap. */
 	ds: () => shell([
