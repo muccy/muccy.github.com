@@ -29,7 +29,7 @@
 				for (const href of {{title_fonts}}) add("link", { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href });
 				for (const href of {{modules}}) add("link", { rel: "modulepreload", href });
 				// (a script added by another one does not wait for the page by itself)
-				document.addEventListener("DOMContentLoaded", () => add("script", { type: "module", src: "/assets/js/main.js", onerror: still }));
+				document.addEventListener("DOMContentLoaded", () => document.styleSheets.length ? add("script", { type: "module", src: "/assets/js/main.js", onerror: still }) : still());
 				// until the show has loaded and answers for itself (main.js)
 				window.onerror = () => still();
 				// the show takes the word without leaving the page, even when it is asked before it has loaded (hands.js)
@@ -40,6 +40,7 @@
 	<link rel="preload" href="/assets/fonts/roboto-flex.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="preload" href="/assets/fonts/roboto-flex-black-80.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="stylesheet" href="/assets/css/site.css">
+	<script>/* The show measures the titles and takes its colours from the stylesheet. A script here waits for it, and DOMContentLoaded for the script. */</script>
 </head>
 <body>
 <a class="skip" href="#lede" data-t="skip">{{skip}}</a>

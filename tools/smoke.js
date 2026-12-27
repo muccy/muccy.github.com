@@ -222,6 +222,29 @@ withSite(async (browser, origin) => {
 		}, "commit");
 	});
 
+	// the stylesheet is the last to arrive: nobody measures a title or takes a colour before it
+	await run("late-style", async name => {
+		const look = async late => {
+			const { page, wrong, close } = await visit("/it/", {}, page => page.route("**/site.css", async route => { await new Promise(done => setTimeout(done, late)); await route.continue(); }));
+			await running(page);
+			const seen = await page.evaluate(async () => {
+				const { sections } = await import("/assets/js/world.js");
+				return sections.map(s => ({ id: s.id, colours: s.colours, letters: s.letters.map(l => [l.char, l.face, Math.round(l.X), Math.round(l.Y)].join(" ")) }));
+			});
+			assert.deepEqual(wrong, [], name);
+			await close();
+			return seen;
+		};
+		assert.deepEqual(await look(2500), await look(0), `${name}: not the same titles and colours`);
+		console.log("ok", name);
+	});
+	await run("fallback-no-style", async name => {
+		const { page, close } = await visit("/", {}, page => page.route("**/site.css", route => route.abort()));
+		await page.waitForFunction(() => document.documentElement.className === "" && document.querySelectorAll("img.still").length === document.querySelectorAll("section").length).catch(() => { throw Error(`${name}: no plain page`); });
+		await close();
+		console.log("ok", name);
+	});
+
 	// whatever fails while the show ends, the plain page comes back
 	await run("fallback-broken-end", name => plain(name, "/", {}, page => page.addInitScript(() => {
 		addEventListener("load", async () => {
