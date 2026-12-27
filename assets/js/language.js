@@ -11,6 +11,8 @@ import { label } from "./hands.js";
 let here = location.pathname;
 /** The page of this step of the history: a link to a # moves on without leaving it. */
 let step = here;
+/** The page whose words are shown, while those of another may be on their way. */
+let shown = here;
 /** Somebody has followed a link out of the page. */
 let leaving = false;
 /** What the show has written on an element stays. */
@@ -50,10 +52,11 @@ async function read(path) {
 		// (somebody has already gone on to another page)
 		if (here !== path) return false;
 		// (or is about to leave: Safari and Firefox drop what was being fetched, and that is not a failure)
-		if (leaving) { here = step; return false; }
+		if (leaving) { here = shown; return false; }
 		location.assign(path);
 		return false;
 	}
+	shown = path;
 	label();
 	resettle();
 	return true;
@@ -61,6 +64,11 @@ async function read(path) {
 
 export function listenToLanguage() {
 	addEventListener("beforeunload", () => { leaving = true; });
+	// (Safari on phones and tablets never says "beforeunload")
+	document.addEventListener("click", e => {
+		const link = e.target.closest("a[href]");
+		if (link && !e.defaultPrevented && link.protocol.startsWith("http") && link.origin + link.pathname !== location.origin + location.pathname) leaving = true;
+	});
 	for (const link of document.querySelectorAll(".language")) link.addEventListener("click", async e => {
 		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();

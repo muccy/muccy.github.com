@@ -400,26 +400,32 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	});
 
-	// the browser scrolls before the show can draw: what comes next is ready, and what is not leaves the page as it is under it
 	// (Safari and Firefox drop what is being fetched as soon as somebody leaves: only with BROWSER=webkit or firefox can this fail)
 	await run("leaving", async name => {
 		const elsewhere = http.createServer((_, answer) => setTimeout(() => answer.writeHead(200, { "Content-Type": "text/html" }).end("elsewhere"), 300));
 		await new Promise(done => elsewhere.listen(0, "127.0.0.1", done));
-		const there = `http://127.0.0.1:${elsewhere.address().port}/`, { page, close } = await visit("/", { viewport: PHONE });
-		await page.route(url => url.pathname === "/it/", async route => { await new Promise(done => setTimeout(done, 1500)); await route.continue().catch(() => {}); });
-		await running(page, COARSE);
-		await page.evaluate(there => {
-			const link = document.querySelector(".more a");
-			link.href = there;
-			document.querySelector(".buttons .language").click();
-			setTimeout(() => link.click(), 100);
-		}, there);
-		await page.waitForURL(url => url.pathname === "/it/" || url.href === there, { waitUntil: "commit" });
-		assert.equal(page.url(), there, `${name}: brought back`);
-		await close();
+		const there = `http://127.0.0.1:${elsewhere.address().port}/`;
+		// a link on a phone of Apple's, where nothing is said to whoever leaves; and any other way out
+		for (const byLink of [true, false]) {
+			const { page, close } = await visit("/", { viewport: PHONE });
+			await page.route(url => url.pathname === "/it/", async route => { await new Promise(done => setTimeout(done, 1500)); await route.continue().catch(() => {}); });
+			await running(page, COARSE);
+			await page.evaluate(([there, byLink]) => {
+				const link = document.querySelector(".more a");
+				link.href = there;
+				if (byLink) addEventListener("beforeunload", e => e.stopImmediatePropagation(), true);
+				document.querySelector(".buttons .language").click();
+				setTimeout(() => byLink ? link.click() : location.assign(there), 100);
+			}, [there, byLink]);
+			await page.waitForURL(url => url.pathname === "/it/" || url.href === there, { waitUntil: "commit" });
+			assert.equal(page.url(), there, `${name}: brought back, ${byLink ? "by a link" : "by another way"}`);
+			await close();
+		}
 		elsewhere.close();
 		console.log("ok", name);
 	});
+
+	// the browser scrolls before the show can draw: what comes next is ready, and what is not leaves the page as it is under it
 	await run("ahead", async name => {
 		const { page, wrong, close } = await visit("/", { viewport: PHONE });
 		await running(page, COARSE);
@@ -482,6 +488,11 @@ withSite(async (browser, origin) => {
 			let start;
 			const held = new Promise(resolve => { start = resolve; });
 			await page.route("**/main.js", async route => { await held; await route.continue(); });
+			// there vh is the window without bars, svh and innerHeight the one with them: here they would be the same
+			if (bars.includes(viewport)) await page.route("**/site.css", async route => {
+				const response = await route.fetch(), px = high => (_, n) => n * high / 100 + "px";
+				await route.fulfill({ response, body: (await response.text()).replace(/(\d*\.?\d+)svh/g, px(viewport.height)).replace(/(\d*\.?\d+)vh/g, px(viewport.height + 81)) });
+			});
 			await page.goto(origin + address, { waitUntil: "commit" });
 			await page.waitForFunction(() => document.querySelector("#contact .body") && document.styleSheets.length && [...document.fonts].filter(f => f.status === "loaded").length > 1 && [...document.fonts].every(f => f.status !== "loading"));
 			const before = await places();
@@ -692,7 +703,7 @@ withSite(async (browser, origin) => {
 		const { page, wrong, close } = await visit("/it/");
 		await running(page);
 		await play(page, 24);
-		for (const [typed, letters] of [["Perché no?", "Perchéno?"], ["Łukasz Žižek ٣", "LukaszZizek"], ["<b>💥 'Così'", "b’Così’"], ["wwwwwwwwwwwwwwwwwwwwww", "wwwwwwwwwwwwwwwwwwwwww"], ["", null], ["", null]]) {
+		for (const [typed, letters] of [["Perché no?", "Perchéno?"], ["Łukasz Žižek ٣", "LukaszZizek"], ["<b>💥 'Così'", "b’Così’"], ["wwwwwwwwwwwwwwwwwwwwwwwwwwww", "wwwwwwwwwwwwwwwwwwwwwwwwwwww"], ["", null], ["", null]]) {
 			await page.locator("input").fill(typed);
 			await page.locator("form button").click();
 			await sharp(page, "top");
