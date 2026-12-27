@@ -58,7 +58,7 @@ export function listenToLanguage() {
 		const { pathname } = link;
 		// a second click before the first has its answer
 		if (pathname === here) return;
-		if (await read(pathname)) history.pushState(null, "", pathname);
+		if (await read(pathname) && location.pathname !== pathname) history.pushState(null, "", pathname);
 	});
 	addEventListener("popstate", () => { if (location.pathname !== here) read(location.pathname); });
 }

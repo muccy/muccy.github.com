@@ -13,13 +13,24 @@ const carve = (x0, x1, y0, y1, z0, z1, colour) => range(y0, y1).flatMap(y => ran
 })));
 export const AROUND = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 const EDGES = [-1, 1].flatMap(a => [-1, 1].flatMap(b => [[a, b, 0], [a, 0, b], [0, a, b]]));
+/** Which part of its object a cube moves with, for the objects that come apart during their act (acts.js). */
+export const PART = {
+	/** each layer by itself, the upper half of the bun in one piece */
+	imagonist: ([, y]) => Math.min(y, 5),
+	/** the crown, or the pear */
+	spk: ([, , , c]) => c !== "L",
+	/** the apple, or the books */
+	background: ([, y]) => y > 5,
+};
 /**
- * Leaves out the cubes that have a neighbour on every side and along every edge: nobody would ever see them.
- * Those that show only through the gap along an edge get a fifth value, true: they are there, but nobody has to bring them.
+ * Leaves out the cubes that have a neighbour of their own part on every side and along every edge: nobody would ever see them.
+ * Those that show only through the gap along an edge, or when the parts are away from each other, get a fifth value, true: they are there, but nobody has to bring them.
  */
-const shell = cells => {
-	const full = new Set(cells.map(cell => cell.slice(0, 3).join())), shut = (cell, places) => places.every(place => full.has(place.map((v, i) => v + cell[i]).join()));
-	return cells.filter(cell => !shut(cell, AROUND) || !shut(cell, EDGES)).map(cell => shut(cell, AROUND) ? [...cell, true] : cell);
+const shell = (cells, part = () => 0) => {
+	const parts = new Map(cells.map(cell => [cell.slice(0, 3).join(), part(cell)]));
+	const around = (cell, places) => places.map(place => parts.get(place.map((v, i) => v + cell[i]).join()));
+	return cells.filter(cell => around(cell, [...AROUND, ...EDGES]).some(other => other !== part(cell)))
+		.map(cell => around(cell, AROUND).includes(undefined) ? cell : [...cell, true]);
 };
 const column = (x, from, to, z, c) => range(from, to).map(y => [x, y, z, c]);
 /** A round body: one radius per level, from the floor up; colour(x, y, z) dyes it. */
@@ -44,7 +55,7 @@ const THINGS = {
 		...turned([5.1], (x, _, z) => Math.abs(x) + Math.abs(z) < 7 && "Y", 0, 2),
 		...turned([4.6], () => "R", 0, 3), ...turned([5.1], () => "G", 0, 4),
 		...turned([4.8, 4.3, 3.2], (x, y, z) => (y ? y === 1 ? ["-2,3", "2,3", "4,0", "-4,1"] : ["0,3", "0,0", "2,1", "-2,1"] : ["0,4", "4,2"]).includes(`${x},${z}`) ? "C" : "O", 0, 5),
-	]),
+	], PART.imagonist),
 	/** A bottle and a glass of red wine. */
 	tannico: () => shell([
 		...turned([2.3, 2.3, 2.3, 2.3, 2.3, 2.3, 1.5], (x, y, z) => z > 0 && y > 0 && y < 5 && Math.abs(x) < 3 ? y === 3 && Math.abs(x) < 2 ? "V" : "C" : "G", -3),
@@ -74,7 +85,7 @@ const THINGS = {
 		// a small crown, on top of a long neck: its points stand apart, each with its stone
 		...turned([2.3], () => "Y", 0, 10),
 		...[[2, 0], [0, 2], [-2, 0], [0, -2]].flatMap(([x, z]) => [[x, 11, z, "Y"], [x, 12, z, "R"]]),
-	]),
+	], PART.spk),
 	/** A graduation cap. */
 	ds: () => shell([
 		...turned([2.9, 2.9], () => "I"), ...turned([2.9], () => "K", 0, 2),
@@ -93,7 +104,7 @@ const THINGS = {
 		...carve(-5, 5, 0, 2, -3, 3, (x, y, z) => y !== 1 || x === -5 ? "I" : z < 3 && x < 5 && "C"),
 		...carve(-4, 4, 3, 5, -3, 2, (x, y, z) => y !== 4 || x === 4 ? "T" : z < 2 && x > -4 && "C"),
 		...turned([1.5, 2.3, 2.3, 1.5], () => "R", 0, 6), [0, 10, 0, "M"], [1, 10, 0, "G"], [2, 11, 0, "G"], [1, 11, 0, "G"],
-	]),
+	], PART.background),
 	/** A letter, sealed. */
 	contact: () => [
 		...carve(-7, 7, 0, 9, 0, 0, (x, y) => {

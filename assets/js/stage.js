@@ -1,5 +1,5 @@
 // Where everything goes: title, room for the team, the object and its cubes. Runs again whenever the size, the language or the word changes.
-import { $, CENTRED, calm, clamp, narrow, wide } from "./util.js";
+import { $, CENTRED, calm, clamp, narrow, twoColumns } from "./util.js";
 import { gl } from "./gpu.js";
 import { balance, fit, typeset } from "./glyphs.js";
 import { AROUND, COLOURS, HALF, LOW, TURNED, cellsOf, range } from "./things.js";
@@ -31,8 +31,6 @@ function pitch(s, i, n) {
 const gutterOf = s => parseFloat(getComputedStyle(s.title).paddingRight);
 /** Height the floor needs below the letters' feet for a team this big to walk on. */
 const depth = unit => { const z = unit * 2.65; return EYE * z / (DISTANCE - z) + 10; };
-/** The first page has its text on the left and the team on the right. */
-const twoColumns = s => s.hero && wide();
 /** How much of the height of its stage an object takes: the rest is air. */
 const FILL = .93;
 
@@ -56,17 +54,17 @@ const teamUnit = () => clamp(innerHeight * .084, 42, 78);
  */
 function setStage(s, gutter, lines) {
 	const small = narrow(), room = s.w - 2 * gutter, beside = !s.hero && !under(s), left = beside && s.staging === "left";
-	const width = twoColumns(s) ? room * .52 : beside ? room * .37 : s.hero && !small ? room * .8 : room;
+	const columns = s.hero && twoColumns(), width = columns ? room * .52 : beside ? room * .37 : s.hero && !small ? room * .8 : room;
 	const height = s.hero ? (small ? Math.max(108, Math.min(innerHeight * .5 - 211, innerHeight * (innerWidth < CENTRED ? .25 : .30))) : innerHeight * .32) : under(s) ? Math.min(innerHeight * .31, roomBelow(s) * .56) : Math.min(innerHeight * (lines > 1 ? .45 : .38), width * 1.15, unitFor(s, width) * shapeOf(s).tall / FILL);
-	const x1 = left ? gutter + width : beside || twoColumns(s) ? s.w - gutter : s.w / 2 + width / 2;
+	const x1 = left ? gutter + width : beside || columns ? s.w - gutter : s.w / 2 + width / 2;
 	s.stage = { height, beside, side: left ? -1 : beside ? 1 : 0, x0: x1 - width, x1 };
-	if (!twoColumns(s)) s.unit = s.hero ? clamp(Math.min(height / 4.7, width / 5.6), 28, 96) : teamUnit();
+	if (!columns) s.unit = s.hero ? clamp(Math.min(height / 4.7, width / 5.6), 28, 132) : teamUnit();
 	return left ? s.w - gutter - parseFloat(getComputedStyle(s.title).paddingLeft) : beside ? room * .60 : room;
 }
 /** Height left for the hero's word once the team and the text have theirs. */
 function roomForWord(top) {
 	const text = $(".low").offsetHeight;
-	return twoColumns(hero) ? clamp(innerHeight - top - text - 72, Math.min(120, innerHeight * .28), innerHeight * .40)
+	return twoColumns() ? clamp(innerHeight - top - text - 72, Math.min(120, innerHeight * .28), innerHeight * .40)
 		: clamp(innerHeight - top - depth(hero.unit) - text - 24 - hero.stage.height, Math.max(110, innerHeight * (narrow() ? .215 : 0)), innerHeight * (narrow() ? .38 : .47));
 }
 
@@ -78,7 +76,7 @@ function setTitle(s, lines, { typed = false, measure = false } = {}) {
 	const gutter = gutterOf(s), width = setStage(s, gutter, lines.length), { stage } = s, top = s.title.offsetTop;
 	const { letters, bottom } = typeset(lines, width, s.hero ? roomForWord(top) : (under(s) ? Math.min(innerHeight * .30, roomBelow(s) * .44) : innerHeight * .42), parseFloat(getComputedStyle(s.title).paddingLeft), top, s.hero ? { tight: true } : { most: narrow() ? hero.size : Infinity });
 	if (s.hero && !typed) s.size = letters[0].size;
-	if (!typed && twoColumns(s)) {
+	if (!typed && s.hero && twoColumns()) {
 		s.title.style.height = bottom - top + 2 + "px";
 		s.title.style.marginBottom = "";
 		s.base = bottom;
@@ -195,7 +193,11 @@ function setThing(s) {
 		s.cubes = was;
 	} else if (calm) for (const b of s.cubes) b.st = "set";
 	const at = new Map(s.cubes.map(b => [b.cell.slice(0, 3).join(), b]));
-	s.stuffing = cells.filter(cell => cell[4]).map(cell => ({ ...placed(cell), next: AROUND.map(side => at.get(side.map((v, i) => v + cell[i]).join())).filter(Boolean) }));
+	s.stuffing = cells.filter(cell => cell[4]).map(cell => {
+		const next = AROUND.map(side => at.get(side.map((v, i) => v + cell[i]).join())).filter(Boolean);
+		// what is deep inside has only its like around it: it waits for the whole layer
+		return { ...placed(cell), next: next.length ? next : s.cubes.filter(b => b.level === cell[1]) };
+	});
 	moveObject(s, 0, turn(s));
 }
 

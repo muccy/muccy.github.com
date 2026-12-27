@@ -257,7 +257,7 @@ def assert_same_breakpoints():
     """The show and the stylesheet lay the page out together, so they have to change at the same widths."""
     script, css = (ROOT / "assets/js/util.js").read_text(), (ROOT / "assets/css/site.css").read_text()
     conditions = re.findall(r'matchMedia\("(.*?width.*?)"\)', script) + [f"screen and (min-width: {width}px)" for width in re.findall(r"CENTRED = (\d+)", script)]
-    require(len(conditions) == 3, "util.js: expected two layouts and the width of CENTRED")
+    require(len(conditions) == 4, "util.js: expected three layouts and the width of CENTRED")
     for condition in conditions:
         require(f"@media {condition} {{" in css, f"site.css has no layout for {condition}, util.js has")
 

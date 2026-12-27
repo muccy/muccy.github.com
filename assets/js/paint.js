@@ -63,7 +63,7 @@ function burden(s, { has }, at) {
 	shade(s, x, low, mean("z"), wide * 1.4 * (1 + Math.max(0, s.floor - low) * .012), wide * 2.6, at);
 }
 
-/** The cubes behind the gaps, where everything around them is in place. */
+/** The cubes behind the gaps, and those inside the parts that come apart, where everything around them is in place. */
 const stuffed = s => s.stuffing.filter(({ next }) => next.every(b => b.st === "set"));
 const cells = new Uint8Array(GRID ** 3);
 /** Tells the graphics card which cells of the object are full, when that has changed. */

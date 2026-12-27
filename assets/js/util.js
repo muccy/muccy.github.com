@@ -22,7 +22,10 @@ export const hasChosen = () => chosen() !== null;
 const small = matchMedia("(max-width: 760px), (max-width: 900px) and (orientation: portrait)");
 export const narrow = () => small.matches;
 
-/** Wide enough for the first page to have its text on the left and the team on the right: the same condition as in site.css. */
+/** Wide enough for the first page to have its text on the left and the team on the right; in a window taller than wide the team would be small under a large empty space. The same condition as in site.css. */
+const abreast = matchMedia("(min-width: 1000px) and (orientation: landscape), (min-width: 700px) and (max-height: 520px)");
+export const twoColumns = () => abreast.matches;
+/** Wide enough for the buttons to have a strip of their own beside the text: the same condition as in site.css. */
 const broad = matchMedia("(min-width: 1000px), (min-width: 700px) and (max-height: 520px)");
 export const wide = () => broad.matches;
 /** Wide enough for the end of the page to stand in the middle and to fit in the window, and for a short title to stay on its line: the same width as in site.css. */

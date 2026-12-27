@@ -3,7 +3,7 @@
 import { calm, clamp, ease, euler, narrow } from "./util.js";
 import { noise } from "./sound.js";
 import { DISTANCE, EYE, crewOf, world } from "./world.js";
-import { BARS, COLOURS, LOW, SCREEN } from "./things.js";
+import { BARS, COLOURS, LOW, PART, SCREEN } from "./things.js";
 
 const dye = letter => COLOURS.indexOf(letter);
 /** A leap from a to b, 0 at both ends and 1 in the middle. */
@@ -30,8 +30,8 @@ const roll = (t, a, b) => 1 - (1 - clamp((t - a) / (b - a), 0, 1)) ** 2;
 /** lasts: seconds; pose(t, far): up, roll, pitch, yaw, around the height "pivot", and how far across the stage, up to "far", where a player waits for it; kicks: when it is hit by whoever is nearest; cube([x, y, z, colour], t): [dx, dy, dz, dye]; lands: when it touches the floor; peak: how high it leaps, kept lower where there is less room, under a title or the edge of the section; tilt: how much higher than that a corner gets while it turns; wide: another act, for where the stage is as wide as the page. */
 const ACTS = {
 	// the layers spring apart, and drop back one after the other
-	imagonist: { lasts: 1.9, peak: 3.1, lands: [1.0, 1.15, 1.3, 1.45], cube: ([, y], t) => {
-		const layer = Math.min(y, 5);
+	imagonist: { lasts: 1.9, peak: 3.1, lands: [1.0, 1.15, 1.3, 1.45], cube: (cell, t) => {
+		const layer = PART.imagonist(cell);
 		return [0, layer * .62 * ease(t / .35) * (1 - clamp((t - .55 - layer * .09) / .42, 0, 1) ** 2), 0];
 	} },
 	// the cork pops, and the glass fills again from the bottom
@@ -59,7 +59,7 @@ const ACTS = {
 	// three dots: somebody is typing
 	blogo: { lasts: 3.6, lands: [], cube: ([x, , z, c], t) => c === "W" && z === 0 ? [0, 0, .9 * Math.max(0, Math.sin(t * 5.2 - (x + 3) * .3)) * hold(t, 0, 3.2, .3)] : null },
 	// the crown never sits quite still
-	spk: { lasts: 2.3, peak: 2.6, lands: [1.05, 1.6], pose: t => ({ roll: .10 * Math.sin(t * 7) * Math.exp(-t * 1.4) }), cube: ([, , , c], t) => c !== "L" ? [0, bounce(t, .1, 2.6, .9), 0] : null },
+	spk: { lasts: 2.3, peak: 2.6, lands: [1.05, 1.6], pose: t => ({ roll: .10 * Math.sin(t * 7) * Math.exp(-t * 1.4) }), cube: (cell, t) => PART.spk(cell) ? [0, bounce(t, .1, 2.6, .9), 0] : null },
 	// thrown in the air, as on the day; under a title there is less room to rise, so it tumbles more
 	ds: { lasts: 2.4, peak: 7, pivot: 2, lands: [1.5, 2.1], pose: t => ({ up: bounce(t, .15, 7, 1.3), yaw: Math.PI * 2 * ease((t - .15) / 1.3), pitch: (narrow() ? .9 : .5) * leap(t, .15, 1.45) }) },
 	// lift-off, a while in the air, and back on its own flame
@@ -68,7 +68,7 @@ const ACTS = {
 		return { roll: shake, up: 8 * ease((t - .8) / 1.6) * (1 - ease((t - 3.1) / 1.8)) + .3 * Math.sin(t * 5) * hold(t, 1.6, 3.4, .5) };
 	}, cube: ([x, y, z], t) => y < 3 && Math.abs(x) < 3 && Math.abs(z) < 3 ? [0, t > .2 && t < 4.9 ? -.8 * Math.abs(Math.sin(t * 31 + x * 2 + z)) * (2 - y) * hold(t, .9, 4.4, .4) : 0, 0, t > .2 && t < 4.9 ? dye(["Y", "O", "R"][Math.abs(Math.floor(t * 14) + x + z + y) % 3]) : undefined] : null },
 	// the apple is what one learns from
-	background: { lasts: 2.0, peak: 3.4, lands: [.95, 1.35], cube: ([, y], t) => [0, y > 5 ? bounce(t, .1, 3.4, .85) : 0, 0] },
+	background: { lasts: 2.0, peak: 3.4, lands: [.95, 1.35], cube: (cell, t) => [0, PART.background(cell) ? bounce(t, .1, 3.4, .85) : 0, 0] },
 	// it hops as if it could not wait to be sent, and the seal beats
 	contact: { lasts: 2.4, peak: 1.8, tilt: .5, pivot: 5, lands: [.62], pose: t => ({ up: 1.8 * leap(t, .1, .62), roll: .10 * leap(t, .1, .62) }), cube: ([, , , c], t) => c === "R" ? [0, 0, .75 * (leap(t, .8, 1.05) + leap(t, 1.15, 1.45) + leap(t, 1.8, 2.05))] : null },
 };

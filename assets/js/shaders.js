@@ -108,7 +108,7 @@ vec3 ground(int look, vec2 p) {
 	if (look == GLOSS) {
 		if (Pad > .5) { // the yellow notepad
 			float q = mod(p.y - Pad + 17., 34.);
-			vec3 k = mix(vec3(1., .965, .70), vec3(.62, .76, .90), aa(abs(q - 17.) - .7) * .8 * fall(Floor + 90., Floor + 20., p.y)); // no lines behind the text
+			vec3 k = mix(vec3(1., .965, .70), vec3(.62, .76, .90), aa(abs(q - 17.) - .7) * .8 * fall(Floor + 110., Floor - 60., p.y)); // no lines behind the text
 			// the margin runs just outside the text
 			float x = p.x - Title.x + min(14., Title.x * .5), m = min(abs(x), abs(x + 5.));
 			return mix(k, vec3(.88, .32, .36), aa(m - .8) * .7);
@@ -506,6 +506,7 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	// soft vinyl: the shade is a deeper blue, not a grey one, and the floor sends its colour back up
 	float under = mix(.45, 1., smoothstep(.0, .13, abs(q2.y - .655) + smoothstep(.66 - px, .66 + px, q2.y))), low = mix(.55, 1., smoothstep(.0, .30, q2.y));
 	if (pt == BOOT || pt == GLOVE) under = 1.;
+	if (pt == BODY) under = mix(under, 1., smoothstep(.33, .41, length(q2.xz))); // not across an arm that is up
 	vec3 air = mix(Sky, vec3(1), .70), shade = pt == BODY ? col * col * vec3(.50, .55, .62) + col * .10 : col * .50 * air;
 	vec3 k = mix(shade, col * vec3(1.08, 1.05, 1.), smoothstep(.18, .95, di) * under) * mix(.8, 1., low);
 	k += Sky * max(nw.y, 0.) * .20 * (col == INK ? .25 : 1.);
