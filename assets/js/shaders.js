@@ -227,7 +227,7 @@ vec3 beams(vec2 p, vec3 col, vec3 other, float much) {
 	float x = fract((p.x * .62 + p.y * .78 + (Hand.x / Room.x - .5) * 90.) / (size.z * 15. + 70.));
 	vec3 k = mix(col, other, .36 * much * smoothstep(.02, .10, x) * fall(.46, .30, x));
 	float broad = smoothstep(.50, .53, x) * fall(.76, .73, x), thin = smoothstep(.81, .825, x) * fall(.875, .86, x);
-	return mix(k, mix(min(col * 1.2 + .06, vec3(1)), vec3(1), .42), max(broad * .85, thin) * much);
+	return mix(k, mix(min(col * 1.2 + .06, vec3(1)), vec3(1), .34), max(broad * .85, thin) * much);
 }
 /** Coloured glass, thick and clear: like a lens it bends what is behind it, each colour a little differently, and gathers the light at its lower edge. */
 vec3 glass(vec3 n, vec3 rd, vec2 p, vec3 col, float rim, float inside) {
