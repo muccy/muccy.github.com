@@ -53,6 +53,11 @@ module.exports = async (run, { visit, shot, fits, play, goTo, sharp, show, allSt
 
 	await run("fallback-no-module", name => plain(name, "/", {}, page => page.route("**/main.js", route => route.abort())));
 	await run("fallback-old-browser", name => plain(name, "/", {}, page => page.route("**/looks.js", route => route.fulfill({ contentType: "text/javascript", body: "throw Error('too old')" }))));
+	// a job added without one of its colours
+	await run("fallback-no-colour", name => plain(name, "/", {}, page => page.route("**/site.css", async route => {
+		const response = await route.fetch();
+		await route.fulfill({ response, body: (await response.text()).replace("--bold-letters: #8c0a3a;", "") });
+	})));
 	await run("fallback-no-webgl", name => plain(name, "/", {}, page => page.addInitScript(() => {
 		const get = HTMLCanvasElement.prototype.getContext;
 		HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" ? null : get.call(this, kind, ...rest); };

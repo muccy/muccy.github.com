@@ -22,14 +22,20 @@ export const solid = look => look === GLOSS || look === BOLD;
 /** The look that has reached x: each one covers the section from the left, up to its edge. */
 export const lookAt = (edges, x) => x < edges[3] ? GLASS : x < edges[2] ? BOLD : x < edges[1] ? FLAT : x < edges[0] ? GLOSS : BLUEPRINT;
 
-/** A section's colours, from the stylesheet, under the names they have in shaders.js. */
-export function coloursOf(el) {
-	const style = getComputedStyle(el), read = name => {
-		const hex = style.getPropertyValue(name).trim();
-		return hex ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255) : [.9, .9, .9];
-	};
-	return {
-		Sky: read("--sky"), Glass: read("--glass"), GlassEnd: read("--glass-end"), Bold: read("--bold"), BoldLetters: read("--bold-letters"),
-		Gloss: read("--gloss"), Flat: read("--flat"), FlatLetters: read("--flat-letters"),
-	};
+/** What each look takes from the stylesheet, under the names of shaders.js. */
+const COLOURS = {
+	[GLOSS]: { Gloss: "--gloss" },
+	[FLAT]: { Flat: "--flat", FlatLetters: "--flat-letters" },
+	[BOLD]: { Bold: "--bold", BoldLetters: "--bold-letters" },
+	[GLASS]: { Sky: "--sky", Glass: "--glass", GlassEnd: "--glass-end" },
+};
+/** A section's colours, from the stylesheet. One that is missing, or not written as #rrggbb, is an error; those of the looks it never goes through are black, and never drawn. */
+export function coloursOf(el, looks) {
+	const style = getComputedStyle(el);
+	return Object.fromEntries(Object.entries(COLOURS).flatMap(([look, names]) => Object.entries(names).map(([name, property]) => {
+		if (!looks.includes(+look)) return [name, [0, 0, 0]];
+		const hex = style.getPropertyValue(property).trim();
+		if (!/^#[\da-f]{6}$/i.test(hex)) throw Error(`#${el.id}: ${property} is "${hex}"`);
+		return [name, [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)];
+	})));
 }

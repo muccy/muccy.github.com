@@ -37,14 +37,14 @@ export const hand = { x: innerWidth * .35, y: innerHeight * .25, seen: false, le
  * "spec" is what has been asked for and is not there yet, "set" is what is in its place.
  */
 export const sections = [...document.querySelectorAll("section")].map((el, n) => {
-	const hero = n === 0, title = $("h1, h2", el);
+	const hero = n === 0, title = $("h1, h2", el), looks = hero ? looksBetween(Infinity, Infinity) : looksBetween(+el.dataset.from, +el.dataset.to);
 	return {
-		el, n, id: el.id, hero, title, colours: coloursOf(el),
+		el, n, id: el.id, hero, title, colours: coloursOf(el, looks),
 		/** where the object is on wide screens: on the right of the title unless the page says "left" of it, or in the "middle", under it: then the stage is as wide as the page */
 		staging: el.dataset.stage || "right",
 		/** where the stage ends and the text begins: from here down nothing ever moves */
 		end: 0,
-		from: +el.dataset.from, looks: hero ? looksBetween(Infinity, Infinity) : looksBetween(+el.dataset.from, +el.dataset.to),
+		from: +el.dataset.from, looks,
 		/** how many of its looks have arrived, how long ago the last did, and how far each has wiped across (0 to 1) */
 		shown: 0, since: 0, wipe: [], edges: [0, 0, 0, 0],
 		/** size: of the title's letters; no other title is bigger than the first page's on a phone */

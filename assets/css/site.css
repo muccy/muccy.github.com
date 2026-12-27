@@ -136,7 +136,7 @@ form button:active { background: var(--ink); color: #fff; }
 	.js .status { max-width: 11.5em; min-height: 0; line-height: 1.25; text-wrap: balance; }
 }
 
-.era { position: absolute; user-select: none; left: var(--gutter); margin: 0; font-weight: 650; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.era { position: absolute; -webkit-user-select: none; user-select: none; left: var(--gutter); margin: 0; font-weight: 650; pointer-events: none; opacity: 0; transition: opacity .3s; }
 .era.on { opacity: 1; }
 .body { padding: 0 var(--gutter) clamp(44px, 7vh, 72px); display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px 24px; overflow-wrap: break-word; }
 .role { grid-column: 1 / 6; font-weight: 800; font-size: clamp(1.4375rem, 2.35vw, 2.375rem); line-height: 1.12; letter-spacing: -.012em; text-wrap: balance; }

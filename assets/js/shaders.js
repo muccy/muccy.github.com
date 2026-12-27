@@ -108,7 +108,7 @@ vec3 ground(int look, vec2 p) {
 	if (look == GLOSS) {
 		if (Pad > .5) { // the yellow notepad
 			float q = mod(p.y - Pad + 17., 34.);
-			vec3 k = mix(vec3(1., .965, .70), vec3(.62, .76, .90), aa(abs(q - 17.) - .7) * .8 * fall(Floor + 110., Floor - 60., p.y)); // no lines behind the text
+			vec3 k = mix(Gloss, vec3(.62, .76, .90), aa(abs(q - 17.) - .7) * .8 * fall(Floor + 110., Floor - 60., p.y)); // no lines behind the text
 			// the margin runs just outside the text
 			float x = p.x - Title.x + min(14., Title.x * .5), m = min(abs(x), abs(x + 5.));
 			return mix(k, vec3(.88, .32, .36), aa(m - .8) * .7);
@@ -216,12 +216,13 @@ vec3 tint(float x) {
 /** The lamps do not reach into the narrow holes of the letters. */
 float lamplit(float inside) { return smoothstep(.4, size.z * .2 + 1., inside); }
 /** The shiny red plastic of 2008. */
-vec3 gel(vec3 n, vec3 rd, vec3 deep, vec3 mid, vec3 bright, float rim, float inside) {
+vec3 gel(vec3 n, vec3 rd, vec3 deep, vec3 mid, vec3 bright, float rim, float inside, float upright) {
 	float f = max(dot(n, -rd), 0.);
 	vec3 q = mix(deep, mid, smoothstep(.12, .75, f));
 	q = mix(q, bright, pow(clamp(.62 + .5 * n.y, 0., 1.), 2.4) * smoothstep(.15, .7, f) * .95);
 	q = mix(q, deep * .7, rim * .55);
-	return mix(q, vec3(1., .95, .96), min(1., mirror(reflect(rd, n))) * lamplit(inside));
+	vec3 r = reflect(rd, n);
+	return mix(q, vec3(1., .95, .96), min(1., window(r) + strip(r) * upright) * lamplit(inside));
 }
 /** What is behind the glass, seen through its colour: the light of the studio falls across the whole title in slanting beams, one broad and one thin, and between them comes the colour of the title's other end. They move a little with the hand. */
 vec3 beams(vec2 p, vec3 col, vec3 other, float much) {
@@ -295,9 +296,10 @@ vec4 letter(vec2 p, int look) {
 	n = Turn * n;
 	rw = normalize(mix(rw, vec3(0, 0, -1), .85));
 	if (dot(n, rw) > 0.) n = normalize(n - 1.02 * dot(n, rw) * rw);
+	float edge = look == GLOSS || look == GLASS ? upright(u.xy, v.y) : 0.;
 	vec3 k;
-	if (look == GLOSS) k = gel(n, rw, vec3(.52, 0., .10), vec3(.93, .02, .16), vec3(1., .42, .36), rim * step(.3, fz), -v.x);
-	else if (look == GLASS) k = glass(n, rw, p, tint(p.x), rim, -v.x, upright(u.xy, v.y));
+	if (look == GLOSS) k = gel(n, rw, vec3(.52, 0., .10), vec3(.93, .02, .16), vec3(1., .42, .36), rim * step(.3, fz), -v.x, edge);
+	else if (look == GLASS) k = glass(n, rw, p, tint(p.x), rim, -v.x, edge);
 	else if (look == FLAT) k = FlatLetters;
 	// (in small letters the sides are lighter: they would fill the holes)
 	else if (look == BOLD) k = mix(mix(BoldLetters, Bold, mix(.30, .48, clamp(.5 - n.y * .5, 0., 1.)) + .30 * fall(9., 5., size.z)), BoldLetters, smoothstep(.35, .85, fz));
@@ -631,7 +633,7 @@ void main() {
 	} else if (kind == SOFT_SHADOW) {
 		vec3 X = onFloor(p);
 		float d = length((X.xz - place.xz) / vec2(size.w * .36, size.w * .34)), u = 1. + max(Floor - place.y, 0.) * .012;
-		o = shade(look, (1. - smoothstep(look == FLAT ? .95 : .30, u, d)) / u * 1.15);
+		o = shade(look, (1. - smoothstep(look == FLAT ? .95 : .30, u, d)) / (u * u) * 1.15); // (the higher, the fainter: a few that leap together would add up to a stain)
 	} else { // a letter's empty place
 		float d = atl(p - place.xy).x;
 		vec4 f = vec4(1) * aa(d) * (look == BLUEPRINT ? .92 : .42);
