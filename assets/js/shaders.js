@@ -249,7 +249,7 @@ vec3 glass(vec3 n, vec3 rd, vec2 p, vec3 col, float rim, float inside, float upr
 	// the light that entered from above comes out below
 	float gather = pow(clamp(dot(n, normalize(vec3(.30, .86, .42))), 0., 1.), 5.);
 	q = mix(q, mix(col, vec3(1), .74), gather * .80);
-	q = mix(q, mix(Sky, vec3(1), .7), pow(1. - f, 3.) * .55);
+	q = mix(q, mix(Sky, vec3(1), .7), pow(max(1. - f, 0.), 3.) * .55);
 	// the lamps come last: a dark edge over them would leave grey chips
 	q = mix(q, deep * .75, rim * .60);
 	vec3 r = reflect(rd, n);
@@ -379,7 +379,7 @@ vec4 brick(vec2 p, int look) {
 		vec3 air = mix(room(look), vec3(1), .62), bounce = mix(room(look), vec3(1), .25);
 		vec3 low = col * mix(air, bounce, clamp(n.y * .5 + .5, 0., 1.)) * (.30 + .38 * max(open, 0.)) + col * col * .10;
 		k = low + col * vec3(1., .96, .90) * .66 * sun * smoothstep(-.12, 1., di);
-		float fr = pow(1. - max(dot(n, -rw), 0.), 4.);
+		float fr = pow(max(1. - max(dot(n, -rw), 0.), 0.), 4.);
 		k += air * fr * .22 * open;
 		// (a corner is smaller than a pixel, and would catch the light in specks; on the edge of a glossy cube the strip light would be a scratch)
 		vec3 r = reflect(rw, n);
@@ -530,7 +530,7 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	vec3 air = mix(room(look), vec3(1), .70), shade = pt == BODY ? col * col * vec3(.50, .55, .62) + col * .10 : col * .50 * air;
 	vec3 k = mix(shade, col * vec3(1.08, 1.05, 1.), smoothstep(.18, .95, di) * under) * mix(.8, 1., low);
 	k += room(look) * max(nw.y, 0.) * .20 * (col == INK ? .25 : 1.);
-	float fr = pow(1. - f, 3.);
+	float fr = pow(max(1. - f, 0.), 3.);
 	// (no light from behind where the belly meets the boots: a pale thread would part them)
 	k += air * fr * (pt == BODY ? .42 * smoothstep(.12, .24, q2.y) : pt == BOOT ? .05 : .18);
 	if (pt == BODY) k += vec3(.10, .14, .10) * smoothstep(.72, 1., di) * under;
