@@ -26,7 +26,7 @@
 			window.still = () => { root.className = ""; for (const n of document.querySelectorAll("noscript")) n.outerHTML = n.textContent; };
 			if (!plain && "noModule" in HTMLScriptElement.prototype && window.WebGL2RenderingContext && !matchMedia("(forced-colors: active)").matches) {
 				root.className = "js";
-				for (const href of ["/assets/fonts/roboto-flex-black-105.woff2", "/assets/fonts/roboto-flex-black-25.woff2", "/assets/fonts/roboto-flex-black-40.woff2", "/assets/fonts/roboto-flex-black-60.woff2"]) add("link", { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href });
+				for (const href of ["/assets/fonts/roboto-flex-black-105.woff2", "/assets/fonts/roboto-flex-black-25.woff2", "/assets/fonts/roboto-flex-black-32.woff2", "/assets/fonts/roboto-flex-black-40.woff2", "/assets/fonts/roboto-flex-black-60.woff2"]) add("link", { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href });
 				for (const href of ["/assets/js/acts.js", "/assets/js/crew.js", "/assets/js/cubes.js", "/assets/js/glyphs.js", "/assets/js/gpu.js", "/assets/js/hands.js", "/assets/js/language.js", "/assets/js/letters.js", "/assets/js/looks.js", "/assets/js/main.js", "/assets/js/pace.js", "/assets/js/paint.js", "/assets/js/pen.js", "/assets/js/say.js", "/assets/js/shaders.js", "/assets/js/show.js", "/assets/js/sound.js", "/assets/js/stage.js", "/assets/js/things.js", "/assets/js/util.js", "/assets/js/world.js"]) add("link", { rel: "modulepreload", href });
 				// (a script added by another one does not wait for the page by itself)
 				document.addEventListener("DOMContentLoaded", () => add("script", { type: "module", src: "/assets/js/main.js", onerror: still }));

@@ -3,7 +3,7 @@ import { clamp, narrow, thread } from "./util.js";
 import { gl, stamp, texture } from "./gpu.js";
 
 /** Roboto Flex Black, from the widest cut to the narrowest: a wider one looks stretched. */
-export const FACES = ["Black 105", "Black 80", "Black 60", "Black 40", "Black 25"];
+export const FACES = ["Black 105", "Black 80", "Black 60", "Black 40", "Black 32", "Black 25"];
 const ruler = document.createElement("canvas").getContext("2d");
 const TAIL = /[gjpqyQ,]/, STEM = /[bdfhijklt\p{Lu}\d]/u;
 /** From one line to the next, in letter sizes: more when a tail could run into the line below, and some air when it could seem one bar with a stem of it. */
@@ -13,7 +13,7 @@ export const fontOf = (size, face) => `${size}px "${face}"`;
 /** The hook of an f would touch the dot after it once both are solid: room for each such pair, in letter sizes. */
 const HOOK = .025;
 /** The narrow letters are solid and close, and in one flat colour they would become one: some air after each, in letter sizes. */
-const AIR = { "Black 60": .012, "Black 40": .016, "Black 25": .016 };
+const AIR = { "Black 60": .012, "Black 40": .016, "Black 32": .016, "Black 25": .016 };
 /** What a text gets besides its own width. */
 const extra = (text, face) => (text.match(/f(?=[ij])/g) || []).length * HOOK + (text.length - 1) * (AIR[face] || 0);
 
@@ -21,13 +21,13 @@ const extra = (text, face) => (text.match(/f(?=[ij])/g) || []).length * HOOK + (
 export function fit(lines, width, height, { most = Infinity, tight = false } = {}) {
 	const low = tight && narrow();
 	let best = null;
-	// in the narrowest cut only light tells the letters apart: it is for the first title on phones, which would otherwise be low, and where height is worth a little width
-	for (const face of low ? FACES : FACES.slice(0, -1)) {
+	// in the narrowest cuts only light tells the letters apart: they are for the first title on phones, which would otherwise be low, and where height is worth a little width
+	for (const face of low ? FACES : FACES.slice(0, -2)) {
 		ruler.font = fontOf(100, face);
 		const widths = lines.map(line => ruler.measureText(line).width + extra(line, face) * 100), longest = Math.max(...widths);
 		const size = Math.min(width / longest * 100, height / lines.length / leading(lines), most);
 		const ink = size * size * widths.reduce((a, b) => a + b);
-		if (!best || ink > best.ink * (low ? .94 : 1.02)) best = { face, size, ink };
+		if (!best || ink > best.ink * (low ? .96 : 1.02)) best = { face, size, ink };
 	}
 	return best;
 }

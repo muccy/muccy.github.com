@@ -515,6 +515,20 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	});
 
+	// whoever reads in letters twice as big loses no word at the edge, and the form stays in its column
+	await run("enlarged", async name => {
+		for (const viewport of [SMALL, { width: 1280, height: 800 }]) for (const javaScriptEnabled of [true, false]) {
+			const page = await browser.newPage({ viewport, javaScriptEnabled });
+			await page.route("**/site.css", async route => { const response = await route.fetch(); await route.fulfill({ response, body: "html { font-size: 32px; }" + await response.text() }); });
+			await page.goto(origin + "/it/");
+			if (javaScriptEnabled) await running(page, COARSE);
+			for (const part of await page.locator("nav a, .lede, .story, .points li, .facts > *, .mail, .more a").all()) assert.ok(await part.evaluate(e => e.getBoundingClientRect().right <= innerWidth && (getComputedStyle(e).display === "inline" || e.scrollWidth <= e.clientWidth + 2)), `${name} ${viewport.width}, ${javaScriptEnabled ? "show" : "plain page"}: cut at the edge: ${await part.textContent()}`);
+			if (javaScriptEnabled) assert.ok(await page.evaluate(() => document.querySelector("form").getBoundingClientRect().right <= document.querySelector(".low").getBoundingClientRect().right + 1), `${name} ${viewport.width}: the form over the team`);
+			await page.close();
+		}
+		console.log("ok", name);
+	});
+
 	await run("reload", async name => {
 		for (const [viewport, address] of [[DESKTOP, "/#imagonist"], [DESKTOP, "/"], [PHONE, "/"]]) {
 			const { page, wrong, close } = await visit(address, { viewport });

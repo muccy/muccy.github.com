@@ -62,15 +62,18 @@ async function read(path) {
 	return true;
 }
 
+/** A click that opens a link in another tab or window, or saves it. */
+const elsewhere = e => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+
 export function listenToLanguage() {
 	addEventListener("beforeunload", () => { leaving = true; });
 	// (Safari on phones and tablets never says "beforeunload")
 	document.addEventListener("click", e => {
 		const link = e.target.closest("a[href]");
-		if (link && !e.defaultPrevented && link.protocol.startsWith("http") && link.origin + link.pathname !== location.origin + location.pathname) leaving = true;
+		if (link && !e.defaultPrevented && !elsewhere(e) && link.protocol.startsWith("http") && link.origin + link.pathname !== location.origin + location.pathname) leaving = true;
 	});
 	for (const link of document.querySelectorAll(".language")) link.addEventListener("click", async e => {
-		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+		if (elsewhere(e)) return;
 		e.preventDefault();
 		const { pathname } = link;
 		// a second click before the first has its answer

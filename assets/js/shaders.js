@@ -514,8 +514,8 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	// (no light from behind where the belly meets the boots: a pale thread would part them)
 	k += air * fr * (pt == BODY ? .42 * smoothstep(.12, .24, q2.y) : pt == BOOT ? .05 : .18);
 	if (pt == BODY) k += vec3(.10, .14, .10) * smoothstep(.72, 1., di) * under;
-	// (the window shines on the belly only: on a forehead, cut by the helmet, it is a scratch; the glint of an eye is painted, and a second one would veil the pupil)
-	k = mix(k, vec3(1), window(reflect(rw, pt == HELMET ? dome(q2) : nw)) * (pt == EYE || pt == BOOT ? 0. : pt == HELMET ? .75 : .14 * fall(.50, .40, q2.y)) * under);
+	// (the window shines on the belly only: on a forehead, cut by the helmet, it is a scratch, and on an arm a speck; the glint of an eye is painted, and a second one would veil the pupil)
+	k = mix(k, vec3(1), window(reflect(rw, pt == HELMET ? dome(q2) : nw)) * (pt == EYE || pt == BOOT ? 0. : pt == HELMET ? .75 : .14 * fall(.50, .40, q2.y) * fall(.03, .0, belly(q2))) * under);
 	// so small and dark a thing would show the window as a speck: a soft light is enough to polish it
 	if (pt == BOOT) k += vec3(.30, .28, .38) * smoothstep(.90, 1., dot(nw, normalize(lamp() - rw))) * smoothstep(.02, .05, belly(q2)); // (where it meets the belly it has no clear side to shine on)
 	k = mix(k, vec3(1), glow);
