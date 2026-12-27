@@ -23,18 +23,22 @@
 			const add = (tag, what) => document.head.append(Object.assign(document.createElement(tag), what));
 			// this machine has already failed to keep up, on another page of this visit (main.js)
 			try { plain = sessionStorage.getItem("plain"); } catch { }
-			window.still = () => { root.className = ""; for (const n of document.querySelectorAll("noscript")) n.outerHTML = n.textContent; };
+			const draw = () => { for (const n of document.querySelectorAll("noscript")) n.outerHTML = n.textContent; };
+			// (asked while the page is still arriving, the images wait for the rest of it)
+			window.still = () => { root.className = ""; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw); else draw(); };
+			// where scripts run, what is in a <noscript> is text, not images (site.css)
+			root.dataset.scripts = "";
 			if (!plain && "noModule" in HTMLScriptElement.prototype && window.WebGL2RenderingContext && !matchMedia("(forced-colors: active)").matches) {
 				root.className = "js";
 				for (const href of ["/assets/fonts/roboto-flex-black-105.woff2", "/assets/fonts/roboto-flex-black-25.woff2", "/assets/fonts/roboto-flex-black-32.woff2", "/assets/fonts/roboto-flex-black-40.woff2", "/assets/fonts/roboto-flex-black-60.woff2"]) add("link", { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href });
 				for (const href of ["/assets/js/acts.js", "/assets/js/crew.js", "/assets/js/cubes.js", "/assets/js/glyphs.js", "/assets/js/gpu.js", "/assets/js/hands.js", "/assets/js/language.js", "/assets/js/letters.js", "/assets/js/looks.js", "/assets/js/main.js", "/assets/js/pace.js", "/assets/js/paint.js", "/assets/js/pen.js", "/assets/js/say.js", "/assets/js/shaders.js", "/assets/js/show.js", "/assets/js/sound.js", "/assets/js/stage.js", "/assets/js/things.js", "/assets/js/util.js", "/assets/js/world.js"]) add("link", { rel: "modulepreload", href });
 				// (a script added by another one does not wait for the page by itself)
-				document.addEventListener("DOMContentLoaded", () => document.styleSheets.length ? add("script", { type: "module", src: "/assets/js/main.js", onerror: still }) : still());
+				document.addEventListener("DOMContentLoaded", () => getComputedStyle(root).getPropertyValue("--ink") ? add("script", { type: "module", src: "/assets/js/main.js", onerror: still }) : still());
 				// until the show has loaded and answers for itself (main.js)
 				window.onerror = () => still();
 				// the show takes the word without leaving the page, even when it is asked before it has loaded (hands.js)
 				addEventListener("submit", e => { e.preventDefault(); window.asked = true; });
-			} else document.addEventListener("DOMContentLoaded", still);
+			} else still();
 		})(document.documentElement);
 	</script>
 	<link rel="preload" href="/assets/fonts/roboto-flex.woff2" as="font" type="font/woff2" crossorigin>
@@ -55,7 +59,7 @@
 	</nav>
 </header>
 <h1 data-t="top"><span>Dalla specifica </span><span>alla produzione</span></h1>
-<noscript><img class="still" src="/assets/img/top.webp" alt="" width="895" height="718"></noscript>
+<noscript><img class="still" src="/assets/img/top.webp" alt="" width="913" height="732"></noscript>
 <div class="low">
 	<p class="lede" id="lede" data-t="lede">Sono <span class="nb">Marco Muccinelli</span>, <span class="nb">Tech Lead</span> <span class="nb">hands-on</span> su iOS, Flutter, web e backend. Guido un team di 15 persone che sviluppa per oltre 20 marchi della ristorazione veloce, e realizzo app mobile dal 2008.</p>
 	<div class="controls">
@@ -123,7 +127,7 @@
 </section>
 
 <section class="job" id="good" data-from="2026.97" data-to="2026.97">
-<h2 data-t="good"><span>Cosa so </span><span>fare meglio</span></h2>
+<h2 data-t="good"><span>Cosa so </span><span>fare bene</span></h2>
 <noscript><img class="still" src="/assets/img/good.webp" alt="" width="442" height="696" loading="lazy"></noscript>
 <div class="body">
 	<ul class="points" role="list" data-t="points"><li>Trasformare codebase caotiche e multipiattaforma in qualcosa di solido.</li><li>Guidare il team nel passaggio allo sviluppo assistito dall’AI, nel lavoro di tutti i giorni.</li><li>Definire la direzione tecnica: architettura, <span class="nb">code review</span>, standard condivisi.</li><li>Andare a fondo nel mobile e nel frontend, e guidare tecnicamente anche il backend che il team sviluppa.</li></ul>
@@ -149,7 +153,7 @@
 
 <section class="job" id="contact" data-from="2026.97" data-to="2026.97" data-stage="middle">
 <h2 data-t="contact" data-narrow="Scrivimi"><span>Scrivimi</span></h2>
-<noscript><img class="still" src="/assets/img/contact.webp" alt="" width="955" height="758" loading="lazy"></noscript>
+<noscript><img class="still" src="/assets/img/contact.webp" alt="" width="949" height="753" loading="lazy"></noscript>
 <div class="body">
 	<a class="mail" href="mailto:muccymac@gmail.com">muccymac@gmail.com</a>
 	<p class="more" data-t="more"><span>L’email è il modo più rapido per raggiungermi.</span> <a href="https://www.linkedin.com/in/muccy/">LinkedIn</a> <a href="https://medium.com/@muccy">Articoli <span class="near">su Medium</span></a> <a href="https://github.com/muccy">GitHub</a></p>

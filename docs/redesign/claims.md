@@ -45,7 +45,7 @@ Where each visible fact comes from. Order of authority: CONTEXT.md and ADR-0001,
 | `nav_work` | Work | Lavoro | Interface text |
 | `nav_good` | Skills | Competenze | Interface text |
 | `other_lang_name` | Passa all’italiano | Switch to English | Interface text |
-| `good_title` | What I’m\|good at | Cosa so\|fare meglio | Profile.pdf Summary: 'What I'm good at' |
+| `good_title` | What I’m\|good at | Cosa so\|fare bene | Profile.pdf Summary: 'What I'm good at' |
 | `background_title` | Background | Formazione\|e lingue | Interface text |
 | `contact_title` | Write to me | Scrivimi | Interface text |
 | `contact_title_narrow` | Write\|to me | Scrivimi | Interface text |

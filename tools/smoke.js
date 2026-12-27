@@ -79,9 +79,13 @@ withSite(async (browser, origin) => {
 		console.log("ok", name);
 	}
 
+	const allStills = async (page, name) => {
+		await page.waitForFunction(() => document.documentElement.className === "" && document.querySelector("footer, #contact .mail") && document.querySelectorAll("img.still").length === document.querySelectorAll("section").length).catch(() => { throw Error(`${name}: no plain page`); });
+		assert.ok(!(await page.evaluate(() => document.body.innerText)).includes("<img"), `${name}: markup for all to read`);
+	};
 	const plain = async (name, address, options, prepare, check = () => {}, waitUntil) => {
 		const { page, wrong, close } = await visit(address, options, prepare, waitUntil);
-		await page.waitForFunction(() => document.documentElement.className === "" && document.querySelectorAll("img.still").length === document.querySelectorAll("section").length).catch(() => { throw Error(`${name}: no plain page`); });
+		await allStills(page, name);
 		assert.ok(await page.locator("h1").isVisible(), name);
 		assert.notEqual(await page.locator("h1").evaluate(el => getComputedStyle(el).color), "rgba(0, 0, 0, 0)", `${name}: invisible title`);
 		assert.equal(await page.locator("canvas, .era").count(), 0, `${name}: leftovers`);
@@ -240,7 +244,22 @@ withSite(async (browser, origin) => {
 	});
 	await run("fallback-no-style", async name => {
 		const { page, close } = await visit("/", {}, page => page.route("**/site.css", route => route.abort()));
-		await page.waitForFunction(() => document.documentElement.className === "" && document.querySelectorAll("img.still").length === document.querySelectorAll("section").length).catch(() => { throw Error(`${name}: no plain page`); });
+		await allStills(page, name);
+		assert.equal(await page.locator("script[src$='/main.js']").count(), 0, `${name}: the show starts all the same`);
+		assert.equal(await page.evaluate(() => sessionStorage.getItem("plain")), null, `${name}: the next pages are plain as well`);
+		await close();
+		console.log("ok", name);
+	});
+	// an error of somebody else's (an extension, the browser of an app) while the page is still arriving
+	await run("fallback-early-error", async name => {
+		let arrive;
+		const { page, close } = await visit("/", {}, async page => {
+			await page.addInitScript(() => setTimeout(() => { throw Error("not ours"); }, 500));
+			await page.route("**/site.css", route => new Promise(done => { arrive = () => done(route.continue()); }));
+		}, "commit");
+		await page.waitForFunction(() => document.documentElement?.className === "" && document.documentElement.dataset.scripts === "", null, { polling: 100 });
+		arrive();
+		await allStills(page, name);
 		await close();
 		console.log("ok", name);
 	});

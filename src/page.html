@@ -23,18 +23,22 @@
 			const add = (tag, what) => document.head.append(Object.assign(document.createElement(tag), what));
 			// this machine has already failed to keep up, on another page of this visit (main.js)
 			try { plain = sessionStorage.getItem("plain"); } catch { }
-			window.still = () => { root.className = ""; for (const n of document.querySelectorAll("noscript")) n.outerHTML = n.textContent; };
+			const draw = () => { for (const n of document.querySelectorAll("noscript")) n.outerHTML = n.textContent; };
+			// (asked while the page is still arriving, the images wait for the rest of it)
+			window.still = () => { root.className = ""; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", draw); else draw(); };
+			// where scripts run, what is in a <noscript> is text, not images (site.css)
+			root.dataset.scripts = "";
 			if (!plain && "noModule" in HTMLScriptElement.prototype && window.WebGL2RenderingContext && !matchMedia("(forced-colors: active)").matches) {
 				root.className = "js";
 				for (const href of {{title_fonts}}) add("link", { rel: "preload", as: "font", type: "font/woff2", crossOrigin: "", href });
 				for (const href of {{modules}}) add("link", { rel: "modulepreload", href });
 				// (a script added by another one does not wait for the page by itself)
-				document.addEventListener("DOMContentLoaded", () => document.styleSheets.length ? add("script", { type: "module", src: "/assets/js/main.js", onerror: still }) : still());
+				document.addEventListener("DOMContentLoaded", () => getComputedStyle(root).getPropertyValue("--ink") ? add("script", { type: "module", src: "/assets/js/main.js", onerror: still }) : still());
 				// until the show has loaded and answers for itself (main.js)
 				window.onerror = () => still();
 				// the show takes the word without leaving the page, even when it is asked before it has loaded (hands.js)
 				addEventListener("submit", e => { e.preventDefault(); window.asked = true; });
-			} else document.addEventListener("DOMContentLoaded", still);
+			} else still();
 		})(document.documentElement);
 	</script>
 	<link rel="preload" href="/assets/fonts/roboto-flex.woff2" as="font" type="font/woff2" crossorigin>

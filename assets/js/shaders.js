@@ -408,7 +408,10 @@ int piece;
 vec3 hatParts(vec3 q) {
 	vec3 h = q - vec3(0, .675, -.012);
 	h.yz = mat2(.995, -.10, .10, .995) * h.yz;
-	return vec3(max(ell(h, vec3(.262, .195, .262)), -h.y), max(ell(h, vec3(.055, .222, .285)), -h.y), ell(h - vec3(0, .006, .055), vec3(.292, .026, .325)));
+	vec3 b = h - vec3(0, .006, .055);
+	// (beside the edge of something so thin ell() is far too short, and leaves specks in the air: the tube around it is a truer distance)
+	float brim = max(ell(b, vec3(.292, .026, .325)), (length(b.xz / vec2(.292, .325)) - 1.) * .292);
+	return vec3(max(ell(h, vec3(.262, .195, .262)), -h.y), max(ell(h, vec3(.055, .222, .285)), -h.y), brim);
 }
 float belly(vec3 q) { return ell(q - vec3(0, .36, 0), vec3(.265, .27, .245)); }
 float wmap(vec3 p) {

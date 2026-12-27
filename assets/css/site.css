@@ -253,7 +253,7 @@ form button:active { background: var(--ink); color: #fff; }
 
 /* The plain page: no scripts, or no way to draw. Each object is an image beside its title. */
 html:not(.js) :is(form, .status, .sound, .motion, .dock) { display: none; }
-html:not(.js) noscript { display: contents; }
+html:not([data-scripts]) noscript { display: contents; }
 html:not(.js) :is(h1, h2) { margin-bottom: clamp(40px, 9vh, 90px); }
 /* the studio and the coloured glass, as far as a stylesheet goes */
 @supports (color: color-mix(in srgb, red, red)) {
