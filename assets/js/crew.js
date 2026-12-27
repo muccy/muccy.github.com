@@ -165,7 +165,8 @@ const SCENES = {
 	// a job done alone
 	spk: { sit: [], stand: [], phone: [LEFT], alone: true },
 	ds: { sit: [1], stand: [.30], phone: [{ who: LEAD, at: .5, z: 1.5 }] },
-	good: { sit: [.04, .97], stand: [.70, .82], phone: [LEFT, { who: 0, at: .95, z: 1.6 }] },
+	// (never on the last letter: in Italian it is an "e", and the boots would be its accent)
+	good: { sit: [.04, .60], stand: [.70, .82], phone: [LEFT, { who: 0, at: .95, z: 1.6 }] },
 	background: { sit: [.38, .52], stand: [], phone: [{ who: 0, at: -.5, z: 1.5 }, { who: LEAD, at: .6, z: 1.4 }] },
 	contact: { sit: [], stand: [], phone: [], row: true },
 };

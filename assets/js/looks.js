@@ -29,11 +29,11 @@ const COLOURS = {
 	[BOLD]: { Bold: "--bold", BoldLetters: "--bold-letters" },
 	[GLASS]: { Sky: "--sky", Glass: "--glass", GlassEnd: "--glass-end" },
 };
-/** A section's colours, from the stylesheet. One that is missing, or not written as #rrggbb, is an error; those of the looks it never goes through are black, and never drawn. */
+/** A section's colours, from the stylesheet. One that is missing, or not written as #rrggbb, is an error; those of the looks it never goes through are never drawn, and a pink nobody could miss. */
 export function coloursOf(el, looks) {
 	const style = getComputedStyle(el);
 	return Object.fromEntries(Object.entries(COLOURS).flatMap(([look, names]) => Object.entries(names).map(([name, property]) => {
-		if (!looks.includes(+look)) return [name, [0, 0, 0]];
+		if (!looks.includes(+look)) return [name, [1, 0, 1]];
 		const hex = style.getPropertyValue(property).trim();
 		if (!/^#[\da-f]{6}$/i.test(hex)) throw Error(`#${el.id}: ${property} is "${hex}"`);
 		return [name, [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)];

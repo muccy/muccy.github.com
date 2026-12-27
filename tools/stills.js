@@ -1,7 +1,11 @@
 // Draws the images of the page without scripts (assets/img/*.webp) with the show's own code.
-// Run it after changing an object in assets/js/things.js, then tools/build.py. See tools/browser.js for Playwright.
+// Run it after changing an object in assets/js/things.js, then tools/build.py. With --check it writes nothing, and fails when an image
+// is no longer what the show draws: a change of light or colour that nobody meant shows here (on the machine that drew them; another browser may draw them a little differently).
+// See tools/browser.js for Playwright.
 const fs = require("node:fs"), path = require("node:path");
 const { ROOT, running, withSite } = require("./browser.js");
+
+const CHECK = process.argv.includes("--check");
 
 /** In the page: each section's object, or the team, with its shadow, cut out of its background. */
 async function shoot() {
@@ -51,8 +55,9 @@ withSite(async (browser, origin) => {
 	await page.goto(origin);
 	await running(page);
 	for (const [id, url] of Object.entries(await page.evaluate(shoot))) {
-		const data = Buffer.from(url.split(",")[1], "base64");
-		fs.writeFileSync(path.join(ROOT, "assets/img", `${id}.webp`), data);
+		const data = Buffer.from(url.split(",")[1], "base64"), file = path.join(ROOT, "assets/img", `${id}.webp`);
+		if (!CHECK) fs.writeFileSync(file, data);
+		else if (!data.equals(fs.readFileSync(file))) { process.exitCode = 1; console.log("not what the show draws:", id); continue; }
 		console.log(id, data.length);
 	}
 });

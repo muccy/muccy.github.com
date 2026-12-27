@@ -121,6 +121,8 @@ vec3 ground(int look, vec2 p) {
 }
 
 /* ---------- light ---------- */
+/** The light that comes from all around: that of the studio, where there is one. */
+vec3 room(int look) { return look == GLASS ? Sky : vec3(.9); }
 vec3 lamp() {
 	return normalize(vec3((Hand - Room * .5) / Room.x * .7 + vec2(-.42, -.80), .95));
 }
@@ -133,7 +135,6 @@ float window(vec3 r) {
 float strip(vec3 r) {
 	return .55 * box(r.xy / (1.05 + r.z) - vec2(.60, .02), vec2(.035, .34), .03);
 }
-float mirror(vec3 r) { return window(r) + strip(r); }
 /** Where a ray enters a box around the origin, and where it leaves it: it has missed when the second comes first. */
 vec2 through(vec3 from, vec3 way, vec3 reach) {
 	vec3 a = (-reach - from) / way, b = (reach - from) / way, low = min(a, b), high = max(a, b);
@@ -375,13 +376,14 @@ vec4 brick(vec2 p, int look) {
 	float open = 1. - .55 * full(at + up * .62) - .45 * full(at + up * 1.35), sun = lit(at + up * .62, ln, 7.), di = max(dot(n, SUN), 0.);
 	if (look == BOLD) k = mix(col * mix(.42, .62, open), col * (n.y < -.6 ? 1.10 : 1.), smoothstep(.35, .6, sun) * smoothstep(.12, .30, di));
 	else {
-		vec3 air = mix(Sky, vec3(1), .62), bounce = mix(Sky, vec3(1), .25);
+		vec3 air = mix(room(look), vec3(1), .62), bounce = mix(room(look), vec3(1), .25);
 		vec3 low = col * mix(air, bounce, clamp(n.y * .5 + .5, 0., 1.)) * (.30 + .38 * max(open, 0.)) + col * col * .10;
 		k = low + col * vec3(1., .96, .90) * .66 * sun * smoothstep(-.12, 1., di);
 		float fr = pow(1. - max(dot(n, -rw), 0.), 4.);
 		k += air * fr * .22 * open;
-		// (a corner is smaller than a pixel, and would catch the light in specks)
-		k = mix(k, vec3(1), min(1., mirror(reflect(rw, n))) * (1. - b3.x * b3.y * b3.z) * (look == GLOSS ? .75 : .30) * max(open, 0.) * mix(.35, 1., sun));
+		// (a corner is smaller than a pixel, and would catch the light in specks; on the edge of a glossy cube the strip light would be a scratch)
+		vec3 r = reflect(rw, n);
+		k = mix(k, vec3(1), min(1., window(r) + (look == GLASS ? strip(r) : 0.)) * (1. - b3.x * b3.y * b3.z) * (look == GLOSS ? .75 : .30) * max(open, 0.) * mix(.35, 1., sun));
 		k += ed * .10 * sun * air;
 	}
 	return vec4(mix(k, vec3(1), state.z * .5), 1) * cov;
@@ -525,9 +527,9 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	// (on the blue it is the helmet that takes the light away, from whatever is near it: a height alone would cut a raised arm in two, and so would the distance from a brim so thin)
 	float near = pt == BODY ? max(0., hat.x) : abs(q2.y - .655) + smoothstep(.66 - px, .66 + px, q2.y);
 	float under = pt == BOOT || pt == GLOVE ? 1. : mix(.45, 1., smoothstep(.0, .13, near)), low = mix(.55, 1., smoothstep(.0, .30, q2.y));
-	vec3 air = mix(Sky, vec3(1), .70), shade = pt == BODY ? col * col * vec3(.50, .55, .62) + col * .10 : col * .50 * air;
+	vec3 air = mix(room(look), vec3(1), .70), shade = pt == BODY ? col * col * vec3(.50, .55, .62) + col * .10 : col * .50 * air;
 	vec3 k = mix(shade, col * vec3(1.08, 1.05, 1.), smoothstep(.18, .95, di) * under) * mix(.8, 1., low);
-	k += Sky * max(nw.y, 0.) * .20 * (col == INK ? .25 : 1.);
+	k += room(look) * max(nw.y, 0.) * .20 * (col == INK ? .25 : 1.);
 	float fr = pow(1. - f, 3.);
 	// (no light from behind where the belly meets the boots: a pale thread would part them)
 	k += air * fr * (pt == BODY ? .42 * smoothstep(.12, .24, q2.y) : pt == BOOT ? .05 : .18);
