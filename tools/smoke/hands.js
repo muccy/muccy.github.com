@@ -123,7 +123,7 @@ function hands(browser, origin) {
 		return wrong;
 	}
 
-	return { visit, shot, fits, heading, play, goTo, sharp, show, allStills, plain, plainNoScript };
+	return { browser, origin, visit, shot, fits, heading, play, goTo, sharp, show, allStills, plain, plainNoScript };
 }
 
 module.exports = { DESKTOP, TABLET, PHONE, SMALL, LARGE, COARSE, SHOTS, hands };

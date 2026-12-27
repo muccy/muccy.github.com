@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { running } = require("../browser.js");
 const { DESKTOP, PHONE, SMALL, COARSE } = require("./hands.js");
 
-module.exports = async (run, { visit, shot, fits, play, sharp }) => {
+module.exports = async (run, { browser, origin, visit, shot, fits, play, sharp }) => {
 	/** Whether the hint of the word field can be read whole. */
 	const hinted = page => page.evaluate(() => {
 		const field = document.querySelector("form input"), hint = document.createElement("span"), { font, letterSpacing } = getComputedStyle(field, "::placeholder");
