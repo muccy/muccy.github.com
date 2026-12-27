@@ -162,4 +162,17 @@ module.exports = async (run, { visit, shot, fits, play, goTo, sharp, show, allSt
 		await close();
 		console.log("ok", name);
 	});
+
+	// a CV is printed: two pages, from the show or from the plain page, and nothing drawn on them (only Chromium makes the file)
+	if ((process.env.BROWSER || "chromium") === "chromium") for (const javaScriptEnabled of [true, false]) await run(`print-${javaScriptEnabled ? "show" : "plain"}`, async name => {
+		const { page, close } = await visit("/it/", { javaScriptEnabled });
+		if (javaScriptEnabled) await running(page);
+		const pages = (await page.pdf({ format: "A4" })).toString("latin1").match(/\/Type\s*\/Page\b/g).length;
+		assert.equal(pages, 2, `${name}: ${pages} pages`);
+		await page.emulateMedia({ media: "print" });
+		assert.equal(await page.locator(":is(canvas, .still, form, .dock, nav):visible").count(), 0, `${name}: what is only for the screen`);
+		assert.equal(await page.locator(":is(h1, h2, h3, .body):visible").count(), await page.locator("h1, h2, h3, .body").count(), `${name}: something is missing`);
+		await close();
+		console.log("ok", name);
+	});
 };

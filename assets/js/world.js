@@ -79,6 +79,8 @@ export const team = Array.from({ length: TEAM + 1 }, (_, i) => {
 		squash: 0, squashing: 0, arms: 0, open: 0, apart: 0, run: 0, stride: i, puff: 0, blow: 0, seated: 0,
 		/** the face: eyes aside and up, eyelids, smile */
 		look: 0, up: 0, lid: 0, smile: 0, blink: random(1, 5),
+		/** where to cheer from, once something is built */
+		cheer: null,
 		/** seconds into a kick */
 		kick: null,
 		/** where to stand when there is nothing to do, once chosen, and what is worth looking at */

@@ -237,12 +237,21 @@ function markOf(s, { i, lead }) {
 }
 /** What is said to be a job done alone is not cheered by those who have lent a hand: they go. */
 const cheers = ({ lead, sec }) => lead || !SCENES[sec.id]?.alone;
+/** Whoever is there when it is done lines up in front of it, the lead first and as many as fit side by side; the others keep out. In front of the page they look farther from its middle than they are, the more the wider it is: hence the margin. */
+export function lineUp(s) {
+	const S = s.unit, gap = S * 1.15, from = S * .6 + s.w * .045, room = s.w - from * 2, { cx } = s.stage, far = m => m.lead ? 0 : Math.abs(m.x - cx);
+	const crowd = crewOf(s).filter(m => cheers(m) && !m.seat && m.x > -S && m.x < s.w + S).sort((a, b) => far(a) - far(b)).slice(0, Math.floor(room / gap) + 1).sort((a, b) => a.x - b.x);
+	const span = (crowd.length - 1) * gap, left = clamp(cx - span / 2, from, from + room - span);
+	for (const m of team) m.cheer = null;
+	crowd.forEach((m, i) => { m.cheer = { x: left + i * gap, z: S * (i % 2 ? 2.1 : 1.8) }; });
+}
 const topOf = l => l.Y - l.hy + l.pad;
 /** free → climb (onto a letter) → sit, or just a walk to one's own mark. */
 function rest(m, s, S, dt) {
-	if (m.st === "free" && s.party > 0 && !calm && cheers(m)) {
+	if (m.st === "free" && s.party > 0 && cheers(m)) {
+		if (!m.cheer) return [exit(s, m, 90), m.z, HAULING];
 		if (m.y >= 0 && m.wait < 0 && Math.random() < dt * 7) m.vy = -S * random(3, 5);
-		return stay(m);
+		return [m.cheer.x, m.cheer.z, HAULING];
 	}
 	m.mark ??= markOf(s, m) || { off: true };
 	const { mark } = m, { letter } = mark;
@@ -433,7 +442,7 @@ function waving(m) {
 /** How long everybody cheers once something is built, in seconds. */
 export const PARTY = 1.3;
 /** Nobody raises the arms at the same moment as the next one, nor lowers them. */
-const cheering = ({ i, lead, sec, sec: { party } }) => cheers({ lead, sec }) && party > i * 3 % 5 * .1 && party < PARTY - i * 5 % 7 * .06;
+const cheering = ({ i, cheer, sec: { party } }) => cheer && party > i * 3 % 5 * .1 && party < PARTY - i * 5 % 7 * .06;
 const armsUp = (m, S) => m.has.length || waving(m) || ["carry", "toss", "lift", "climb", "tumble", "place"].includes(m.st) || m.y < m.ground - S * .12 || m.st === "on" && m.level >= 4 || m.st === "free" && cheering(m);
 
 /** Out of a section that is no longer read, and into the one that is. */

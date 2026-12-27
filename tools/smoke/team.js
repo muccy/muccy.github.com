@@ -277,4 +277,30 @@ module.exports = async (run, { visit, shot, fits, heading, play, goTo, sharp }) 
 		await close();
 		console.log("ok", name);
 	});
+
+	// whoever cheers for an object is whole and has room, also at the edge of the window
+	await run("cheer", async name => {
+		for (const viewport of [DESKTOP, PHONE]) {
+			const { page, wrong, close } = await visit("/", { viewport });
+			await running(page, COARSE);
+			for (const id of ["imagonist", "tannico", "good"]) {
+				await goTo(page, id);
+				await sharp(page, id);
+				const crowd = await page.evaluate(async () => {
+					const { world, team } = await import("/assets/js/world.js"), { step } = await import("/assets/js/show.js");
+					world.paused = true;
+					for (let i = 0; i < 60 * 40 && !(world.active.party > 0); i++) step(1 / 60);
+					while (world.active.party > .5) step(1 / 60);
+					const s = world.active;
+					return { unit: s.unit, w: s.w, xs: team.filter(m => m.sec === s && !m.seat && m.x > -s.unit * .7 && m.x < s.w + s.unit * .7).map(m => m.x).sort((a, b) => a - b) };
+				});
+				assert.ok(crowd.xs.length > 1, `${name} ${id}: nobody cheers`);
+				assert.ok(crowd.xs[0] > crowd.unit * .5 && crowd.xs.at(-1) < crowd.w - crowd.unit * .5, `${name} ${id} ${viewport.width}: cut by the edge ${JSON.stringify(crowd)}`);
+				assert.ok(crowd.xs.every((x, i) => !i || x - crowd.xs[i - 1] > crowd.unit * .8), `${name} ${id} ${viewport.width}: a huddle ${JSON.stringify(crowd)}`);
+			}
+			assert.deepEqual(wrong, [], name);
+			await close();
+		}
+		console.log("ok", name);
+	});
 };

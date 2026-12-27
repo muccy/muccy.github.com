@@ -58,8 +58,8 @@ const mute = () => {};
 const awake = now => (now ? context.resume() : context.suspend()).catch(mute);
 /** Turns the sound on or off and says which it is now. */
 export function toggle() {
+	if (!context) open();
 	on = !on;
-	if (on && !context) open();
 	awake(on);
 	return on;
 }

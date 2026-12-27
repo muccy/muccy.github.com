@@ -5,8 +5,13 @@ const { ROOT, running, withSite } = require("./browser.js");
 
 /** In the page: each section's object, or the team, with its shadow, cut out of its background. */
 async function shoot() {
-	const { gl, canvas } = await import("/assets/js/gpu.js"), { compose } = await import("/assets/js/paint.js"), { sections, team } = await import("/assets/js/world.js");
+	const { gl, canvas } = await import("/assets/js/gpu.js"), { compose } = await import("/assets/js/paint.js"), { sections, team, world } = await import("/assets/js/world.js"), { step } = await import("/assets/js/show.js");
 	const MARGIN = 4, images = {};
+	// the same pose every time, so that a picture changes only when what it shows does: everybody looks at the reader, and has stopped turning
+	world.paused = true;
+	for (const m of team) Object.assign(m, { bored: Infinity, gaze: null });
+	for (let i = 0; i < 300; i++) step(1 / 60);
+	world.time = 0;
 	const draw = (s, name, density) => {
 		// the card's canvas has no transparency: the same picture on black and on white tells how much shows through
 		const [w, h] = compose(s, density, { bare: true }), [black, white] = [0, 1].map(shade => {

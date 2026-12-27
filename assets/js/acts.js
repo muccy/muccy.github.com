@@ -60,8 +60,8 @@ const ACTS = {
 	blogo: { lasts: 3.6, lands: [], cube: ([x, , z, c], t) => c === "W" && z === 0 ? [0, 0, .9 * Math.max(0, Math.sin(t * 5.2 - (x + 3) * .3)) * hold(t, 0, 3.2, .3)] : null },
 	// the crown never sits quite still
 	spk: { lasts: 2.3, peak: 2.6, lands: [1.05, 1.6], pose: t => ({ roll: .10 * Math.sin(t * 7) * Math.exp(-t * 1.4) }), cube: (cell, t) => PART.spk(cell) ? [0, bounce(t, .1, 2.6, .9), 0] : null },
-	// thrown in the air, as on the day; under a title there is less room to rise, so it tumbles more
-	ds: { lasts: 2.4, peak: 7, pivot: 2, lands: [1.5, 2.1], pose: t => ({ up: bounce(t, .15, 7, 1.3), yaw: Math.PI * 2 * ease((t - .15) / 1.3), pitch: (narrow() ? .9 : .5) * leap(t, .15, 1.45) }) },
+	// thrown in the air, as on the day; under a title there is less room to rise, so it tumbles a little more, but never so far that only its edge is seen
+	ds: { lasts: 2.4, peak: 7, pivot: 2, lands: [1.5, 2.1], pose: t => ({ up: bounce(t, .15, 7, 1.3), yaw: Math.PI * 2 * ease((t - .15) / 1.3), pitch: (narrow() ? .6 : .5) * leap(t, .15, 1.45) }) },
 	// lift-off, a while in the air, and back on its own flame
 	good: { lasts: 5.6, peak: 8, lands: [4.9], pose: t => {
 		const shake = hold(t, .1, 1.0, .2) * .03 * Math.sin(t * 70);

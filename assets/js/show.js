@@ -6,7 +6,7 @@ import { TEAM, hand, hero, lettersOut, membersOut, missing, sections, release, t
 import { inPlace, layout, turn } from "./stage.js";
 import { moveLetter, shreds, strike } from "./letters.js";
 import { moveCube, pushApart } from "./cubes.js";
-import { PARTY, moveWorker, resettle, summon } from "./crew.js";
+import { PARTY, lineUp, moveWorker, resettle, summon } from "./crew.js";
 import { moveObject } from "./acts.js";
 
 /** The physics goes in steps of at most this, however slow the screen is. */
@@ -92,7 +92,8 @@ function finish(s) {
 	const done = !missing(s);
 	if (done && !s.built) {
 		s.wave = s.looks.length < 2 ? .001 : 0;
-		s.party = PARTY;
+		// (with nothing moving, arms in the air would stay there)
+		if (!calm) { s.party = PARTY; lineUp(s); }
 		s.since = Math.max(s.since, .9);
 	}
 	s.built = done;

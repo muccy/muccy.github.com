@@ -288,7 +288,11 @@ html:not(.js) .lede { max-width: min(34em, 46%); }
 /* where nothing has been built, alone (404.html) */
 html:not(.js) #top:has(.lead) { min-height: 100vh; min-height: 100svh; }
 #top .lead { right: 18%; bottom: 14vh; height: min(38vh, 340px); }
-@media (max-width: 760px), (max-width: 900px) and (orientation: portrait) { #top .lead { right: auto; bottom: auto; height: min(26vh, 240px); } }
+#top:has(.lead) .lede a { white-space: nowrap; }
+@media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
+	#top:has(.lead) h1 { font-size: 16.4vw; }
+	#top .lead { order: 1; margin: auto auto 8vh; right: auto; bottom: auto; height: min(38vh, 90vw); }
+}
 
 @media (forced-colors: active) { :is(h1, h2) span { background: none !important; } }
 
