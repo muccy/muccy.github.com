@@ -368,9 +368,24 @@ withSite(async (browser, origin) => {
 		assert.ok(swelling.arrivals > swelling.letters * .5, `${name}: the letters come all together`);
 		assert.equal((await play(page, 24)).missing, 0, name);
 		await shot(page, name);
+		// back before the other page has its answer: it is the same place, not one more
+		let answer;
+		const held = new Promise(done => { answer = done; }), steps = await page.evaluate(async () => { (await import("/assets/js/world.js")).world.paused = false; return history.length; });
+		await page.route(url => url.pathname === "/", async route => { await held; await route.continue(); });
+		const asked = page.waitForRequest(url => new URL(url.url()).pathname === "/");
+		await page.evaluate(() => document.querySelector(".buttons .language").click());
+		await asked;
+		await page.evaluate(() => history.back());
+		await page.waitForURL(url => url.pathname === "/");
+		answer();
+		await page.waitForFunction(() => document.documentElement.lang === "en");
+		await page.waitForTimeout(300);
+		assert.equal(await heading(page, "h1"), english);
+		assert.equal(await page.evaluate(() => history.length), steps, `${name}: one step too many in the history`);
+		await page.goForward();
+		await page.waitForFunction(() => document.documentElement.lang === "it");
 		await page.goBack();
 		await page.waitForFunction(() => document.documentElement.lang === "en");
-		assert.equal(await heading(page, "h1"), english);
 		await page.evaluate(() => { location.hash = "contact"; });
 		await page.waitForTimeout(300);
 		assert.equal(await page.evaluate(() => document.documentElement.lang), "en");

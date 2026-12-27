@@ -410,12 +410,13 @@ vec3 hatParts(vec3 q) {
 	h.yz = mat2(.995, -.10, .10, .995) * h.yz;
 	return vec3(max(ell(h, vec3(.262, .195, .262)), -h.y), max(ell(h, vec3(.055, .222, .285)), -h.y), ell(h - vec3(0, .006, .055), vec3(.292, .026, .325)));
 }
+float belly(vec3 q) { return ell(q - vec3(0, .36, 0), vec3(.265, .27, .245)); }
 float wmap(vec3 p) {
 	vec3 q = own(p);
 	float ph = state.w, am = mod(more.x, 2.), side = q.x < 0. ? -1. : 1., b;
 	vec3 k = vec3(abs(q.x), q.yz);
 	part = BODY;
-	b = melt(ell(q - vec3(0, .36, 0), vec3(.265, .27, .245)), ell(q - vec3(0, .54, -.005), vec3(.235, .25, .225)), .12);
+	b = melt(belly(q), ell(q - vec3(0, .54, -.005), vec3(.235, .25, .225)), .12);
 	vec3 ha = mix(vec3(.335, .255 + .04 * sin(ph) * side * state.x, .09 + .12 * sin(ph) * side * state.x), mix(vec3(.30, .96, .04), vec3(.43, .86, .06), floor(more.x / 2.) / 32.), am);
 	ha = mix(ha, vec3(.27, .13, .20), extra.w * (1. - am));
 	b = melt(b, cap(k, vec3(.205, .415, .0), ha, .042), .04);
@@ -504,9 +505,10 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 		return mix(col * vec3(.42, .42, .62), col, smoothstep(.50, .54, di));
 	}
 	// soft vinyl: the shade is a deeper blue, not a grey one, and the floor sends its colour back up
-	float under = mix(.45, 1., smoothstep(.0, .13, abs(q2.y - .655) + smoothstep(.66 - px, .66 + px, q2.y))), low = mix(.55, 1., smoothstep(.0, .30, q2.y));
-	if (pt == BOOT || pt == GLOVE) under = 1.;
-	if (pt == BODY) under = mix(under, 1., smoothstep(.33, .41, length(q2.xz))); // not across an arm that is up
+	// (on the blue it is the helmet that takes the light away, from whatever is near it: a height alone would cut a raised arm in two)
+	vec3 hat = hatParts(q2);
+	float near = pt == BODY ? max(0., min(hat.x, min(hat.y, hat.z))) : abs(q2.y - .655) + smoothstep(.66 - px, .66 + px, q2.y);
+	float under = pt == BOOT || pt == GLOVE ? 1. : mix(.45, 1., smoothstep(.0, .13, near)), low = mix(.55, 1., smoothstep(.0, .30, q2.y));
 	vec3 air = mix(Sky, vec3(1), .70), shade = pt == BODY ? col * col * vec3(.50, .55, .62) + col * .10 : col * .50 * air;
 	vec3 k = mix(shade, col * vec3(1.08, 1.05, 1.), smoothstep(.18, .95, di) * under) * mix(.8, 1., low);
 	k += Sky * max(nw.y, 0.) * .20 * (col == INK ? .25 : 1.);
@@ -517,7 +519,7 @@ vec3 paintOf(vec3 q, vec3 rw, int look, int beside) {
 	// (the window shines on the belly only: on a forehead, cut by the helmet, it is a scratch; the glint of an eye is painted, and a second one would veil the pupil)
 	k = mix(k, vec3(1), window(reflect(rw, pt == HELMET ? dome(q2) : nw)) * (pt == EYE || pt == BOOT ? 0. : pt == HELMET ? .75 : .14 * fall(.50, .40, q2.y)) * under);
 	// so small and dark a thing would show the window as a speck: a soft light is enough to polish it
-	if (pt == BOOT) k += vec3(.30, .28, .38) * smoothstep(.90, 1., dot(nw, normalize(lamp() - rw)));
+	if (pt == BOOT) k += vec3(.30, .28, .38) * smoothstep(.90, 1., dot(nw, normalize(lamp() - rw))) * smoothstep(.02, .05, belly(q2)); // (where it meets the belly it has no clear side to shine on)
 	k = mix(k, vec3(1), glow);
 	return k;
 }
