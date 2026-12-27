@@ -30,6 +30,6 @@ export function coloursOf(el) {
 	};
 	return {
 		Sky: read("--sky"), Glass: read("--glass"), GlassEnd: read("--glass-end"), Bold: read("--bold"), BoldLetters: read("--bold-letters"),
-		Flat: read("--flat"), FlatLetters: read("--flat-letters"),
+		Gloss: read("--gloss"), Flat: read("--flat"), FlatLetters: read("--flat-letters"),
 	};
 }

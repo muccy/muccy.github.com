@@ -7,7 +7,7 @@ const STRIDE = 36, MOST = 1200;
 const ATTRIBUTES = { antialias: false, alpha: false, depth: false, preserveDrawingBuffer: true };
 /** What they mean is in shaders.js. */
 const UNIFORMS = [
-	"Room", "Floor", "Eye", "Hand", "Edges", "Dawn", "Density", "Title", "Sky", "Glass", "GlassEnd", "Bold", "BoldLetters", "Flat", "FlatLetters", "Pad",
+	"Room", "Floor", "Eye", "Hand", "Edges", "Dawn", "Density", "Title", "Sky", "Glass", "GlassEnd", "Bold", "BoldLetters", "Gloss", "Flat", "FlatLetters", "Pad",
 	"ObjectAt", "ObjectTurn", "CellSize", "Cells", "Atlas",
 ];
 export const canvas = document.createElement("canvas");
@@ -131,7 +131,15 @@ export function begin(width, height) {
 /** Adds one object; the numbers are described in shaders.js. */
 export function put(box, centre, matrix, half = ZERO, atlas = ZERO, state = ZERO, w = ZERO) {
 	if (count === MOST) throw Error(`more than ${MOST} objects in a section`);
-	instances.set([...box, ...centre, ...matrix[0], 0, ...matrix[1], 0, ...matrix[2], 0, ...half, ...atlas, ...state, ...w], STRIDE * count++);
+	// straight into the array: hundreds of these in every picture, and one list more for each would be so much to sweep up
+	const at = STRIDE * count++;
+	instances.set(box, at);
+	instances.set(centre, at + 4);
+	for (let i = 0; i < 3; i++) instances.set(matrix[i], at + 8 + i * 4);
+	instances.set(half, at + 20);
+	instances.set(atlas, at + 24);
+	instances.set(state, at + 28);
+	instances.set(w, at + 32);
 }
 
 /** Draws what has been put, only from pixel row "from" to "to"; the picture ends up in the bottom left corner of the canvas. */

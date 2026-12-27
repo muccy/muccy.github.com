@@ -33,6 +33,8 @@ const gutterOf = s => parseFloat(getComputedStyle(s.title).paddingRight);
 const depth = unit => { const z = unit * 2.65; return EYE * z / (DISTANCE - z) + 10; };
 /** How much of the height of its stage an object takes: the rest is air. */
 const FILL = .93;
+/** The widest objects would crowd the title they stand under: how much of that size they take there. */
+const MODEST = { ds: .88 };
 
 /** How far in front of the wall the nearest side of an object is, in workers: where the floor is free for the team. */
 export const FRONT = .45;
@@ -171,7 +173,7 @@ function intoPieces(cubes, side) {
 /** Gives every cube of the section's object its place, bottom row first. */
 function setThing(s) {
 	const { stage } = s, cells = cellsOf(s.id), was = s.cubes, { wide, deep, high, tall } = shapeOf(s), width = stage.x1 - stage.x0;
-	const unit = Math.min(unitFor(s, width), stage.height * FILL / tall);
+	const unit = Math.min(unitFor(s, width), stage.height * FILL / tall) * (under(s) && MODEST[s.id] || 1);
 	const middle = (stage.x0 + stage.x1) / 2;
 	stage.cx = clamp(middle + stage.side * wide * unit * .1, stage.x0 + wide * unit / 2, stage.x1 - wide * unit / 2);
 	stage.radius = deep * unit;

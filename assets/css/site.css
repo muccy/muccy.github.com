@@ -24,15 +24,14 @@
 
 /* The colours of each section, read by assets/js/looks.js too: the light of the studio and the glass of the
    letters today, the ground and the letters of the bold years and of the flat ones, the page of the glossy ones. The last look is the one that stays. */
-section { background: var(--sky, var(--bold, var(--gloss))); }
+section { --gloss: #c0dcf7; background: var(--sky, var(--bold, var(--gloss))); }
 #top { --sky: #ddd2ff; --glass: #4a17d8; --glass-end: #e8265a; }
 #imagonist { --sky: #c5f0d6; --glass: #00795a; --glass-end: #0b4fd6; --bold: #ffd23f; --bold-letters: #00634f; }
 #tannico { --sky: #ffd9c9; --glass: #7d0a3c; --glass-end: #e2362b; --bold: #ffa65c; --bold-letters: #8a0a40; }
 #fascino { --bold: #86e2e6; --bold-letters: #4c17b0; --flat: #ff70a8; }
 #tmw { --bold: #8ae39f; --bold-letters: #0b5a3a; --flat: #ff9466; }
 #blogo { --gloss: #fff6b3; }
-#spk { --bold: #ffb3c0; --bold-letters: #8c0a3a; --flat: #62cdfa; }
-#ds { --gloss: #c0dcf7; }
+#spk { --gloss: #d3ebc4; --bold: #ffb3c0; --bold-letters: #8c0a3a; --flat: #62cdfa; }
 #good { --sky: #cfdcff; --glass: #1b2fd6; --glass-end: #a01fd8; }
 #background { --sky: #ffe6a6; --glass: #b0202c; --glass-end: #d95f00; }
 #contact { box-shadow: 0 1px #ffe2ec; --sky: #ffd0e2; --glass: #d3104f; --glass-end: #6a1ce0; }

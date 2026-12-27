@@ -58,7 +58,7 @@ uniform vec3 Eye;
 uniform vec4 Edges;
 /** The section: from where to where its title goes, its colours in site.css, and whether its page is the yellow notepad. */
 uniform vec2 Title;
-uniform vec3 Sky, Glass, GlassEnd, Bold, BoldLetters, Flat, FlatLetters;
+uniform vec3 Sky, Glass, GlassEnd, Bold, BoldLetters, Gloss, Flat, FlatLetters;
 uniform float Pad; // where one of the notepad's lines is, or 0
 /** Its object: where it stands, how it is turned, how big a cell of its grid is, which cells are full. */
 uniform vec3 ObjectAt;
@@ -114,7 +114,7 @@ vec3 ground(int look, vec2 p) {
 			return mix(k, vec3(.88, .32, .36), aa(m - .8) * .7);
 		}
 		float q = mod(p.y, 4.);
-		return mix(vec3(.80, .90, 1.), vec3(.70, .83, .985), smoothstep(1.4, 2., q) * (1. - smoothstep(3.4, 4., q))) * mix(1.04, .93, p.y / Room.y);
+		return mix(min(Gloss * 1.05, vec3(1)), Gloss * .95, smoothstep(1.4, 2., q) * (1. - smoothstep(3.4, 4., q))) * mix(1.04, .93, p.y / Room.y);
 	}
 	vec2 k = abs(fract(p / 24.) - .5) * 24.;
 	return mix(vec3(.925, .918, .953), vec3(.72, .69, .82), aa(length(k - 12.) - 1.1) * .9);
@@ -258,7 +258,8 @@ vec3 glass(vec3 n, vec3 rd, vec2 p, vec3 col, float rim, float inside, float upr
 float upright(vec2 at, float height) {
 	const vec2 X = vec2(3, 0), Y = vec2(0, 3);
 	float along = atl(at + X + Y).y - atl(at + X - Y).y - atl(at - X + Y).y + atl(at - X - Y).y, across = atl(at + X).y + atl(at - X).y - 2. * height;
-	return fall(1., .5, abs(along) * .25 / max(-across, 1e-3));
+	// (small letters do without: their corners are blunt, and it would only waver)
+	return smoothstep(7.5, 9.5, size.z) * fall(1., .5, abs(along) * .25 / max(-across, 1e-3));
 }
 vec4 letter(vec2 p, int look) {
 	Thick = look == BLUEPRINT ? size.z * .5 : look == FLAT ? max(size.z * .10, 1.2) : look == BOLD ? size.z * .5 : size.z;
@@ -304,7 +305,8 @@ vec4 letter(vec2 p, int look) {
 		k = fz > .6 ? vec3(1) : vec3(.86, .84, .92);
 		k = mix(k, INK, max(aa(abs(v.x) - 1.) * step(.6, fz), aa(abs(abs(u.z) - Thick) - .8) * step(fz, .6)));
 	}
-	return vec4(mix(k, vec3(1), state.z * .45), 1) * cov;
+	// (a flash on a flat colour looks like a letter that is fading)
+	return vec4(mix(k, vec3(1), state.z * (look == GLASS ? .24 : look == GLOSS ? .20 : .10)), 1) * cov;
 }
 
 /* ---------- cubes: more.x half size; state.z flash, state.w colour ---------- */
