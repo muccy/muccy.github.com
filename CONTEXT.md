@@ -26,14 +26,33 @@ _Avoid_: presenting iOS as the current mobile stack
 ## The show
 
 **Show**:
-What `assets/js` draws over the page: a team that builds each section's title and object. The page is complete without it.
+What `assets/js` draws over the page: a team that builds the first title and each section's object, and builds again what a visitor knocks down. The page is complete without it.
 _Avoid_: animation, game, demo
 
 **Team**:
 The fifteen workers of the show, as many as the people Marco leads.
 
+**Lead**:
+The sixteenth worker, with the yellow helmet: builds like the others, then stands beside what they have built.
+_Avoid_: boss, manager
+
+**Act**:
+The short thing an object does once it is built: a rocket takes off, a cork pops (`acts.js`).
+
 **Object**:
 What the team builds in cubes beside a section's title, one per section (`things.js`).
+
+**Piece**:
+What one worker carries in and puts in place at once: a few cubes of the object that touch each other (`stage.js`).
+
+**Stage**:
+The room beside or under a title where the object is built and the team works; `stage` in `src/jobs.json` says where.
+
+**Pitch**:
+A stage as wide as the page, where the team plays a match around the football.
+
+**Mark**:
+Where a worker stands or sits once there is nothing left to build (`SCENES` in `crew.js`).
 
 **Look**:
 How app interfaces looked in a period: blueprint, gloss, flat, bold, glass. A job goes only through the looks of its own years.

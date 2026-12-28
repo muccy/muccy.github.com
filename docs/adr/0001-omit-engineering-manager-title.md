@@ -12,4 +12,4 @@ Do not "fix" the omission by re-adding the Engineering Manager title to the role
 
 Related: **iOS** is kept in the meta keywords, JSON-LD `knowsAbout`, and the header for search and identity, even though the current mobile stack is Flutter. That is also intentional (background/keyword, not current stack) and should not be removed as "outdated."
 
-Update, December 2026: the site words the tenure line as "With this team since 2021". The CV dates the team of 15 from 2025, so "led this team since 2021" said more than the sources hold; the decision to omit the title is unchanged.
+Update, December 2026: the site no longer has a tenure sentence: tenure is carried by the line under the title, which dates the company and not the title ("At Imagonist since 2021"). The CV dates the team of 15 from 2025, so "led this team since 2021" said more than the sources hold; the decision to omit the title is unchanged.

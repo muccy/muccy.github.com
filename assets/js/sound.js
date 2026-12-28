@@ -1,6 +1,6 @@
 // Sound, off until the visitor asks for it. What the hands do is a real, short noise from where it happens;
 // notes are only for letters that are touched, and each look has its own timbre.
-import { clamp } from "./util.js";
+import { calm, clamp } from "./util.js";
 import { BOLD, BLUEPRINT, FLAT, GLOSS } from "./looks.js";
 
 const VOICES = 26;
@@ -22,12 +22,11 @@ const NOISE = {
 const GAP = { puff: .34, hop: .21, land: .12, set: .17, fall: .075, crash: .3, burst: .09 };
 
 async function record() {
-	await Promise.all(Object.entries(TAKES).map(async ([name, takes]) => {
-		tape.set(name, await Promise.all(Array.from({ length: takes }, async (_, i) => {
-			const file = await fetch(`/assets/sounds/${name}-${i + 1}.wav`);
-			return context.decodeAudioData(await file.arrayBuffer());
-		})));
-	}));
+	const all = await Promise.all(Object.entries(TAKES).map(async ([name, takes]) => [name, await Promise.all(Array.from({ length: takes }, async (_, i) => {
+		const file = await fetch(`/assets/sounds/${name}-${i + 1}.wav`);
+		return context.decodeAudioData(await file.arrayBuffer());
+	}))]));
+	for (const [name, takes] of all) tape.set(name, takes);
 }
 
 /** Two ways to the loudspeaker: notes ring in a room, noises are dry. */
@@ -50,17 +49,23 @@ function open() {
 	noises = context.createGain();
 	noises.gain.value = .8;
 	noises.connect(limit);
-	record();
 }
 
+/** Without a loudspeaker, or a way to read the recordings, the page simply stays quieter. */
+const mute = () => {};
+const awake = now => (now ? context.resume() : context.suspend()).catch(mute);
 /** Turns the sound on or off and says which it is now. */
 export function toggle() {
+	if (!context) open();
+	// (what the network did not bring the last time is asked for again)
+	if (!on && !tape.size) record().catch(mute);
 	on = !on;
-	if (on && !context) open();
-	if (on) context.resume(); else context.suspend();
+	awake(on);
 	return on;
 }
 export const isOn = () => on;
+/** Nobody is listening for a while: the sound sleeps, and wakes only if it was on. */
+export function hush(quiet) { if (context && on) awake(!quiet); }
 
 function from(x, out) {
 	const pan = context.createStereoPanner();
@@ -78,7 +83,7 @@ function play(buffer, volume, rate, out) {
 }
 
 export function noise(kind, x, detail) {
-	if (!on) return;
+	if (!on || calm) return;
 	const now = context.currentTime;
 	if (now < (quietUntil[kind] || 0)) return;
 	quietUntil[kind] = now + GAP[kind] * (.75 + Math.random() * .7);
